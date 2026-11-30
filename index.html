@@ -97,9 +97,8 @@ button:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
 body.tpm .tphud{display:grid}body.tpm .hud{display:none}
 .tpop{position:fixed;left:0;right:0;top:44%;text-align:center;font-weight:900;font-size:clamp(34px,10vw,52px);color:var(--sand);opacity:0;transform:translateY(10px) scale(.8);transition:opacity .15s,transform .25s cubic-bezier(.2,1.6,.4,1);pointer-events:none;text-shadow:0 3px 18px rgba(0,0,0,.6)}
 .tpop.on{opacity:1;transform:none}.tpop.good{color:var(--sol)}
-#goCpu,#goPvp,#goTp,#goWood{background:transparent;color:var(--sand);border:2px solid rgba(126,202,201,.55);transition:background .12s,color .12s,border-color .12s}
-#goCpu:active,#goPvp:active,#goTp:active,#goWood:active,#goCpu.pressed,#goPvp.pressed,#goTp.pressed,#goWood.pressed{background:#E5DA1A;color:#09202D;border-color:#E5DA1A}
-#goCpu:disabled{background:transparent}
+#goPen,#goTp,#goWood{background:transparent;color:var(--sand);border:2px solid rgba(126,202,201,.55);transition:background .12s,color .12s,border-color .12s}
+#goPen:active,#goTp:active,#goWood:active,#goPen.pressed,#goTp.pressed,#goWood.pressed{background:#E5DA1A;color:#09202D;border-color:#E5DA1A}
 .wdhud{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 24px));display:none;pointer-events:none;z-index:2}
 .wdpanel{background:rgba(9,32,45,.86);border:1.5px solid rgba(126,202,201,.45);border-radius:14px;padding:8px 10px}
 .wdclock{margin:8px auto 0;width:max-content;display:flex;align-items:center;gap:14px;background:rgba(9,32,45,.86);border:1.5px solid rgba(126,202,201,.45);border-radius:999px;padding:6px 18px 6px 6px;transition:border-color .2s}
@@ -164,8 +163,7 @@ body.wdm .wdhud{display:block}body.wdm .hud{display:none}
   <img class="crest" src="crest.png" alt="Sol SC crest">
   <h1>Sol <em>Shootout</em></h1>
 <div class="rec" id="mrBox"><div><b id="mrT">0W – 0L</b><small>vs computer</small></div><div><b id="mrS">0</b><small>streak</small></div><div><b id="mrB">0</b><small>best streak</small></div></div>
-  <button id="goCpu" disabled>Loading players…</button>
-  <button class="ghost" id="goPvp" disabled>Two Players - One Phone Mode</button>
+  <button class="ghost" id="goPen">Penalties</button>
   <button class="ghost" id="goTp">Target Practice</button>
   <button class="ghost" id="goWood">Woodwork Challenge</button>
   <button class="link" id="howBtn">How to play</button>
@@ -177,6 +175,13 @@ body.wdm .wdhud{display:block}body.wdm .hud{display:none}
   <div class="tabs" role="tablist"><button class="tab" data-k="shoot" role="tab">Shootout</button><button class="tab" data-k="target" role="tab">Target</button><button class="tab" data-k="wood" role="tab">Woodwork</button></div>
   <div class="steps" id="howSteps"></div>
   <button id="howGo">Let's play</button>
+</div></div>
+<div class="ov" id="penSel"><div class="card">
+  <h2>Penalties</h2>
+  <p>5 kicks each, then sudden death. Aim, pick your power, and save with a dive.</p>
+  <button id="goCpu" disabled>Loading players…</button>
+  <button class="ghost" id="goPvp" disabled>Two Players - One Phone Mode</button>
+  <button class="link" id="penBack">Back</button>
 </div></div>
 <div class="ov" id="woodSel"><div class="card">
   <h2>Woodwork Challenge</h2>

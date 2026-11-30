@@ -752,7 +752,9 @@ function goMode(m){SFX.init();const k=modeKey(m);if(!seenHow[k]){pendingMode=m;o
 $('howBtn').onclick=()=>{pendingMode=null;openHow('shoot')};
 $('howGo').onclick=()=>{if(pendingMode)seenHow[modeKey(pendingMode)]=true;try{localStorage.setItem('solShootHow2',JSON.stringify(seenHow))}catch(e){}$('how').classList.remove('on');if(pendingMode&&S.ready)start(pendingMode);else $('menu').classList.add('on');pendingMode=null};
 function pressGo(id,m){const b=$(id);b.classList.add('pressed');setTimeout(()=>{b.classList.remove('pressed');goMode(m)},160)}
-$('goCpu').onclick=()=>pressGo('goCpu','cpu');$('goPvp').onclick=()=>pressGo('goPvp','pvp');$('goTp').onclick=()=>pressGo('goTp','target');tpMenuBest();
+$('goPen').onclick=()=>{const b=$('goPen');b.classList.add('pressed');setTimeout(()=>{b.classList.remove('pressed');$('menu').classList.remove('on');$('penSel').classList.add('on')},160)};
+$('goCpu').onclick=()=>{$('penSel').classList.remove('on');goMode('cpu')};$('goPvp').onclick=()=>{$('penSel').classList.remove('on');goMode('pvp')};
+$('penBack').onclick=()=>{$('penSel').classList.remove('on');$('menu').classList.add('on')};$('goTp').onclick=()=>pressGo('goTp','target');tpMenuBest();
 $('goWood').onclick=()=>{const b=$('goWood');b.classList.add('pressed');setTimeout(()=>{b.classList.remove('pressed');$('menu').classList.remove('on');$('woodSel').classList.add('on')},160)};
 $('wdSolo').onclick=()=>{WD.pvp=false;$('woodSel').classList.remove('on');goMode('wood')};
 $('wdDuo').onclick=()=>{WD.pvp=true;$('woodSel').classList.remove('on');goMode('wood')};
