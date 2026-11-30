@@ -599,10 +599,10 @@ function tpBegin(){Object.assign(TP,{time:30,score:0,streak:0,hits:0,shots:0,t:t
 const WDT=8,ORDER=['L','B','R'],PARTNAME={L:'the left post',B:'the crossbar',R:'the right post'};
 const WD={wind:0,pvp:false,prog:[0,0],shots:[0,0],lives:[3,3],sd:false,sdHit:[null,null],best:0,flash:{},shake:{},clock:5,clockOn:false,lastTick:6};
 try{WD.best=+localStorage.getItem('solShootWood')||0}catch(e){}
-const POSTX=GW+PR,BARY=GH+PR,TOL=0.24,WINDK=POSTX/8;
-function newWind(){const r=Math.random();WD.wind=r<0.15?0:(Math.random()<.5?-1:1)*(r<0.5?1:r<0.8?2:3)}
+const POSTX=GW+PR,BARY=GH+PR,TOL=0.24,WINDK=POSTX/8,WINDKV=0.25;
+function newWind(){const r=Math.random();WD.wind=r<0.15?0:(Math.random()<.5?-1:1)*(r<0.5?1:r<0.8?2:3);WD.windV=wdNext(S.turn)==='B'}
 function wdWindUI(){const w=WD.wind,a=Math.abs(w),el=$('windTag');$('wdWindV').textContent=a?a:'Calm';el.classList.toggle('calm',!a);
-  const sv=$('wdWindA');sv.style.display=a?'':'none';sv.style.width=(30+a*14)+'px';sv.style.transform=`scaleX(${w<0?-1:1})`;el.style.setProperty('--wd',w<0?-1:1);el.style.setProperty('--wk',a?(1.4-a*0.25):1.4)}
+  const sv=$('wdWindA');sv.style.display=a?'':'none';sv.style.width=(30+a*14)+'px';sv.style.transform=WD.windV?`rotate(${w<0?90:-90}deg)`:`scaleX(${w<0?-1:1})`;el.classList.toggle('vert',!!WD.windV);{const L=30+a*14,m=WD.windV?(L-20)/2:0;sv.style.margin=WD.windV?`${m+6}px ${-m}px ${m}px`:'';}el.style.setProperty('--wx',WD.windV?0:(w<0?-1:1));el.style.setProperty('--wy',WD.windV?(w<0?1:-1):0);el.style.setProperty('--wk',a?(1.4-a*0.25):1.4)}
 const wdNext=t=>WD.sd?'B':ORDER[Math.min(WD.prog[t],2)];
 function wdHit(x,y){
   const hitL=Math.abs(x+POSTX)<TOL&&y<BARY+TOL,hitR=Math.abs(x-POSTX)<TOL&&y<BARY+TOL,hitB=Math.abs(y-BARY)<TOL&&Math.abs(x)<POSTX+TOL;
@@ -616,8 +616,13 @@ const MARKS=new THREE.Group();MARKS.visible=false;scene.add(MARKS);
  for(let k=-11;k<=11;k++){const post=Math.abs(k)===8,x=k*WINDK;
   const up=new THREE.Mesh(new THREE.PlaneGeometry(post?0.12:0.08,post?0.38:0.28),post?gm:mm);up.position.set(x,BARY+0.3,0.02);MARKS.add(up);
   const gd=new THREE.Mesh(new THREE.PlaneGeometry(post?0.12:0.09,post?0.8:0.6),post?gm:mm);gd.rotation.x=-Math.PI/2;gd.position.set(x,0.008,0.45);MARKS.add(gd)}}
+const MARKSV=new THREE.Group();MARKSV.visible=false;scene.add(MARKSV);
+{const mm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85}),gm=new THREE.MeshBasicMaterial({color:0xE5DA1A});
+ for(const sx of [-1,1]){const cx=sx*(POSTX+0.55);
+  const strip=new THREE.Mesh(new THREE.PlaneGeometry(0.46,8*WINDKV+0.4),new THREE.MeshBasicMaterial({color:0x09202D,transparent:true,opacity:.9}));strip.position.set(cx,BARY,0.005);MARKSV.add(strip);
+  for(let k=-4;k<=4;k++){const bar=k===0;const m=new THREE.Mesh(new THREE.PlaneGeometry(bar?0.38:0.28,bar?0.12:0.08),bar?gm:mm);m.position.set(cx,BARY+k*WINDKV,0.02);MARKSV.add(m)}}}
 function wdTick(dt){
-  {const on=S.mode==='wood'&&['aimDir','aimPow','wait','play'].includes(S.phase);MARKS.visible=S.mode==='wood'&&S.phase!=='menu';const tg=$('windTag');tg.classList.toggle('on',on);
+  {const on=S.mode==='wood'&&['aimDir','aimPow','wait','play'].includes(S.phase);MARKS.visible=S.mode==='wood'&&S.phase!=='menu'&&!WD.windV;MARKSV.visible=S.mode==='wood'&&S.phase!=='menu'&&!!WD.windV;const tg=$('windTag');tg.classList.toggle('on',on);
    if(on){const p=proj(V3(0,BARY+1.15,0));tg.style.left=p[0]+'px';tg.style.top=p[1]+'px'}}
   const now=performance.now()/1000;
   const ms=performance.now(),real=Math.min(0.5,(ms-(WD.lastMs||ms))/1000);WD.lastMs=ms;
@@ -656,15 +661,15 @@ function wdLives(){
 function wdRing(v){const r=$('wdRing'),n=$('wdClk'),C=163.36,f=Math.max(0,Math.min(1,v/WDT));r.style.strokeDashoffset=C*(1-f);const low=v<=3;r.style.stroke=low?'#FF6B5B':'#7ECAC9';n.textContent=Math.max(0,Math.ceil(v));n.classList.toggle('low',low);$('wdClockSec').classList.toggle('low',low)}
 function wdMenuBest(){$('goWood').textContent=WD.best?`Woodwork Challenge · Best ${WD.best}`:'Woodwork Challenge'}
 function wdBegin(){Object.assign(WD,{prog:[0,0],shots:[0,0],lives:[3,3],sd:false,sdHit:[null,null],clockOn:false});S.turn=0;S.k=[[],[]];startKick()}
-function wdKick(ax,y){
-  const x=ax+WD.wind*WINDK;
+function wdKick(ax,ay){
+  const x=WD.windV?ax:ax+WD.wind*WINDK,y=WD.windV?ay+WD.wind*WINDKV:ay;
   WD.clockOn=false;S.phase='play';const t=S.turn,target=wdNext(t),h=wdHit(x,y);WD.shots[t]++;
   const T=V3(x,y,0);
   if(h.any){if(h.L&&!h.B)T.x=-POSTX;else if(h.R&&!h.B)T.x=POSTX;else if(h.B&&!h.L&&!h.R)T.y=BARY;else{T.x=Math.sign(x)*POSTX;T.y=BARY}}
   const sh={d:x<0?'L':'R',q:'normal',band:y<0.9?'low':y<1.7?'mid':'high',T},st=y<0.9?'S':'P',FLY=0.55;
   S.shot=sh;tl.t=0;tl.on=true;tl.run=-1;
   tl.ev=[[0,()=>pose(shooter,POSE['back'+st],1,22)],[0.12,()=>pose(shooter,POSE['strike'+st],1,36)],
-    [0.18,()=>{SFX.kick(st);launch(sh,FLY);B.c.x=(SPOT.x+ax)/2}],[0.32,()=>pose(shooter,POSE['follow'+st],1,14)],
+    [0.18,()=>{SFX.kick(st);launch(sh,FLY);B.c.x=(SPOT.x+ax)/2;if(WD.windV)B.c.y=Math.max(SPOT.y,ay)*.62+0.35}],[0.32,()=>pose(shooter,POSE['follow'+st],1,14)],
     [0.18+FLY,()=>wdArrive(sh,h,target,x,y)],[0.18+FLY+0.3,()=>pose(shooter,null,0,6)],
     [0.18+FLY+1.7,()=>{tl.on=false;wdAfter()}]];
   tl.ev.sort((a,b)=>a[0]-b[0]);
@@ -733,7 +738,7 @@ const IC={
 const HOW={
  shoot:[['arrow','Tap to aim','The arrow swings across the goal. Tap to lock your side.'],['power','Tap for power','Low stays low. Past the line flies over. Middle plus low power is a Panenka.'],['dive','Drag to dive','In goal, touch anywhere and slide. Up for high. A ghost shows your dive.'],['dots','5 kicks each','Most goals wins. Still tied? Sudden death.']],
  target:[['wave','One tap to shoot','The arrow sweeps side to side and drifts up and down. Tap and the ball goes right there.'],['face','Hit Coach Giancarlo','His face moves around the goal. He holds still for your first shot and freezes while the ball is in the air.'],['plus','Rack up points','1 for a hit, 2 for a bullseye, +1 bonus once you hit 3 in a row.'],['clock','30 seconds','The clock starts on your first shot. Beat your best score.']],
- wood:[['frame','Left, bar, right','Hit the left post, then the crossbar, then the right post. The glowing part is next.'],['power','Two taps','Tap for your side, then tap for power. High power reaches the crossbar.'],['wind','Read the wind','The number above the goal is the wind. Wind 2 to the right? Aim 2 marks to the left.'],['heart','3 lives, 8 seconds','Missing the frame or running out the shot clock costs a life. Solo: fewest shots. Two players: first around wins.']]};
+ wood:[['frame','Left, bar, right','Hit the left post, then the crossbar, then the right post. The glowing part is next.'],['power','Two taps','Tap for your side, then tap for power. High power reaches the crossbar.'],['wind','Read the wind','The number above the goal is the wind. Wind 2 to the right? Aim 2 marks to the left. On the crossbar the wind blows up or down: use the marks beside the posts.'],['heart','3 lives, 8 seconds','Missing the frame or running out the shot clock costs a life. Solo: fewest shots. Two players: first around wins.']]};
 const modeKey=m=>m==='target'?'target':m==='wood'?'wood':'shoot';
 let seenHow={};try{seenHow=JSON.parse(localStorage.getItem('solShootHow2')||'{}')||{}}catch(e){}
 try{if(localStorage.getItem('solShootHow')==='1')seenHow.shoot=true}catch(e){}

@@ -117,7 +117,7 @@ body.tpm .tphud{display:grid}body.tpm .hud{display:none}
 .windtag svg{height:20px;animation:gust calc(var(--wk,1.2)*1s) ease-in-out infinite}
 .windtag b{font-weight:900;font-size:22px;line-height:1}
 .windtag.calm b{font-size:15px;color:rgba(236,229,221,.75)}
-@keyframes gust{0%,100%{translate:0 0}50%{translate:calc(var(--wd,1)*4px) 0}}
+@keyframes gust{0%,100%{translate:0 0}50%{translate:calc(var(--wx,1)*4px) calc(var(--wy,0)*4px)}}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:rgba(126,202,201,.08);border-radius:999px;padding:4px}
 .tab{min-height:40px;border-radius:999px;background:transparent;color:rgba(236,229,221,.75);font-size:14px;padding:4px}
 .tab.on{background:#E5DA1A;color:#09202D}
@@ -180,7 +180,7 @@ body.wdm .wdhud{display:block}body.wdm .hud{display:none}
 </div></div>
 <div class="ov" id="woodSel"><div class="card">
   <h2>Woodwork Challenge</h2>
-  <p>Hit the left post, then the crossbar, then the right post. The glowing part is your next target. 3 lives, 8 seconds a shot. Wind pushes the ball: wind 2 means aim 2 marks the other way.</p>
+  <p>Hit the left post, then the crossbar, then the right post. The glowing part is your next target. 3 lives, 8 seconds a shot. Wind pushes the ball: wind 2 means aim 2 marks the other way. On the crossbar it blows up or down.</p>
   <button id="wdSolo">Solo · fewest shots</button>
   <button class="ghost" id="wdDuo">Two Players · race</button>
   <button class="link" id="wdBack">Back</button>
