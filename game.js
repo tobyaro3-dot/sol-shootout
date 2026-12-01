@@ -592,13 +592,7 @@ function tpEnd(){
   $('enP').textContent=`${TP.hits} hits from ${TP.shots} shots · Best ${TP.best}`;
   $('end').classList.add('on');if(newBest&&TP.score>0)setTimeout(()=>confetti(0),150);SFX.roar();tpMenuBest();
 }
-function menuRing(id,val,frac){const b=$(id);let r=b.querySelector('.ring2');const art=b.querySelector('.art');
-  if(!val){if(r)r.remove();if(art)art.style.display='';return}
-  if(!r){r=document.createElementNS('http://www.w3.org/2000/svg','svg');r.setAttribute('class','ring2');r.setAttribute('viewBox','0 0 54 54');r.setAttribute('aria-label','Best '+val);b.appendChild(r)}
-  const C=144.5,off=C*(1-Math.max(.04,Math.min(1,frac)));
-  r.innerHTML=`<circle cx="27" cy="27" r="23" fill="none" stroke="rgba(236,229,221,.15)" stroke-width="4"/><circle cx="27" cy="27" r="23" fill="none" stroke="#E5DA1A" stroke-width="4" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 27 27)"/><text x="27" y="33" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="800" font-size="19" fill="#ECE5DD">${val}</text>`;
-  if(art)art.style.display='none'}
-function tpMenuBest(){menuRing('goTp',TP.best,TP.best/20)}
+function tpMenuBest(){$('tpSub').textContent=TP.best?`Best ${TP.best}`:'30 seconds'}
 function tpStart(){for(let i=0;i<50;i++){const t=Math.random()*60,x=Math.sin(t*0.9)*2.6+Math.sin(t*2.1)*0.35;if(Math.abs(x)>1.3&&Math.abs(x)<2.9)return t}return 1.4}
 function tpBegin(){Object.assign(TP,{time:30,score:0,streak:0,hits:0,shots:0,t:tpStart(),running:false,endAfter:false,flying:false});S.turn=0;S.k=[[],[]];document.body.classList.add("tpm");startKick()}
 /* ---------- Woodwork Challenge: left post, crossbar, right post ---------- */
@@ -665,7 +659,7 @@ function wdLives(){
   $('wdLivesL').style.color=col;
 }
 function wdRing(v){const r=$('wdRing'),n=$('wdClk'),C=163.36,f=Math.max(0,Math.min(1,v/WDT));r.style.strokeDashoffset=C*(1-f);const low=v<=3;r.style.stroke=low?'#FF6B5B':'#7ECAC9';n.textContent=Math.max(0,Math.ceil(v));n.classList.toggle('low',low);$('wdClockSec').classList.toggle('low',low)}
-function wdMenuBest(){menuRing('goWood',WD.best,WD.best?3/WD.best:0)}
+function wdMenuBest(){$('wdSub').textContent=WD.best?`Best ${WD.best} shots`:'3 lives · wind'}
 function wdBegin(){Object.assign(WD,{prog:[0,0],shots:[0,0],lives:[3,3],sd:false,sdHit:[null,null],clockOn:false});S.turn=0;S.k=[[],[]];startKick()}
 function wdKick(ax,ay){
   const x=WD.windV?ax:ax+WD.wind*WINDK,y=WD.windV?ay+WD.wind*WINDKV:ay;
