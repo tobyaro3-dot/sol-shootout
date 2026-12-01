@@ -158,8 +158,17 @@ button.link::after{content:"  \2192"}
 .tags span{font:700 14px var(--disp);text-transform:uppercase;letter-spacing:.6px;background:var(--panel);color:var(--sand);padding:6px 10px}
 #menu{background:linear-gradient(180deg,rgba(6,21,32,.05) 0%,rgba(6,21,32,.35) 30%,rgba(6,21,32,.92) 52%,#061520 70%);place-items:end center;padding-bottom:max(22px,env(safe-area-inset-bottom))}
 .mwrap{width:100%;max-width:420px;display:grid;gap:12px}
-#menu.on .mwrap>*{animation:slideIn .45s cubic-bezier(.2,.9,.3,1) both}
-#menu.on .mwrap>*:nth-child(2){animation-delay:.06s}#menu.on .mwrap>*:nth-child(3){animation-delay:.12s}#menu.on .mwrap>*:nth-child(4){animation-delay:.18s}
+#menu::before{content:"";position:absolute;left:0;right:0;top:0;height:47%;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent);pointer-events:none}
+.mwrap{position:relative;z-index:1}
+#menu{overflow:hidden}
+#menu.on .mwrap>*{animation:slideInR .55s cubic-bezier(.16,1,.3,1) both}
+#menu.on .mwrap>.lock{animation:slamL .6s cubic-bezier(.16,1.15,.3,1) both}
+#menu.on .modes>*{animation:slideInR .55s cubic-bezier(.16,1,.3,1) both}
+#menu.on .modes>.hero{animation-delay:.22s}#menu.on .modes>:nth-child(2){animation-delay:.3s}#menu.on .modes>:nth-child(3){animation-delay:.36s}
+#menu.on .modes{animation:none!important}
+@keyframes slideInR{from{opacity:0;transform:translateX(110%)}to{opacity:1;transform:none}}
+@keyframes slamL{0%{opacity:0;transform:translateX(-120%) skewX(-14deg)}70%{opacity:1;transform:translateX(3%) skewX(3deg)}100%{transform:none}}
+#menu.on .mwrap>*:nth-child(2){animation-delay:.14s}#menu.on .mwrap>*:nth-child(4){animation-delay:.46s}
 .lock{display:flex;align-items:center;gap:12px}
 .mcrest{width:64px;height:auto;flex:none}
 .lock h1{margin:0;font:italic 900 clamp(64px,20vw,92px)/.8 var(--disp);text-transform:uppercase;color:var(--sand);letter-spacing:-1px}
@@ -222,7 +231,7 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
 .card .big{font:italic 900 clamp(72px,22vw,110px)/.85 var(--disp)!important;color:var(--sol)}
 .nb{font:italic 800 18px var(--disp);text-transform:uppercase;color:var(--sol)!important}
 #cvT{color:var(--sand)}
-@media (prefers-reduced-motion:reduce){.ov.on .card>*,#menu.on .mwrap>*{animation:none}}
+@media (prefers-reduced-motion:reduce){.ov.on .card>*,#menu.on .mwrap>*,#menu.on .modes>*{animation:none!important}}
 </style></head><body>
 <div id="stage"><canvas id="arrow"></canvas></div>
 
