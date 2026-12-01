@@ -725,10 +725,8 @@ function wdEnd(w,knock){
 const REEL=[
   {sh:()=>({d:'R',q:'bins',band:'high',T:V3(3.2,2.05,0)}),k:{x:2.15,y:1.6},cam:0,fix:1},
   {sh:()=>({d:'L',q:'normal',band:'mid',T:V3(-2.3,1.2,0)}),k:{x:-2.2,y:1.2},cam:1,fix:1},
-  {sh:()=>({d:'M',q:'panenka',band:'low',T:V3(0.1,1.3,0)}),k:{x:2.4,y:0.7},cam:2},
   {sh:()=>({d:'L',q:'post',band:'mid',T:V3(-(GW+PR),1.4,0)}),k:{x:1.8,y:0.8},cam:0,fix:1},
-  {sh:()=>({d:'R',q:'normal',band:'low',T:V3(2.6,0.55,0)}),k:{x:2.5,y:0.6},cam:1,fix:1},
-  {sh:()=>({d:'L',q:'normal',band:'high',T:V3(-2.4,1.95,0)}),k:{x:1.9,y:0.9},cam:2}];
+  {sh:()=>({d:'R',q:'normal',band:'low',T:V3(2.6,0.55,0)}),k:{x:2.5,y:0.6},cam:1,fix:1}];
 const ATT={i:0,cams:[
   {pos:V3(0.7,2.1,12.6),look:V3(0,-2.2,0),dolly:V3(0,0,-0.9)},
   {pos:V3(-1.9,1.6,7.4),look:V3(0.6,-0.8,-1),dolly:V3(0.6,0,-0.4)},
@@ -738,10 +736,10 @@ const ATT={i:0,cams:[
   /* 4: close on the strike */
   {pos:V3(2.4,1.0,13.4),look:V3(-0.3,-0.2,10.4),dolly:V3(0.3,0,-0.3)},
   /* 5: the goal as the ball arrives */
-  {pos:V3(0.4,2.5,11.2),look:V3(0,-1.9,0),dolly:V3(0,0,-0.5)}],t:0,c:0,cuts:[[0,0]],
+  {pos:V3(0.5,3.0,14.6),look:V3(0,-3.4,0),dolly:V3(0,-0.2,-1.6)}],t:0,c:0,cuts:[[0,0]],
   style:(new URLSearchParams(location.search).get('reel')||'b')};
 function attractStart(){S.attract=true;S.mode='cpu';S.hist=[];S.hhist=[];document.body.classList.add('attract');SFX.setQuiet&&SFX.setQuiet(true);attractKick()}
-function attractKick(){if(!S.attract)return;const r=REEL[ATT.i%REEL.length];S.turn=ATT.i%2;resetScene();ATT.cuts=!r.fix?[[0,r.cam]]:ATT.style==='b'?[[0,4],[1.05,5]]:[[0,3]];ATT.c=ATT.cuts[0][1];ATT.t=0;S.shot=r.sh();playKick(r.k)}
+function attractKick(){if(!S.attract)return;const r=REEL[ATT.i%REEL.length];S.turn=ATT.i%2;resetScene();ATT.cuts=!r.fix?[[0,r.cam]]:ATT.style==='b'?[[0,4],[0.93,5]]:[[0,3]];ATT.c=ATT.cuts[0][1];ATT.t=0;S.shot=r.sh();playKick(r.k)}
 function attractStop(){if(!S.attract)return;S.attract=false;tl.on=false;document.body.classList.remove('attract');SFX.setQuiet&&SFX.setQuiet(false);CEL.on=false;SR.on=false}
 function start(mode){
   if(!S.ready)return;attractStop();
@@ -797,7 +795,7 @@ $('pauseBtn').addEventListener('pointerdown',e=>e.stopPropagation());
 $('pResume').onclick=()=>setPaused(false);
 $('pRestart').onclick=()=>{setPaused(false);tl.on=false;$('cov').classList.remove('on');begin()};
 $('pMenu').onclick=()=>{setPaused(false);tl.on=false;TP.running=false;document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';hint('');$('cov').classList.remove('on');$('banner').classList.remove('on');$('pow').classList.remove('on');ghost.root.visible=false;$('menu').classList.add('on')};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&['aimDir','aimPow','keep','play','wait'].includes(S.phase))setPaused(true)});$('again').onclick=()=>{SFX.init();$('end').classList.remove('on');begin()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!S.attract&&['aimDir','aimPow','keep','play','wait'].includes(S.phase))setPaused(true)});$('again').onclick=()=>{SFX.init();$('end').classList.remove('on');begin()};
 function muteLabel(){$('mute').setAttribute('aria-label',SFX.muted?'Sound off':'Sound on');$('mute').classList.toggle('off',SFX.muted)}
 $('mute').onclick=e=>{e.stopPropagation();SFX.init();SFX.toggleMute();muteLabel()};muteLabel();
 $('mute').addEventListener('pointerdown',e=>e.stopPropagation());
@@ -871,7 +869,8 @@ function fitCam(){
 new ResizeObserver(fitCam).observe(stage);fitCam();
 function tick(){
   requestAnimationFrame(tick);
-  const rawDt=Math.min(clock.getDelta(),0.05),now=performance.now();const dt=S.paused?0:rawDt;
+  const rawDt=Math.min(clock.getDelta(),0.05),now=performance.now();let dt=S.paused?0:rawDt;
+  if(S.attract&&tl.on){const t=tl.t,a=0.6,b=0.91,r=0.07;const f=t<a-r||t>b+r?1:t<a?1-(t-(a-r))/r*0.8:t>b?0.2+(t-b)/r*0.8:0.2;dt*=f}
   $('pauseBtn').classList.toggle('hide',S.paused||S.attract||!['aimDir','aimPow','keep','play','wait'].includes(S.phase));
   if(tl.on){tl.t+=dt;while(tl.ev.length&&tl.ev[0][0]<=tl.t)tl.ev.shift()[1]();if(S.stopAt!=null&&tl.t>=S.stopAt){S.paused=true;S.stopAt=null}
     if(tl.t<=tl.run){const k=easeOut(Math.min(tl.t/tl.run,1)*.9+.1*Math.min(tl.t/tl.run,1));shooter.root.position.lerpVectors(S0,S1,Math.min(tl.t/tl.run,1)*(.85+.15*k))}}
@@ -910,6 +909,7 @@ function tick(){
   HERO.k+=((heroOn()?1:0)-HERO.k)*Math.min(1,dt*3.6);HERO.t+=dt;
   if(!S.attract&&heroOn()&&S.ready&&S.phase==='menu'&&!tl.on)attractStart();
   if(S.attract&&!heroOn())attractStop();
+  if(S.attract&&S.paused&&S.stopAt==null&&!window.__reelHold){S.paused=false;$('pause').classList.remove('on')}
   if(HERO.k>0.002&&shooter){let hx,hy,hz,lx,ly,lz;
     if(S.attract){let cc=ATT.cuts[0][1];for(const q of ATT.cuts)if(tl.t>=q[0])cc=q[1];if(cc!==ATT.c){ATT.c=cc;ATT.t=0}ATT.t+=dt;const c=ATT.cams[ATT.c],u=Math.min(1,ATT.t/4);hx=c.pos.x+c.dolly.x*u;hy=c.pos.y+c.dolly.y*u;hz=c.pos.z+c.dolly.z*u;lx=c.look.x;ly=c.look.y;lz=c.look.z}
     else{const p=shooter.root.position,a=Math.sin(HERO.t*0.25)*HERO.drift;
