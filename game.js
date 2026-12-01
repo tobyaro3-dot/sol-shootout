@@ -20,6 +20,7 @@ stage.insertBefore(R.domElement,arrowC);
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(40,1,0.1,400);
 const camBase={pos:V3(0,2.4,20),look:V3(0,0.9,0)}, camPush={v:0,t:0};
+const HERO={k:1,t:0,off:V3(0.9,2.6,-2.4),look:V3(0,-0.2,0.6),drift:0.28};let heroOn=()=>['menu','penSel','tpSel','woodSel','how'].some(id=>{const e=document.getElementById(id);return e&&e.classList.contains('on')});
 
 function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1])}t.anisotropy=4;return t}
 
@@ -883,6 +884,11 @@ function tick(){
   const sp=shooter?shooter.root.position:camBase.look;
   cam.position.x+=sp.x*0.6*camFollow;cam.position.z+=1.2*camFollow;cam.position.y+=0.15*camFollow;
   cam.lookAt(lerp(camBase.look.x,sp.x,camFollow*0.9),lerp(camBase.look.y+camPush.t*.15,1.0,camFollow),lerp(camBase.look.z,sp.z-3,camFollow*0.9));
+  HERO.k+=((heroOn()?1:0)-HERO.k)*Math.min(1,dt*3.6);HERO.t+=dt;
+  if(HERO.k>0.002&&shooter){const p=shooter.root.position,a=Math.sin(HERO.t*0.25)*HERO.drift;
+    const hx=p.x+HERO.off.x*Math.cos(a)+HERO.off.z*Math.sin(a)*0.3,hy=HERO.off.y+Math.sin(HERO.t*0.4)*0.05,hz=p.z+HERO.off.z;
+    const e=HERO.k*HERO.k*(3-2*HERO.k);cam.position.set(lerp(cam.position.x,hx,e),lerp(cam.position.y,hy,e),lerp(cam.position.z,hz,e));
+    cam.lookAt(lerp(camBase.look.x,p.x+HERO.look.x,e),lerp(camBase.look.y,HERO.look.y,e),lerp(camBase.look.z,p.z+HERO.look.z,e))}
   R.render(scene,cam);drawArrow(now);
 }
 
@@ -911,5 +917,5 @@ fetch('vendor/xbot.json').then(r=>r.text()).then(t=>{const buf=toGLB(t);
 requestAnimationFrame(tick);
 
 /* test hooks */
-window.G={feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
+window.G={HERO,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
 }
