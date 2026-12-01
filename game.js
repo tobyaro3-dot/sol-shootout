@@ -281,13 +281,14 @@ function winner(){const a=goals(0),b=goals(1),ta=S.k[0].length,tb=S.k[1].length;
 function render(){
   const slots=Math.max(5,S.k[0].length+(S.turn===0?1:0),S.k[1].length+(S.turn===1?1:0));
   for(const t of [0,1]){let h='';for(let i=0;i<slots;i++){const r=S.k[t][i];h+=`<span class="dot ${r===true?'g':r===false?'x':''} ${t===S.turn&&i===S.k[t].length&&S.phase!=='over'?'now':''}"></span>`}
-    $('d'+t).innerHTML=h;$('s'+t).textContent=goals(t);$('n'+t).textContent=S.names[t]}
+    $('d'+t).innerHTML=h;$('s'+t).textContent=goals(t);$('n'+t).innerHTML=pc(S.names[t])}
   $('m1').innerHTML=sudden()?'<b>Sudden death</b>':`Kick ${Math.min(S.k[S.turn].length+1,5)} of 5`;
-  $('m2').textContent=`${S.names[S.turn]} shooting`;
+  $('m2').innerHTML=pc(`${S.names[S.turn]} shooting`);
 }
-function hint(t,s){$('hT').textContent=t;$('hS').textContent=s||'';$('hint').classList.toggle('off',!t)}
+function pc(str){return esc(str).replace(/Player ([12])/g,(m,n)=>`<span class="pn" style="color:${Looks.TEAMS[n-1].text}">${m}</span>`)}
+function hint(t,s){$('hT').innerHTML=pc(t);$('hS').textContent=s||'';$('hint').classList.toggle('off',!t)}
 function banner(t,s,good){const b=$('bT');b.textContent=t;b.className=good?'good':'';$('bS').textContent=s;$('banner').classList.add('on')}
-function cover(t,s,btn,fn){$('cvT').textContent=t;$('cvS').textContent=s;$('cvB').textContent=btn;$('cvB').onclick=()=>{$('cov').classList.remove('on');fn()};$('cov').classList.add('on')}
+function cover(t,s,btn,fn){$('cvT').innerHTML=pc(t);$('cvS').innerHTML=pc(s);$('cvB').textContent=btn;$('cvB').onclick=()=>{$('cov').classList.remove('on');fn()};$('cov').classList.add('on')}
 
 /* ---------- shot model ---------- */
 const XMAX=4.6,tyOf=p=>0.2+p*2.75;
@@ -491,13 +492,13 @@ function voice(out,sh){
   if(S.mode!=='cpu')return out;
   const you=S.turn===0,miss=['miss','post','over'].includes(sh.q),save=out.save&&!out.goal;
   if(you){
-    if(out.goal)return{...out,s:pick1(sh.q==='panenka'?['Ice cold. What a chip.','Nerves of steel.']:sh.q==='bins'?['Picked out the top corner.','Unstoppable.']:['Picked your spot.','Keeper had no chance.','Calm and clinical.'])};
+    if(out.goal)return{...out,s:pick1(sh.q==='panenka'?['Ice cold. What a chip.','Nerves of steel.','Pure aura.','+1000 aura.']:sh.q==='bins'?['Picked out the top corner.','Unstoppable.','Top bins. +1000 aura.','That one had aura.']:['Picked your spot.','Keeper had no chance.','Calm and clinical.','The aura is real.'])};
     if(save)return{...out,t:'Saved',s:pick1(['So close. You\'ll get the next one.','Great effort. Keep shooting.','Shake it off, next one\'s yours.'])};
     if(miss)return{...out,s:pick1(sh.q==='post'?['Inches away. Unlucky!','The post saved them.']:['Just off. You\'ve got this.','So close. Line it up again.'])};
   }else{
     if(out.goal)return{...out,t:'They scored',s:out.finger?pick1(['Fingertips! You almost had it.','So close to a great save.']):pick1(['Almost had it. Stop the next one.','Good effort. Read the next one.','Shake it off, you\'ll get the next one.'])};
-    if(save)return{...out,t:'What a save!',s:pick1(['You read it perfectly.','Big hands!','Wall in goal.','You guessed right!'])};
-    if(miss)return{...out,t:'They missed!',s:pick1(['Pressure got to them.','Stay big, keep it up.','Your presence did that.'])};
+    if(save)return{...out,t:'What a save!',s:pick1(['You read it perfectly.','Big hands!','Wall in goal.','You guessed right!','Aura in goal.','That save had aura.'])};
+    if(miss)return{...out,t:'They missed!',s:pick1(['Pressure got to them.','Stay big, keep it up.','Your presence did that.','Your aura got to them.'])};
   }
   return out;
 }
@@ -538,7 +539,7 @@ function end(w){
   if(S.mode==='pvp'||w===0)setTimeout(()=>confetti(w),150);
   $('erBox').style.display=S.mode==='cpu'?'':'none';$('newBest').textContent='';
   if(S.mode==='cpu'){const r=loadRec();if(w===0){r.w++;r.streak=r.streak>0?r.streak+1:1;if(r.streak>r.best){r.best=r.streak;if(r.best>1)$('newBest').textContent='New best win streak!'}}else{r.l++;r.streak=r.streak<0?r.streak-1:-1}saveRec(r);showRec()}
-  $('enT').textContent=S.mode==='cpu'?(w===0?'You win!':'CPU wins'):`${S.names[w]} wins!`;
+  $('enT').innerHTML=S.mode==='cpu'?(w===0?'You win!':'CPU wins'):pc(`${S.names[w]} wins!`);
   $('enS').textContent=`${goals(0)} – ${goals(1)}`;
   $('enP').textContent=S.k[0].length>5?'Decided in sudden death.':(S.k[0].length<5||S.k[1].length<5)?'Over before the last kicks.':'Decided over five kicks.';
   $('end').classList.add('on');
@@ -663,7 +664,7 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function wdLives(){
   const t=S.turn,col=t?'#E5DA1A':'#2f7bff';
   $('wdLives').innerHTML=[0,1,2].map(i=>`<svg class="hrt ${i<WD.lives[t]?'':'gone'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.1 1.8-1.9 3.3-3.1 5.4-3.1 3.6 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z" fill="${col}"/></svg>`).join('');
-  $('wdLivesL').textContent=`${WD.pvp?S.names[t]+' · ':''}${WD.lives[t]} ${WD.lives[t]===1?'life':'lives'} left`;
+  $('wdLivesL').innerHTML=pc(`${WD.pvp?S.names[t]+' · ':''}${WD.lives[t]} ${WD.lives[t]===1?'life':'lives'} left`);
   $('wdLivesL').style.color=col;
 }
 function wdRing(v){const r=$('wdRing'),n=$('wdClk'),C=163.36,f=Math.max(0,Math.min(1,v/WDT));r.style.strokeDashoffset=C*(1-f);const low=v<=3;r.style.stroke=low?'#FF6B5B':'#7ECAC9';n.textContent=Math.max(0,Math.ceil(v));n.classList.toggle('low',low);$('wdClockSec').classList.toggle('low',low)}
@@ -720,7 +721,7 @@ function wdEnd(w,knock){
   S.phase='over';wdGlow(null);hint('');$('erBox').style.display='none';$('newBest').textContent='';
   if(!WD.pvp){const n=WD.shots[0],nb=!WD.best||n<WD.best;if(nb){WD.best=n;try{localStorage.setItem('solShootWood',n)}catch(e){}$('newBest').textContent='New best!'}
     $('enT').textContent='Circuit complete!';$('enS').textContent=`${n} shots`;$('enP').textContent=`Left post, crossbar, right post · Best ${WD.best}`;if(nb)setTimeout(()=>confetti(0),150)}
-  else{$('enT').textContent=`${S.names[w]} wins!`;$('enS').textContent=`${WD.shots[w]} shots`;$('enP').textContent=knock?`${S.names[1-w]} ran out of lives.`:WD.sd?'Won it in sudden death.':'First around the woodwork.';setTimeout(()=>confetti(w),150)}
+  else{$('enT').innerHTML=pc(`${S.names[w]} wins!`);$('enS').textContent=`${WD.shots[w]} shots`;$('enP').innerHTML=knock?pc(`${S.names[1-w]} ran out of lives.`):WD.sd?'Won it in sudden death.':'First around the woodwork.';setTimeout(()=>confetti(w),150)}
   SFX.roar();$('end').classList.add('on');wdMenuBest();
 }
 /* ---------- home screen highlight reel ---------- */
@@ -760,7 +761,7 @@ function attractKick(){if(!S.attract)return;const r=REEL[ATT.i%REEL.length];S.tu
 function attractStop(){if(!S.attract)return;S.attract=false;wdGlow(null);tgt.visible=false;if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}tl.on=false;document.body.classList.remove('attract');SFX.setQuiet&&SFX.setQuiet(false);CEL.on=false;SR.on=false}
 function start(mode){
   if(!S.ready)return;attractStop();
-  S.mode=mode||S.mode;S.names=S.mode==='pvp'||(S.mode==='wood'&&WD.pvp)?['P1','P2']:['You','CPU'];
+  S.mode=mode||S.mode;S.names=S.mode==='pvp'||(S.mode==='wood'&&WD.pvp)?['Player 1','Player 2']:['You','CPU'];
   for(const id of ['menu','end','cov'])$(id).classList.remove('on');
   begin();
 }
