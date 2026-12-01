@@ -112,7 +112,7 @@ function updateNets(dt){
 function resetNets(){bulges.length=0;nets.dirty=true;updateNets(0)}
 
 /* stadium */
-const board=canvasTex(2048,64,(g,w,h)=>{g.fillStyle='#09202D';g.fillRect(0,0,w,h);g.font='900 40px Outfit,Arial,sans-serif';g.textBaseline='middle';let x=10,i=0;while(x<w){const t='SOL SC';g.fillStyle=i%2?'#E5DA1A':'#ECE5DD';g.fillText(t,x,h/2+2);x+=g.measureText(t).width+40;g.fillStyle='#7ECAC9';g.fillRect(x-24,h/2-5,10,10);x+=10;i++}});
+const board=canvasTex(2048,64,(g,w,h)=>{g.fillStyle='#09202D';g.fillRect(0,0,w,h);g.font='900 40px "Barlow Condensed",Arial,sans-serif';g.textBaseline='middle';let x=10,i=0;while(x<w){const t='SOL SC';g.fillStyle=i%2?'#E5DA1A':'#ECE5DD';g.fillText(t,x,h/2+2);x+=g.measureText(t).width+40;g.fillStyle='#7ECAC9';g.fillRect(x-24,h/2-5,10,10);x+=10;i++}});
 {const m=new THREE.Mesh(new THREE.PlaneGeometry(44,1.0),new THREE.MeshBasicMaterial({map:board}));m.position.set(0,0.5,-5.2);scene.add(m)}
 const crowd=canvasTex(1024,512,(g,w,h)=>{g.fillStyle='#0b1f2b';g.fillRect(0,0,w,h);const cs=['#7ECAC9','#E5DA1A','#ECE5DD','#2c5566','#3d6f80','#b8875f','#6b4a33','#1a3a4a'];for(let r=0;r<34;r++)for(let c=0;c<120;c++){const x=c*w/120+(r%2)*4+Math.random()*3,y=r*h/34+6;g.fillStyle=cs[(Math.random()*cs.length)|0];g.globalAlpha=.3+Math.random()*.35;g.beginPath();g.ellipse(x,y,3.2,4.5,0,0,7);g.fill();g.fillRect(x-3.5,y+3,7,6)}g.globalAlpha=1},[3,1]);
 {const m=new THREE.Mesh(new THREE.PlaneGeometry(110,26),new THREE.MeshLambertMaterial({map:crowd}));m.position.set(0,8.5,-18);m.rotation.x=-0.62;scene.add(m)}
@@ -592,7 +592,7 @@ function tpEnd(){
   $('enP').textContent=`${TP.hits} hits from ${TP.shots} shots · Best ${TP.best}`;
   $('end').classList.add('on');if(newBest&&TP.score>0)setTimeout(()=>confetti(0),150);SFX.roar();tpMenuBest();
 }
-function tpMenuBest(){$('goTp').textContent=TP.best?`Target Practice · Best ${TP.best}`:'Target Practice'}
+function tpMenuBest(){$('tpSub').textContent=TP.best?`Best ${TP.best}`:'30 seconds'}
 function tpStart(){for(let i=0;i<50;i++){const t=Math.random()*60,x=Math.sin(t*0.9)*2.6+Math.sin(t*2.1)*0.35;if(Math.abs(x)>1.3&&Math.abs(x)<2.9)return t}return 1.4}
 function tpBegin(){Object.assign(TP,{time:30,score:0,streak:0,hits:0,shots:0,t:tpStart(),running:false,endAfter:false,flying:false});S.turn=0;S.k=[[],[]];document.body.classList.add("tpm");startKick()}
 /* ---------- Woodwork Challenge: left post, crossbar, right post ---------- */
@@ -659,7 +659,7 @@ function wdLives(){
   $('wdLivesL').style.color=col;
 }
 function wdRing(v){const r=$('wdRing'),n=$('wdClk'),C=163.36,f=Math.max(0,Math.min(1,v/WDT));r.style.strokeDashoffset=C*(1-f);const low=v<=3;r.style.stroke=low?'#FF6B5B':'#7ECAC9';n.textContent=Math.max(0,Math.ceil(v));n.classList.toggle('low',low);$('wdClockSec').classList.toggle('low',low)}
-function wdMenuBest(){$('goWood').textContent=WD.best?`Woodwork Challenge · Best ${WD.best}`:'Woodwork Challenge'}
+function wdMenuBest(){$('wdSub').textContent=WD.best?`Best ${WD.best} shots`:'3 lives · wind'}
 function wdBegin(){Object.assign(WD,{prog:[0,0],shots:[0,0],lives:[3,3],sd:false,sdHit:[null,null],clockOn:false});S.turn=0;S.k=[[],[]];startKick()}
 function wdKick(ax,ay){
   const x=WD.windV?ax:ax+WD.wind*WINDK,y=WD.windV?ay+WD.wind*WINDKV:ay;

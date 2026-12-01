@@ -12,7 +12,8 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/barlow-condensed-latin-900-italic.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-latin-800-normal.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-style:italic;font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-latin-800-italic.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-style:italic;font-weight:900;font-display:swap;src:url(fonts/barlow-condensed-latin-900-italic.woff2) format('woff2')}@font-face{font-family:'Barlow';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}</style>
 <style>
 /* VOICE: matchday under the lights, Sol SC through and through
    IDEA: a broadcast penalty shootout with a stadium scoreboard
@@ -97,7 +98,6 @@ button:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
 body.tpm .tphud{display:grid}body.tpm .hud{display:none}
 .tpop{position:fixed;left:0;right:0;top:44%;text-align:center;font-weight:900;font-size:clamp(34px,10vw,52px);color:var(--sand);opacity:0;transform:translateY(10px) scale(.8);transition:opacity .15s,transform .25s cubic-bezier(.2,1.6,.4,1);pointer-events:none;text-shadow:0 3px 18px rgba(0,0,0,.6)}
 .tpop.on{opacity:1;transform:none}.tpop.good{color:var(--sol)}
-#goPen,#goTp,#goWood{background:transparent;color:var(--sand);border:2px solid rgba(126,202,201,.55);transition:background .12s,color .12s,border-color .12s}
 #goPen:active,#goTp:active,#goWood:active,#goPen.pressed,#goTp.pressed,#goWood.pressed{background:#E5DA1A;color:#09202D;border-color:#E5DA1A}
 .wdhud{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 24px));display:none;pointer-events:none;z-index:2}
 .wdpanel{background:rgba(9,32,45,.86);border:1.5px solid rgba(126,202,201,.45);border-radius:14px;padding:8px 10px}
@@ -136,6 +136,93 @@ body.wdm .wdhud{display:block}body.wdm .hud{display:none}
 .wclkw b.low{color:#FF6B5B}
 .wm{font-size:12px;color:rgba(236,229,221,.7);text-align:center;margin-top:3px}.wm b{color:var(--sol)}
 @media (prefers-reduced-motion:reduce){#banner{transition:opacity .2s}}
+
+/* ===== broadcast restyle ===== */
+:root{--disp:'Barlow Condensed',Impact,sans-serif;--body:Barlow,system-ui,sans-serif;--panel:#123247;--deep:#061520;--blue:#2f7bff;--cut:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+html,body{font-family:var(--body)}
+button{font:italic 800 20px/1 var(--disp);text-transform:uppercase;letter-spacing:.4px;border-radius:0;clip-path:var(--cut);text-align:left;padding:0 24px;min-height:56px;background:var(--sol);color:var(--navy);border:0;transition:transform .12s,background .12s}
+button.ghost{background:var(--panel);color:var(--sand);border:0}
+button:active{transform:translateX(3px)}
+button.link{clip-path:none;background:none;color:var(--sea);font:600 14px var(--body);text-transform:none;letter-spacing:0;min-height:44px;padding:0;text-decoration:none}
+button.link::after{content:"  \2192"}
+#penBack::after,#wdBack::after{content:none}#penBack::before,#wdBack::before{content:"\2190  "}
+.kick{display:block;font:700 13px var(--disp);letter-spacing:3px;text-transform:uppercase;color:var(--sol)}
+.ov{background:rgba(6,21,32,.94);place-items:stretch center;padding:max(28px,env(safe-area-inset-top)) 20px 28px}
+.ov .card{text-align:left;justify-items:stretch;align-self:center;gap:10px}
+.ov .card h2{font:italic 900 clamp(40px,12vw,56px)/.9 var(--disp);text-transform:uppercase;letter-spacing:-.5px;margin:0 0 6px}
+.ov .card p{font:500 15px/1.4 var(--body)}
+.ov.on .card>*{animation:slideIn .38s cubic-bezier(.2,.9,.3,1) both}
+.ov.on .card>*:nth-child(2){animation-delay:.04s}.ov.on .card>*:nth-child(3){animation-delay:.08s}.ov.on .card>*:nth-child(4){animation-delay:.12s}.ov.on .card>*:nth-child(5){animation-delay:.16s}.ov.on .card>*:nth-child(6){animation-delay:.2s}.ov.on .card>*:nth-child(n+7){animation-delay:.24s}
+@keyframes slideIn{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px!important}
+.tags span{font:700 14px var(--disp);text-transform:uppercase;letter-spacing:.6px;background:var(--panel);color:var(--sand);padding:6px 10px}
+#menu{background:linear-gradient(180deg,rgba(6,21,32,.05) 0%,rgba(6,21,32,.35) 30%,rgba(6,21,32,.92) 52%,#061520 70%);place-items:end center;padding-bottom:max(22px,env(safe-area-inset-bottom))}
+.mwrap{width:100%;max-width:420px;display:grid;gap:12px}
+#menu.on .mwrap>*{animation:slideIn .45s cubic-bezier(.2,.9,.3,1) both}
+#menu.on .mwrap>*:nth-child(2){animation-delay:.06s}#menu.on .mwrap>*:nth-child(3){animation-delay:.12s}#menu.on .mwrap>*:nth-child(4){animation-delay:.18s}
+.lock{display:flex;align-items:center;gap:12px}
+.mcrest{width:64px;height:auto;flex:none}
+.lock h1{margin:0;font:italic 900 clamp(64px,20vw,92px)/.8 var(--disp);text-transform:uppercase;color:var(--sand);letter-spacing:-1px}
+.recline{display:flex!important;gap:22px;background:none!important;border:0!important;padding:0!important}
+.rec{display:flex;gap:22px;background:none;border:0;padding:0}
+.rec>div{background:none!important;border:0!important;border-radius:0!important;padding:0!important;text-align:left;display:grid}
+.rec b{font:800 26px/1 var(--disp)!important;color:var(--sand)}
+.rec small{font:700 11px var(--disp);letter-spacing:1.5px;text-transform:uppercase;color:var(--sea)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{position:relative;display:grid;align-content:end;gap:3px;min-height:104px;padding:12px 16px;background:var(--panel);color:var(--sand)!important;border:0!important}
+.tile.hero{grid-column:1/-1;min-height:96px;background:var(--sol)!important;color:var(--navy)!important}
+.tile .t{font:italic 900 clamp(22px,6.6vw,28px)/.95 var(--disp);text-transform:uppercase}
+.tile.hero .t{font-size:38px}
+.tile .s{font:700 12px var(--disp);letter-spacing:1.2px;text-transform:uppercase;opacity:.8;font-style:normal}
+.tile .art{position:absolute;right:18px;top:12px;width:40px;height:40px;color:var(--sea);opacity:.9}
+.tile.hero .art{width:74px;height:56px;top:50%;transform:translateY(-50%);right:26px;color:var(--navy);opacity:.85}
+.tile.pressed,.tile:active{background:var(--sol)!important;color:var(--navy)!important}
+#goPen,#goTp,#goWood{transition:background .12s,transform .12s}
+body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
+.hud{justify-content:flex-start;padding-left:max(10px,env(safe-area-inset-left))}
+.board{max-width:330px;background:var(--deep)!important;border:0!important;border-radius:0!important;padding:0!important;gap:0!important;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);backdrop-filter:none!important}
+.row{grid-template-columns:76px minmax(0,1fr) 40px!important;gap:8px!important;padding:5px 0 5px 0;border-bottom:1px solid rgba(236,229,221,.08)}
+.nm{font:800 17px var(--disp)!important;text-transform:uppercase;letter-spacing:.5px;gap:8px!important}
+.nm i{width:5px!important;height:22px!important;border-radius:0!important}
+.sc{font:900 26px/1 var(--disp)!important;background:var(--panel);align-self:stretch;display:grid;place-items:center;padding-right:8px}
+.meta{background:var(--sol);color:var(--navy)!important;font:800 12px var(--disp)!important;text-transform:uppercase;letter-spacing:1.2px;padding:4px 18px 4px 10px}
+.meta b{color:var(--navy)!important}
+.dot{width:12px!important;height:12px!important}
+#banner{top:58%!important;text-align:left;left:0;right:auto;padding-left:max(14px,env(safe-area-inset-left));transform:translateX(-60px)!important;opacity:0;transition:transform .35s cubic-bezier(.2,1.3,.4,1),opacity .2s!important}
+#banner.on{transform:none!important;opacity:1}
+#banner b{display:inline-block!important;background:var(--sand);color:var(--navy)!important;font:italic 900 clamp(46px,14vw,70px)/1 var(--disp)!important;padding:4px 30px 2px 14px;clip-path:var(--cut);text-shadow:none!important}
+#banner b.good{background:var(--sol)}
+#banner span{display:block!important;width:max-content;max-width:86vw;margin-top:0!important;border-radius:0!important;background:var(--deep)!important;font:600 15px var(--body)!important;padding:7px 22px 7px 14px!important;clip-path:var(--cut)}
+.hint div{border-radius:0!important;border:0!important;background:var(--deep)!important;clip-path:var(--cut);padding:9px 26px 9px 16px!important;text-align:left;font:italic 800 16px/1.1 var(--disp)!important;text-transform:uppercase;letter-spacing:.3px}
+.hint small{font:500 12px var(--body)!important;text-transform:none;letter-spacing:0}
+.mute{border-radius:0!important;border:0!important;background:var(--deep)!important;clip-path:none;padding:0;min-height:0}
+.tphud div,.wdpanel,.wdclock,.windtag{border-radius:0!important;border:0!important;background:var(--deep)!important}
+.tphud div{clip-path:var(--cut)}
+.tphud b{font:900 30px/1 var(--disp)!important}
+.tphud small{font:700 11px var(--disp)!important;letter-spacing:1.5px;text-transform:uppercase;color:var(--sea)}
+.tpop{font-family:var(--disp)!important;font-style:italic;text-transform:uppercase}
+.wr b{font:800 16px var(--disp)!important;text-transform:uppercase}
+.wp{border-radius:0!important;font:800 12px var(--disp)!important;text-transform:uppercase;letter-spacing:.8px}
+.wps{gap:3px!important}.wp{border:0!important;background:var(--panel);color:rgba(236,229,221,.55)!important;padding:6px 0!important}.wp.done{background:var(--c)!important;color:var(--navy)!important}.wp.now{background:var(--sand)!important;color:var(--navy)!important;box-shadow:none!important}
+.wdpanel{clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);padding:8px 18px 8px 10px!important}
+.ws{font-family:var(--disp)!important}
+.wdclock{border-left:4px solid var(--sol)!important;padding:6px 18px 6px 8px!important}
+.wdclock.low{border-left-color:#FF6B5B!important}
+.ring b{font-family:var(--disp)!important}
+.lives span{font:700 13px var(--disp)!important;text-transform:uppercase;letter-spacing:.6px}
+.windtag{border-left:4px solid var(--sol)!important;padding:4px 14px 6px!important}
+.windtag .wlab{font:700 12px var(--disp)!important;letter-spacing:2px;text-transform:uppercase;color:var(--sol)!important}
+.windtag b{font-family:var(--disp)!important}
+.track{border-radius:0!important;border:2px solid rgba(236,229,221,.6)!important}
+.tabs{border-radius:0!important;background:var(--panel)!important;padding:0!important;gap:0!important}
+.tab{clip-path:none;border-radius:0!important;text-align:center;justify-content:center;font-size:16px;min-height:44px;background:transparent;color:var(--sand);padding:0}
+.tab.on{background:var(--sol)!important;color:var(--navy)!important}
+.step{border-radius:0!important;border:0!important;background:var(--panel)!important;border-left:4px solid var(--sol)!important}
+.step b{font:italic 800 18px var(--disp);text-transform:uppercase}
+.card .big{font:italic 900 clamp(72px,22vw,110px)/.85 var(--disp)!important;color:var(--sol)}
+.nb{font:italic 800 18px var(--disp);text-transform:uppercase;color:var(--sol)!important}
+#cvT{color:var(--sand)}
+@media (prefers-reduced-motion:reduce){.ov.on .card>*,#menu.on .mwrap>*{animation:none}}
 </style></head><body>
 <div id="stage"><canvas id="arrow"></canvas></div>
 
@@ -159,39 +246,43 @@ body.wdm .wdhud{display:block}body.wdm .hud{display:none}
 <div id="banner"><b id="bT"></b><span id="bS"></span></div>
 <div class="hint off" id="hint"><div><span id="hT"></span><small id="hS"></small></div></div>
 
-<div class="ov on" id="menu"><div class="card">
-  <img class="crest" src="crest.png" alt="Sol SC crest">
-  <h1>Sol SC <em>Shootout</em></h1>
-<div class="rec" id="mrBox"><div><b id="mrT">0W – 0L</b><small>vs computer</small></div><div><b id="mrS">0</b><small>streak</small></div><div><b id="mrB">0</b><small>best streak</small></div></div>
-  <button class="ghost" id="goPen">Penalties</button>
-  <button class="ghost" id="goTp">Target Practice</button>
-  <button class="ghost" id="goWood">Woodwork Challenge</button>
+<div class="ov on" id="menu"><div class="mwrap">
+  <div class="lock">
+    <img class="mcrest" src="crest.png" alt="Sol SC crest">
+    <div><span class="kick">Sol SC</span><h1>Shootout</h1></div>
+  </div>
+  <div class="rec recline" id="mrBox"><div><b id="mrT">0W – 0L</b><small>vs CPU</small></div><div><b id="mrS">0</b><small>streak</small></div><div><b id="mrB">0</b><small>best</small></div></div>
+  <div class="modes">
+    <button class="tile hero" id="goPen"><span class="t">Penalties</span><span class="s">Vs CPU · 2 players</span><svg class="art" viewBox="0 0 80 60" aria-hidden="true"><path d="M8 54V10h64v44" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="52" cy="26" r="7" fill="currentColor"/></svg></button>
+    <button class="tile" id="goTp"><svg class="art" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="22" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="30" cy="30" r="11" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="30" cy="30" r="3" fill="currentColor"/></svg><span class="t">Target</span><span class="s" id="tpSub">30 seconds</span></button>
+    <button class="tile" id="goWood"><svg class="art" viewBox="0 0 60 60" aria-hidden="true"><path d="M10 52V12h40v40" fill="none" stroke="currentColor" stroke-width="5"/><path d="M10 12h40" stroke="#E5DA1A" stroke-width="5"/></svg><span class="t">Woodwork</span><span class="s" id="wdSub">3 lives · wind</span></button>
+  </div>
   <button class="link" id="howBtn">How to play</button>
 </div></div>
 
 <div class="pow" id="pow"><div class="track"><i class="bar-line"></i><div class="fill" id="powF"></div></div></div>
 <div class="ov" id="how"><div class="card">
-  <h2>How to play</h2>
+  <span class="kick">Guide</span><h2>How to play</h2>
   <div class="tabs" role="tablist"><button class="tab" data-k="shoot" role="tab">Shootout</button><button class="tab" data-k="target" role="tab">Target</button><button class="tab" data-k="wood" role="tab">Woodwork</button></div>
   <div class="steps" id="howSteps"></div>
   <button id="howGo">Let's play</button>
 </div></div>
 <div class="ov" id="penSel"><div class="card">
-  <h2>Penalties</h2>
-  <p>5 kicks each, then sudden death. Aim, pick your power, and save with a dive.</p>
+  <span class="kick">Mode</span><h2>Penalties</h2>
+  <p class="tags"><span>5 kicks</span><span>Sudden death</span></p>
   <button id="goCpu" disabled>Loading players…</button>
   <button class="ghost" id="goPvp" disabled>Two Players - One Phone Mode</button>
   <button class="link" id="penBack">Back</button>
 </div></div>
 <div class="ov" id="woodSel"><div class="card">
-  <h2>Woodwork Challenge</h2>
-  <p>Hit the left post, then the crossbar, then the right post. The glowing part is your next target. 3 lives, 8 seconds a shot. Wind pushes the ball: wind 2 means aim 2 marks the other way. On the crossbar it blows up or down.</p>
+  <span class="kick">Mode</span><h2>Woodwork</h2>
+  <p class="tags"><span>Left · bar · right</span><span>3 lives</span><span>8 sec</span><span>Wind</span></p>
   <button id="wdSolo">Solo · fewest shots</button>
   <button class="ghost" id="wdDuo">Two Players · race</button>
   <button class="link" id="wdBack">Back</button>
 </div></div>
 <div class="ov" id="pause"><div class="card">
-  <h2>Paused</h2>
+  <span class="kick">Match</span><h2>Paused</h2>
   <button id="pResume">Resume</button>
   <button class="ghost" id="pRestart">Restart match</button>
   <button class="ghost" id="pMenu">Main menu</button>
@@ -200,7 +291,7 @@ body.wdm .wdhud{display:block}body.wdm .hud{display:none}
 
 <canvas id="confetti"></canvas>
 <div class="ov" id="end"><div class="card">
-  <img class="crest" src="crest.png" alt="Sol SC crest">
+  <span class="kick">Full time</span>
   <h2 id="enT"></h2><div class="big" id="enS"></div><p id="enP"></p><p class="nb" id="newBest"></p><div class="rec" id="erBox"><div><b id="erT">0W – 0L</b><small>vs computer</small></div><div><b id="erS">0</b><small>streak</small></div><div><b id="erB">0</b><small>best streak</small></div></div>
   <button id="again">Rematch</button><button class="ghost" id="toMenu">Change mode</button>
 </div></div>

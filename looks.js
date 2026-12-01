@@ -104,8 +104,8 @@ function reshape(o,P,si,sw,J,isJ){
 function drawBack(ch,t){
   const c=ch.backC,g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
   g.textAlign='center';g.textBaseline='middle';
-  g.fillStyle=t.text;g.font='900 40px Outfit,Arial,sans-serif';g.fillText('S O L',128,34);
-  g.strokeStyle=t.numC;g.lineWidth=9;g.font='900 128px Outfit,Arial,sans-serif';g.strokeText(t.num,128,128);
+  g.fillStyle=t.text;g.font='900 40px "Barlow Condensed",Arial,sans-serif';g.fillText('S O L',128,34);
+  g.strokeStyle=t.numC;g.lineWidth=9;g.font='900 128px "Barlow Condensed",Arial,sans-serif';g.strokeText(t.num,128,128);
   ch.backTex.needsUpdate=true;
 }
 function setLook(ch,team,isKeeper){
