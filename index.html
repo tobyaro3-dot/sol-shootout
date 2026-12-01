@@ -145,7 +145,7 @@ button.ghost{background:var(--panel);color:var(--sand);border:0}
 button:active{transform:translateX(3px)}
 button.link{clip-path:none;background:none;color:var(--sea);font:600 14px var(--body);text-transform:none;letter-spacing:0;min-height:44px;padding:0;text-decoration:none}
 button.link::after{content:"  \2192"}
-#penBack::after,#wdBack::after{content:none}#penBack::before,#wdBack::before{content:"\2190  "}
+#penBack::after,#wdBack::after,#tpBack::after{content:none}#penBack::before,#wdBack::before,#tpBack::before{content:"\2190  "}
 .kick{display:block;font:700 13px var(--disp);letter-spacing:3px;text-transform:uppercase;color:var(--sol)}
 .ov{background:rgba(6,21,32,.94);place-items:stretch center;padding:max(28px,env(safe-area-inset-top)) 20px 28px}
 .ov .card{text-align:left;justify-items:stretch;align-self:center;gap:10px}
@@ -176,6 +176,12 @@ button.link::after{content:"  \2192"}
 .tile .s{font:700 12px var(--disp);letter-spacing:1.2px;text-transform:uppercase;opacity:.8;font-style:normal}
 .tile .art{position:absolute;right:18px;top:12px;width:40px;height:40px;color:var(--sea);opacity:.9}
 .tile.hero .art{width:74px;height:56px;top:50%;transform:translateY(-50%);right:26px;color:var(--navy);opacity:.85}
+.coaches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.coach{border:0!important;outline:0;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);background:var(--panel);color:var(--sand);display:grid;justify-items:center;align-content:start;gap:3px;padding:14px 6px 12px;min-height:0;text-align:center}
+.coach img{width:72px;height:72px;object-fit:contain;filter:drop-shadow(0 0 6px rgba(229,218,26,.55));margin-bottom:4px}
+.coach .cn{font:italic 900 22px/1 var(--disp);text-transform:uppercase}
+.coach .cb{font:700 11px var(--disp);letter-spacing:1px;text-transform:uppercase;color:var(--sea)}
+.coach.pressed,.coach:active{background:var(--sol);color:var(--navy)}.coach.pressed .cb,.coach:active .cb{color:var(--navy)}
 .tile.pressed,.tile:active{background:var(--sol)!important;color:var(--navy)!important}
 #goPen,#goTp,#goWood{transition:background .12s,transform .12s}
 body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
@@ -273,6 +279,12 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
   <button id="goCpu" disabled>Loading players…</button>
   <button class="ghost" id="goPvp" disabled>Two Players - One Phone Mode</button>
   <button class="link" id="penBack">Back</button>
+</div></div>
+<div class="ov" id="tpSel"><div class="card">
+  <span class="kick">Mode</span><h2>Target</h2>
+  <p class="tags"><span>30 sec</span><span>Pick your coach</span></p>
+  <div class="coaches" id="coaches"></div>
+  <button class="link" id="tpBack">Back</button>
 </div></div>
 <div class="ov" id="woodSel"><div class="card">
   <span class="kick">Mode</span><h2>Woodwork</h2>

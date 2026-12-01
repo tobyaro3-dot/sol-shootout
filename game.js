@@ -542,7 +542,10 @@ function end(w){
 /* ---------- Target Practice: 30 seconds, hit the moving target ---------- */
 const TP0=V3(-0.55,0,12.1),TR=0.55;
 const TP={time:30,score:0,streak:0,hits:0,shots:0,t:0,best:0,running:false};
-try{TP.best=+localStorage.getItem('solShootTP30')||0}catch(e){}
+const COACHES=[{id:'giancarlo',name:'Giancarlo',img:'target-face.png',key:'solShootTP30'},{id:'ethan',name:'Ethan',img:'target-ethan.png',key:'solShootTP30_ethan'},{id:'colin',name:'Colin',img:'target-colin.png',key:'solShootTP30_colin'}];
+TP.coach=COACHES[0];
+function coachBest(c){try{return +localStorage.getItem(c.key)||0}catch(e){return 0}}
+TP.best=coachBest(TP.coach);
 const tgtC=document.createElement('canvas');tgtC.width=tgtC.height=512;
 const tgtTex=new THREE.CanvasTexture(tgtC);tgtTex.encoding=THREE.sRGBEncoding;
 let tgtImg=null;
@@ -553,7 +556,7 @@ function drawTarget(){
   g.drawImage(tgtImg,x,y,w,h);tgtTex.needsUpdate=true;
 }
 function setTargetImage(src){const im=new Image();im.onload=()=>{tgtImg=im;drawTarget()};im.src=src}
-setTargetImage(window.TARGET_IMG||'target-face.png');
+setTargetImage(TP.coach.img);
 const tgt=new THREE.Mesh(new THREE.CircleGeometry(TR,48),new THREE.MeshBasicMaterial({map:tgtTex,transparent:true}));
 tgt.position.set(0,1.2,-0.15);tgt.visible=false;scene.add(tgt);
 let tgtWob=0;
@@ -586,13 +589,14 @@ function tpArrive(sh){
   tpHud();
 }
 function tpEnd(){
-  S.phase='over';const newBest=TP.score>TP.best;if(newBest){TP.best=TP.score;try{localStorage.setItem('solShootTP30',TP.score)}catch(e){}}
+  S.phase='over';const newBest=TP.score>TP.best;if(newBest){TP.best=TP.score;try{localStorage.setItem(TP.coach.key,TP.score)}catch(e){}}
   $('erBox').style.display='none';$('newBest').textContent=newBest&&TP.score>0?'New high score!':'';
-  $('enT').textContent="Time's up!";$('enS').textContent=TP.score;
-  $('enP').textContent=`${TP.hits} hits from ${TP.shots} shots · Best ${TP.best}`;
+  $('enT').textContent=`Coach ${TP.coach.name}`;$('enS').textContent=TP.score;
+  $('enP').textContent=`${TP.hits} hits from ${TP.shots} shots · Best vs ${TP.coach.name}: ${TP.best}`;
   $('end').classList.add('on');if(newBest&&TP.score>0)setTimeout(()=>confetti(0),150);SFX.roar();tpMenuBest();
 }
-function tpMenuBest(){$('tpSub').textContent=TP.best?`Best ${TP.best}`:'30 seconds'}
+function tpMenuBest(){const m=Math.max(...COACHES.map(coachBest));$('tpSub').textContent=m?`Best ${m}`:'30 seconds';
+  for(const c of COACHES){const e=document.querySelector(`[data-coach="${c.id}"] .cb`);if(e){const b=coachBest(c);e.textContent=b?`Best ${b}`:'No score yet'}}}
 function tpStart(){for(let i=0;i<50;i++){const t=Math.random()*60,x=Math.sin(t*0.9)*2.6+Math.sin(t*2.1)*0.35;if(Math.abs(x)>1.3&&Math.abs(x)<2.9)return t}return 1.4}
 function tpBegin(){Object.assign(TP,{time:30,score:0,streak:0,hits:0,shots:0,t:tpStart(),running:false,endAfter:false,flying:false});S.turn=0;S.k=[[],[]];document.body.classList.add("tpm");startKick()}
 /* ---------- Woodwork Challenge: left post, crossbar, right post ---------- */
@@ -737,7 +741,7 @@ const IC={
  heart:'<path d="M24 40s-13-8-16-16c-2-6 2-12 8-12 4 0 6 2 8 5 2-3 4-5 8-5 6 0 10 6 8 12-3 8-16 16-16 16z" fill="#2f7bff"/>'};
 const HOW={
  shoot:[['arrow','Tap to aim','The arrow swings across the goal. Tap to lock your side.'],['power','Tap for power','Low stays low. Past the line flies over. Middle plus low power is a Panenka.'],['dive','Drag to dive','In goal, touch anywhere and slide. Up for high. A ghost shows your dive.'],['dots','5 kicks each','Most goals wins. Still tied? Sudden death.']],
- target:[['wave','One tap to shoot','The arrow sweeps side to side and drifts up and down. Tap and the ball goes right there.'],['face','Hit Coach Giancarlo','His face moves around the goal. He holds still for your first shot and freezes while the ball is in the air.'],['plus','Rack up points','1 for a hit, 2 for a bullseye, +1 bonus once you hit 3 in a row.'],['clock','30 seconds','The clock starts on your first shot. Beat your best score.']],
+ target:[['wave','One tap to shoot','The arrow sweeps side to side and drifts up and down. Tap and the ball goes right there.'],['face','Pick your coach','Giancarlo, Ethan or Colin. Their face moves around the goal, holds still for your first shot, and freezes while the ball is in the air.'],['plus','Rack up points','1 for a hit, 2 for a bullseye, +1 bonus once you hit 3 in a row.'],['clock','30 seconds','The clock starts on your first shot. Beat your best score.']],
  wood:[['frame','Left, bar, right','Hit the left post, then the crossbar, then the right post. The glowing part is next.'],['power','Two taps','Tap for your side, then tap for power. High power reaches the crossbar.'],['wind','Read the wind','The number above the goal is the wind. Wind 2 to the right? Aim 2 marks to the left. On the crossbar the wind blows up or down: use the marks beside the posts.'],['heart','3 lives, 8 seconds','Missing the frame or running out the shot clock costs a life. Solo: fewest shots. Two players: first around wins.']]};
 const modeKey=m=>m==='target'?'target':m==='wood'?'wood':'shoot';
 let seenHow={};try{seenHow=JSON.parse(localStorage.getItem('solShootHow2')||'{}')||{}}catch(e){}
@@ -754,7 +758,10 @@ $('howGo').onclick=()=>{if(pendingMode)seenHow[modeKey(pendingMode)]=true;try{lo
 function pressGo(id,m){const b=$(id);b.classList.add('pressed');setTimeout(()=>{b.classList.remove('pressed');goMode(m)},160)}
 $('goPen').onclick=()=>{const b=$('goPen');b.classList.add('pressed');setTimeout(()=>{b.classList.remove('pressed');$('menu').classList.remove('on');$('penSel').classList.add('on')},160)};
 $('goCpu').onclick=()=>{$('penSel').classList.remove('on');goMode('cpu')};$('goPvp').onclick=()=>{$('penSel').classList.remove('on');goMode('pvp')};
-$('penBack').onclick=()=>{$('penSel').classList.remove('on');$('menu').classList.add('on')};$('goTp').onclick=()=>pressGo('goTp','target');tpMenuBest();
+$('penBack').onclick=()=>{$('penSel').classList.remove('on');$('menu').classList.add('on')};$('goTp').onclick=()=>{const b=$('goTp');b.classList.add('pressed');setTimeout(()=>{b.classList.remove('pressed');tpMenuBest();$('menu').classList.remove('on');$('tpSel').classList.add('on')},160)};
+$('tpBack').onclick=()=>{$('tpSel').classList.remove('on');$('menu').classList.add('on')};
+$('coaches').innerHTML=COACHES.map(c=>`<button class="coach" data-coach="${c.id}"><img src="${c.img}" alt=""><span class="cn">${c.name}</span><span class="cb"></span></button>`).join('');
+for(const c of COACHES){const b=document.querySelector(`[data-coach="${c.id}"]`);b.onclick=()=>{b.classList.add('pressed');setTimeout(()=>{b.classList.remove('pressed');TP.coach=c;TP.best=coachBest(c);setTargetImage(c.img);tpHud&&tpHud();$('tpSel').classList.remove('on');goMode('target')},160)}}tpMenuBest();
 $('goWood').onclick=()=>{const b=$('goWood');b.classList.add('pressed');setTimeout(()=>{b.classList.remove('pressed');$('menu').classList.remove('on');$('woodSel').classList.add('on')},160)};
 $('wdSolo').onclick=()=>{WD.pvp=false;$('woodSel').classList.remove('on');goMode('wood')};
 $('wdDuo').onclick=()=>{WD.pvp=true;$('woodSel').classList.remove('on');goMode('wood')};
