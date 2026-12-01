@@ -1,6 +1,6 @@
 /* All sounds are generated in code with Web Audio: nothing is downloaded */
 window.SFX=(()=>{
-let ctx=null,master=null,crowdGain=null,muted=false;
+let ctx=null,master=null,crowdGain=null,muted=false,quiet=false;
 try{muted=localStorage.getItem('solShootMute')==='1'}catch(e){}
 function noiseBuf(sec,brown){
   const n=ctx.sampleRate*sec,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);let last=0;
@@ -12,7 +12,7 @@ function init(){
   if(ctx){if(ctx.state==='suspended')ctx.resume();return}
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   try{ctx=new AC()}catch(e){return}
-  master=ctx.createGain();master.gain.value=muted?0:0.9;master.connect(ctx.destination);
+  master=ctx.createGain();master.gain.value=(muted||quiet)?0:0.9;master.connect(ctx.destination);
   whiteB=noiseBuf(2,false);brownB=noiseBuf(4,true);
   /* stadium crowd bed */
   const src=ctx.createBufferSource();src.buffer=brownB;src.loop=true;
@@ -38,7 +38,8 @@ function swell(level,sec=0.6){if(!ctx)return;const t=now();crowdGain.gain.cancel
 return{
   init,
   get muted(){return muted},
-  toggleMute(){muted=!muted;try{localStorage.setItem('solShootMute',muted?'1':'0')}catch(e){}if(master)master.gain.setTargetAtTime(muted?0:0.9,now(),0.05);return muted},
+  setQuiet(q){quiet=q;if(master)master.gain.setTargetAtTime((muted||quiet)?0:0.9,now(),0.08)},
+  toggleMute(){muted=!muted;try{localStorage.setItem('solShootMute',muted?'1':'0')}catch(e){}if(master)master.gain.setTargetAtTime((muted||quiet)?0:0.9,now(),0.05);return muted},
   whistle(){if(!ctx)return;const t=now();[0,0.18].forEach((dl,i)=>{const o=ctx.createOscillator(),lfo=ctx.createOscillator(),lg=ctx.createGain(),g=ctx.createGain();
     o.type='sine';o.frequency.value=2950;lfo.frequency.value=32;lg.gain.value=160;lfo.connect(lg).connect(o.frequency);
     const len=i?0.42:0.14;g.gain.setValueAtTime(0.0001,t+dl);g.gain.exponentialRampToValueAtTime(0.22,t+dl+0.02);g.gain.setValueAtTime(0.22,t+dl+len-0.04);g.gain.exponentialRampToValueAtTime(0.0001,t+dl+len);

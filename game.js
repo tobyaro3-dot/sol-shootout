@@ -391,7 +391,7 @@ function playKick(kp){
     [CON+FLY+0.2,()=>result(out)],
     [CON+FLY+0.35,()=>{if(out.goal)startCeleb()}],
     [CON+FLY+0.75,()=>{if(!out.goal&&out.save)startRoar()}],
-    [CON+FLY+(out.goal?3.4:out.save?3.0:2.5),()=>{tl.on=false;next()}]
+    [CON+FLY+(S.attract?(out.goal?2.6:2.2):out.goal?3.4:out.save?3.0:2.5),()=>{tl.on=false;next()}]
   ];
   tl.ev.sort((p,q)=>p[0]-q[0]);
 }
@@ -500,6 +500,7 @@ function voice(out,sh){
   return out;
 }
 function result(out){
+  if(S.attract)return;
   out=voice(out,S.shot);
   S.k[S.turn].push(out.goal);
   const good=S.mode==='pvp'?out.goal:(S.turn===0)===out.goal;
@@ -507,7 +508,7 @@ function result(out){
   if(out.goal)SFX.roar();else if(out.save)SFX.cheer();else SFX.ooh();
   try{navigator.vibrate&&navigator.vibrate(out.goal?[40,40,90]:70)}catch(e){}
 }
-function next(){const w=winner();if(w>=0)return end(w);S.turn=1-S.turn;startKick()}
+function next(){if(S.attract){ATT.i++;return attractKick()}const w=winner();if(w>=0)return end(w);S.turn=1-S.turn;startKick()}
 /* record vs the computer, kept on this device */
 function loadRec(){try{return JSON.parse(localStorage.getItem('solShootRec'))||{w:0,l:0,streak:0,best:0}}catch(e){return{w:0,l:0,streak:0,best:0}}}
 function saveRec(r){try{localStorage.setItem('solShootRec',JSON.stringify(r))}catch(e){}}
@@ -720,8 +721,23 @@ function wdEnd(w,knock){
   else{$('enT').textContent=`${S.names[w]} wins!`;$('enS').textContent=`${WD.shots[w]} shots`;$('enP').textContent=knock?`${S.names[1-w]} ran out of lives.`:WD.sd?'Won it in sudden death.':'First around the woodwork.';setTimeout(()=>confetti(w),150)}
   SFX.roar();$('end').classList.add('on');wdMenuBest();
 }
+/* ---------- home screen highlight reel ---------- */
+const REEL=[
+  {sh:()=>({d:'R',q:'bins',band:'high',T:V3(3.2,2.05,0)}),k:{x:2.15,y:1.6},cam:0},
+  {sh:()=>({d:'L',q:'normal',band:'mid',T:V3(-2.3,1.2,0)}),k:{x:-2.2,y:1.2},cam:1},
+  {sh:()=>({d:'M',q:'panenka',band:'low',T:V3(0.1,1.3,0)}),k:{x:2.4,y:0.7},cam:2},
+  {sh:()=>({d:'L',q:'post',band:'mid',T:V3(-(GW+PR),1.4,0)}),k:{x:1.8,y:0.8},cam:0},
+  {sh:()=>({d:'R',q:'normal',band:'low',T:V3(2.6,0.55,0)}),k:{x:2.5,y:0.6},cam:1},
+  {sh:()=>({d:'L',q:'normal',band:'high',T:V3(-2.4,1.95,0)}),k:{x:1.9,y:0.9},cam:2}];
+const ATT={i:0,cams:[
+  {pos:V3(0.7,2.1,12.6),look:V3(0,-2.2,0),dolly:V3(0,0,-0.9)},
+  {pos:V3(-1.9,1.6,7.4),look:V3(0.6,-0.8,-1),dolly:V3(0.6,0,-0.4)},
+  {pos:V3(6.6,3.0,4.9),look:V3(-0.6,-1.0,-0.4),dolly:V3(-0.3,0,-0.6)}],t:0,c:0};
+function attractStart(){S.attract=true;S.mode='cpu';S.hist=[];S.hhist=[];document.body.classList.add('attract');SFX.setQuiet&&SFX.setQuiet(true);attractKick()}
+function attractKick(){if(!S.attract)return;const r=REEL[ATT.i%REEL.length];S.turn=ATT.i%2;resetScene();ATT.c=r.cam;ATT.t=0;S.shot=r.sh();playKick(r.k)}
+function attractStop(){if(!S.attract)return;S.attract=false;tl.on=false;document.body.classList.remove('attract');SFX.setQuiet&&SFX.setQuiet(false);CEL.on=false;SR.on=false}
 function start(mode){
-  if(!S.ready)return;
+  if(!S.ready)return;attractStop();
   S.mode=mode||S.mode;S.names=S.mode==='pvp'||(S.mode==='wood'&&WD.pvp)?['P1','P2']:['You','CPU'];
   for(const id of ['menu','end','cov'])$(id).classList.remove('on');
   begin();
@@ -849,7 +865,7 @@ new ResizeObserver(fitCam).observe(stage);fitCam();
 function tick(){
   requestAnimationFrame(tick);
   const rawDt=Math.min(clock.getDelta(),0.05),now=performance.now();const dt=S.paused?0:rawDt;
-  $('pauseBtn').classList.toggle('hide',S.paused||!['aimDir','aimPow','keep','play','wait'].includes(S.phase));
+  $('pauseBtn').classList.toggle('hide',S.paused||S.attract||!['aimDir','aimPow','keep','play','wait'].includes(S.phase));
   if(tl.on){tl.t+=dt;while(tl.ev.length&&tl.ev[0][0]<=tl.t)tl.ev.shift()[1]();if(S.stopAt!=null&&tl.t>=S.stopAt){S.paused=true;S.stopAt=null}
     if(tl.t<=tl.run){const k=easeOut(Math.min(tl.t/tl.run,1)*.9+.1*Math.min(tl.t/tl.run,1));shooter.root.position.lerpVectors(S0,S1,Math.min(tl.t/tl.run,1)*(.85+.15*k))}}
   /* keeper */
@@ -885,10 +901,14 @@ function tick(){
   cam.position.x+=sp.x*0.6*camFollow;cam.position.z+=1.2*camFollow;cam.position.y+=0.15*camFollow;
   cam.lookAt(lerp(camBase.look.x,sp.x,camFollow*0.9),lerp(camBase.look.y+camPush.t*.15,1.0,camFollow),lerp(camBase.look.z,sp.z-3,camFollow*0.9));
   HERO.k+=((heroOn()?1:0)-HERO.k)*Math.min(1,dt*3.6);HERO.t+=dt;
-  if(HERO.k>0.002&&shooter){const p=shooter.root.position,a=Math.sin(HERO.t*0.25)*HERO.drift;
-    const hx=p.x+HERO.off.x*Math.cos(a)+HERO.off.z*Math.sin(a)*0.3,hy=HERO.off.y+Math.sin(HERO.t*0.4)*0.05,hz=p.z+HERO.off.z;
+  if(!S.attract&&heroOn()&&S.ready&&S.phase==='menu'&&!tl.on)attractStart();
+  if(S.attract&&!heroOn())attractStop();
+  if(HERO.k>0.002&&shooter){let hx,hy,hz,lx,ly,lz;
+    if(S.attract){ATT.t+=dt;const c=ATT.cams[ATT.c],u=Math.min(1,ATT.t/4);hx=c.pos.x+c.dolly.x*u;hy=c.pos.y+c.dolly.y*u;hz=c.pos.z+c.dolly.z*u;lx=c.look.x;ly=c.look.y;lz=c.look.z}
+    else{const p=shooter.root.position,a=Math.sin(HERO.t*0.25)*HERO.drift;
+    hx=p.x+HERO.off.x*Math.cos(a)+HERO.off.z*Math.sin(a)*0.3;hy=HERO.off.y+Math.sin(HERO.t*0.4)*0.05;hz=p.z+HERO.off.z;lx=p.x+HERO.look.x;ly=HERO.look.y;lz=p.z+HERO.look.z}
     const e=HERO.k*HERO.k*(3-2*HERO.k);cam.position.set(lerp(cam.position.x,hx,e),lerp(cam.position.y,hy,e),lerp(cam.position.z,hz,e));
-    cam.lookAt(lerp(camBase.look.x,p.x+HERO.look.x,e),lerp(camBase.look.y,HERO.look.y,e),lerp(camBase.look.z,p.z+HERO.look.z,e))}
+    cam.lookAt(lerp(camBase.look.x,lx,e),lerp(camBase.look.y,ly,e),lerp(camBase.look.z,lz,e))}
   R.render(scene,cam);drawArrow(now);
 }
 
@@ -917,5 +937,5 @@ fetch('vendor/xbot.json').then(r=>r.text()).then(t=>{const buf=toGLB(t);
 requestAnimationFrame(tick);
 
 /* test hooks */
-window.G={HERO,shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
+window.G={HERO,ATT,REEL,attractStop,shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
 }
