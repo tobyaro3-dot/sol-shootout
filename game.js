@@ -597,7 +597,7 @@ function tpStart(){for(let i=0;i<50;i++){const t=Math.random()*60,x=Math.sin(t*0
 function tpBegin(){Object.assign(TP,{time:30,score:0,streak:0,hits:0,shots:0,t:tpStart(),running:false,endAfter:false,flying:false});S.turn=0;S.k=[[],[]];document.body.classList.add("tpm");startKick()}
 /* ---------- Woodwork Challenge: left post, crossbar, right post ---------- */
 const WDT=8,ORDER=['L','B','R'],PARTNAME={L:'the left post',B:'the crossbar',R:'the right post'};
-const WD={wind:0,pvp:false,prog:[0,0],shots:[0,0],lives:[3,3],sd:false,sdHit:[null,null],best:0,flash:{},shake:{},clock:5,clockOn:false,lastTick:6};
+const WD={wind:0,pvp:false,prog:[0,0],shots:[0,0],lives:[5,5],sd:false,sdHit:[null,null],best:0,flash:{},shake:{},clock:5,clockOn:false,lastTick:6};
 try{WD.best=+localStorage.getItem('solShootWood')||0}catch(e){}
 const POSTX=GW+PR,BARY=GH+PR,TOL=0.24,WINDK=POSTX/8,WINDKV=0.25;
 function newWind(){const r=Math.random();WD.wind=r<0.15?0:(Math.random()<.5?-1:1)*(r<0.5?1:r<0.8?2:3);WD.windV=wdNext(S.turn)==='B'}
@@ -647,20 +647,20 @@ function wdHud(){
   const rows=WD.pvp?[0,1]:[0];
   $('wdRows').innerHTML=rows.map(t=>{const col=t?'#E5DA1A':'#2f7bff';
     const pills=ORDER.map((p,i)=>`<span class="wp ${WD.prog[t]>i?'done':''} ${!WD.sd&&WD.prog[t]===i&&S.turn===t?'now':''}" style="--c:${col}">${p==='B'?'Bar':p==='L'?'Left':'Right'}</span>`).join('');
-    const hearts=[0,1,2].map(i=>`<svg class="hrt ${i<WD.lives[t]?'':'gone'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.1 1.8-1.9 3.3-3.1 5.4-3.1 3.6 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z" fill="${col}"/></svg>`).join('');
+    const hearts=[0,1,2,3,4].map(i=>`<svg class="hrt ${i<WD.lives[t]?'':'gone'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.1 1.8-1.9 3.3-3.1 5.4-3.1 3.6 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z" fill="${col}"/></svg>`).join('');
     return `<div class="wr ${S.turn===t?'cur':''}"><b style="color:${col}">${esc(S.names[t])}</b><div class="wps">${pills}</div><span class="ws">${WD.shots[t]} <small>shots</small></span></div>`}).join('')+
     (WD.pvp?(WD.sd?'<div class="wm"><b>Sudden death</b> · crossbar</div>':''):`<div class="wm">Best: ${WD.best?WD.best+' shots':'none yet'}</div>`);
 }
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function wdLives(){
   const t=S.turn,col=t?'#E5DA1A':'#2f7bff';
-  $('wdLives').innerHTML=[0,1,2].map(i=>`<svg class="hrt ${i<WD.lives[t]?'':'gone'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.1 1.8-1.9 3.3-3.1 5.4-3.1 3.6 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z" fill="${col}"/></svg>`).join('');
+  $('wdLives').innerHTML=[0,1,2,3,4].map(i=>`<svg class="hrt ${i<WD.lives[t]?'':'gone'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.1 1.8-1.9 3.3-3.1 5.4-3.1 3.6 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z" fill="${col}"/></svg>`).join('');
   $('wdLivesL').textContent=`${WD.pvp?S.names[t]+' · ':''}${WD.lives[t]} ${WD.lives[t]===1?'life':'lives'} left`;
   $('wdLivesL').style.color=col;
 }
 function wdRing(v){const r=$('wdRing'),n=$('wdClk'),C=163.36,f=Math.max(0,Math.min(1,v/WDT));r.style.strokeDashoffset=C*(1-f);const low=v<=3;r.style.stroke=low?'#FF6B5B':'#7ECAC9';n.textContent=Math.max(0,Math.ceil(v));n.classList.toggle('low',low);$('wdClockSec').classList.toggle('low',low)}
-function wdMenuBest(){$('wdSub').textContent=WD.best?`Best ${WD.best} shots`:'3 lives · wind'}
-function wdBegin(){Object.assign(WD,{prog:[0,0],shots:[0,0],lives:[3,3],sd:false,sdHit:[null,null],clockOn:false});S.turn=0;S.k=[[],[]];startKick()}
+function wdMenuBest(){$('wdSub').textContent=WD.best?`Best ${WD.best} shots`:'5 lives · wind'}
+function wdBegin(){Object.assign(WD,{prog:[0,0],shots:[0,0],lives:[5,5],sd:false,sdHit:[null,null],clockOn:false});S.turn=0;S.k=[[],[]];startKick()}
 function wdKick(ax,ay){
   const x=WD.windV?ax:ax+WD.wind*WINDK,y=WD.windV?ay+WD.wind*WINDKV:ay;
   WD.clockOn=false;S.phase='play';const t=S.turn,target=wdNext(t),h=wdHit(x,y);WD.shots[t]++;
@@ -738,7 +738,7 @@ const IC={
 const HOW={
  shoot:[['arrow','Tap to aim','The arrow swings across the goal. Tap to lock your side.'],['power','Tap for power','Low stays low. Past the line flies over. Middle plus low power is a Panenka.'],['dive','Drag to dive','In goal, touch anywhere and slide. Up for high. A ghost shows your dive.'],['dots','5 kicks each','Most goals wins. Still tied? Sudden death.']],
  target:[['wave','One tap to shoot','The arrow sweeps side to side and drifts up and down. Tap and the ball goes right there.'],['face','Hit Coach Giancarlo','His face moves around the goal. He holds still for your first shot and freezes while the ball is in the air.'],['plus','Rack up points','1 for a hit, 2 for a bullseye, +1 bonus once you hit 3 in a row.'],['clock','30 seconds','The clock starts on your first shot. Beat your best score.']],
- wood:[['frame','Left, bar, right','Hit the left post, then the crossbar, then the right post. The glowing part is next.'],['power','Two taps','Tap for your side, then tap for power. High power reaches the crossbar.'],['wind','Read the wind','The number above the goal is the wind. Wind 2 to the right? Aim 2 marks to the left. On the crossbar the wind blows up or down: use the marks beside the posts.'],['heart','3 lives, 8 seconds','Missing the frame or running out the shot clock costs a life. Solo: fewest shots. Two players: first around wins.']]};
+ wood:[['frame','Left, bar, right','Hit the left post, then the crossbar, then the right post. The glowing part is next.'],['power','Two taps','Tap for your side, then tap for power. High power reaches the crossbar.'],['wind','Read the wind','The number above the goal is the wind. Wind 2 to the right? Aim 2 marks to the left. On the crossbar the wind blows up or down: use the marks beside the posts.'],['heart','5 lives, 8 seconds','Missing the frame or running out the shot clock costs a life. Solo: fewest shots. Two players: first around wins.']]};
 const modeKey=m=>m==='target'?'target':m==='wood'?'wood':'shoot';
 let seenHow={};try{seenHow=JSON.parse(localStorage.getItem('solShootHow2')||'{}')||{}}catch(e){}
 try{if(localStorage.getItem('solShootHow')==='1')seenHow.shoot=true}catch(e){}
