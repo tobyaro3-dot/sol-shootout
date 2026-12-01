@@ -724,7 +724,9 @@ function wdEnd(w,knock){
 /* ---------- home screen highlight reel ---------- */
 const REEL=[
   {sh:()=>({d:'R',q:'bins',band:'high',T:V3(3.2,2.05,0)}),k:{x:2.15,y:1.6},cam:0,fix:1},
+  {kind:'wood'},
   {sh:()=>({d:'L',q:'normal',band:'mid',T:V3(-2.3,1.2,0)}),k:{x:-2.2,y:1.2},cam:1,fix:1},
+  {kind:'tgt'},
   {sh:()=>({d:'L',q:'post',band:'mid',T:V3(-(GW+PR),1.4,0)}),k:{x:1.8,y:0.8},cam:0,fix:1},
   {sh:()=>({d:'R',q:'normal',band:'low',T:V3(2.6,0.55,0)}),k:{x:2.5,y:0.6},cam:1,fix:1}];
 const ATT={i:0,cams:[
@@ -739,8 +741,21 @@ const ATT={i:0,cams:[
   {pos:V3(0.5,3.0,14.6),look:V3(0,-3.4,0),dolly:V3(0,-0.2,-1.6)}],t:0,c:0,cuts:[[0,0]],
   style:(new URLSearchParams(location.search).get('reel')||'b')};
 function attractStart(){S.attract=true;S.mode='cpu';S.hist=[];S.hhist=[];document.body.classList.add('attract');SFX.setQuiet&&SFX.setQuiet(true);attractKick()}
-function attractKick(){if(!S.attract)return;const r=REEL[ATT.i%REEL.length];S.turn=ATT.i%2;resetScene();ATT.cuts=!r.fix?[[0,r.cam]]:ATT.style==='b'?[[0,4],[0.93,5]]:[[0,3]];ATT.c=ATT.cuts[0][1];ATT.t=0;S.shot=r.sh();playKick(r.k)}
-function attractStop(){if(!S.attract)return;S.attract=false;tl.on=false;document.body.classList.remove('attract');SFX.setQuiet&&SFX.setQuiet(false);CEL.on=false;SR.on=false}
+function attractSpecial(r){
+  keeper.root.visible=false;ATT.slow=false;ATT.cuts=[[0,5]];ATT.c=5;ATT.t=0;
+  let sh;
+  if(r.kind==='wood'){wdGlow('B');sh={d:'R',q:'normal',band:'high',T:V3(0.9,BARY,0)}}
+  else{ATT.tpT=TP.t;TP.t=0.6;tgt.visible=true;tgtTick(0);sh={d:'R',q:'normal',band:'high',T:tgt.position.clone().setZ(0)}}
+  S.shot=sh;const FLY=0.55;tl.t=0;tl.on=true;tl.run=-1;
+  tl.ev=[[0,()=>pose(shooter,POSE.backP,1,22)],[0.12,()=>pose(shooter,POSE.strikeP,1,36)],[0.18,()=>launch(sh,FLY)],[0.32,()=>pose(shooter,POSE.followP,1,14)],
+    [0.18+FLY,()=>{B.mode='phys';B.contain=false;
+      if(r.kind==='wood'){WD.shake.B=1;WD.flash.B=1.2;B.vel.set(0.15,3,-3)}
+      else{tgtWob=1;const L=tgt.position;ball.position.set(L.x,L.y,L.z+0.1);B.vel.set(0.4,1.8,4.5)}}],
+    [0.18+FLY+0.3,()=>pose(shooter,null,0,6)],[0.18+FLY+1.9,()=>{tl.on=false;next()}]];
+}
+function attractKick(){if(!S.attract)return;const r=REEL[ATT.i%REEL.length];S.turn=ATT.i%2;wdGlow(null);if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}resetScene();
+  if(r.kind)return attractSpecial(r);ATT.slow=true;ATT.cuts=!r.fix?[[0,r.cam]]:ATT.style==='b'?[[0,4],[0.785,5]]:[[0,3]];ATT.c=ATT.cuts[0][1];ATT.t=0;S.shot=r.sh();playKick(r.k)}
+function attractStop(){if(!S.attract)return;S.attract=false;wdGlow(null);tgt.visible=false;if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}tl.on=false;document.body.classList.remove('attract');SFX.setQuiet&&SFX.setQuiet(false);CEL.on=false;SR.on=false}
 function start(mode){
   if(!S.ready)return;attractStop();
   S.mode=mode||S.mode;S.names=S.mode==='pvp'||(S.mode==='wood'&&WD.pvp)?['P1','P2']:['You','CPU'];
@@ -870,7 +885,7 @@ new ResizeObserver(fitCam).observe(stage);fitCam();
 function tick(){
   requestAnimationFrame(tick);
   const rawDt=Math.min(clock.getDelta(),0.05),now=performance.now();let dt=S.paused?0:rawDt;
-  if(S.attract&&tl.on){const t=tl.t,a=0.6,b=0.91,r=0.07;const f=t<a-r||t>b+r?1:t<a?1-(t-(a-r))/r*0.8:t>b?0.2+(t-b)/r*0.8:0.2;dt*=f}
+  if(S.attract&&tl.on&&ATT.slow){const t=tl.t,a=0.6,b=0.78,r=0.05;const f=t<a-r||t>b+r?1:t<a?1-(t-(a-r))/r*0.8:t>b?0.2+(t-b)/r*0.8:0.2;dt*=f}
   $('pauseBtn').classList.toggle('hide',S.paused||S.attract||!['aimDir','aimPow','keep','play','wait'].includes(S.phase));
   if(tl.on){tl.t+=dt;while(tl.ev.length&&tl.ev[0][0]<=tl.t)tl.ev.shift()[1]();if(S.stopAt!=null&&tl.t>=S.stopAt){S.paused=true;S.stopAt=null}
     if(tl.t<=tl.run){const k=easeOut(Math.min(tl.t/tl.run,1)*.9+.1*Math.min(tl.t/tl.run,1));shooter.root.position.lerpVectors(S0,S1,Math.min(tl.t/tl.run,1)*(.85+.15*k))}}
