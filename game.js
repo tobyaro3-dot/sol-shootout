@@ -58,13 +58,13 @@ const netMat=new THREE.MeshBasicMaterial({map:netTex,color:0xd3e2e6,transparent:
 const CELL=0.12,nets=[],bulges=[];
 /* a net panel built straight in world space so it can be pushed out along its normal */
 function netPanel(A,Bp,C,D,nu,nv,n){
-  const pos=[],uv=[],idx=[],lu=A.distanceTo(Bp),lv=A.distanceTo(D);
+  const pos=[],uv=[],idx=[],wt=[],lu=A.distanceTo(Bp),lv=A.distanceTo(D),sm=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
   for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=i/nu,v=j/nv;
     const p=A.clone().multiplyScalar((1-u)*(1-v)).add(Bp.clone().multiplyScalar(u*(1-v))).add(C.clone().multiplyScalar(u*v)).add(D.clone().multiplyScalar((1-u)*v));
-    pos.push(p.x,p.y,p.z);uv.push(u*lu/CELL,v*lv/CELL)}
+    pos.push(p.x,p.y,p.z);uv.push(u*lu/CELL,v*lv/CELL);wt.push(sm(Math.min(u,1-u)*lu/0.45)*sm(Math.min(v,1-v)*lv/0.45))}
   for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+2,d=a+nu+1;idx.push(a,b,c,a,c,d)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
-  scene.add(new THREE.Mesh(g,netMat));nets.push({g,base:Float32Array.from(pos),n:n.clone().normalize()});
+  scene.add(new THREE.Mesh(g,netMat));nets.push({g,base:Float32Array.from(pos),w:Float32Array.from(wt),n:n.clone().normalize()});
 }
 netPanel(V3(-GW,0,-GD),V3(GW,0,-GD),V3(GW,BH,-GD),V3(-GW,BH,-GD),48,12,V3(0,0,-1));
 netPanel(V3(-GW,GH,0),V3(GW,GH,0),V3(GW,BH,-GD),V3(-GW,BH,-GD),48,12,V3(0,GD,BH-GH));
@@ -75,7 +75,9 @@ const roofY=z=>GH+(BH-GH)*clamp(-z/GD,0,1);
 const ROOFN=V3(0,GD,BH-GH).normalize();
 const inGoalBox=q=>q.z<0&&q.z>-GD&&Math.abs(q.x)<GW&&q.y<roofY(q.z);
 const prevP=new THREE.Vector3();
-function hitNet(P,n,sp,inward){if(inward)SFX.thud(.3);else SFX.net();const bb={P:P.clone(),n:inward?n.clone().negate():n.clone(),a:clamp(sp*(inward?0.02:0.05),inward?0.08:0.25,inward?0.2:0.6),t:0};bulges.push(bb);nets.dirty=true;return bb}
+function netW(P,n){let best=null,bd=-2;for(const N of nets){const d=Math.abs(N.n.dot(n));if(d>bd){bd=d;best=N}}
+  let w=1,m=1e9;const b=best.base;for(let i=0;i<best.w.length;i++){const q=(b[i*3]-P.x)**2+(b[i*3+1]-P.y)**2+(b[i*3+2]-P.z)**2;if(q<m){m=q;w=best.w[i]}}return w}
+function hitNet(P,n,sp,inward){if(inward)SFX.thud(.3);else SFX.net();const bb={P:P.clone(),n:inward?n.clone().negate():n.clone(),a:clamp(sp*(inward?0.02:0.05),inward?0.08:0.25,inward?0.2:0.6),t:0,w:netW(P,n)};bulges.push(bb);nets.dirty=true;return bb}
 function physStep(h){
   const v=B.vel,p=ball.position;prevP.copy(p);v.y-=9.8*h;p.addScaledVector(v,h);
   if(p.y<0.11){if(v.y<-1.2)SFX.bounce(-v.y*0.06);p.y=0.11;v.y=Math.abs(v.y)*.45;if(v.y<0.35)v.y=0;v.x*=.85;v.z*=.85}
@@ -103,10 +105,10 @@ function updateNets(dt){
   if(!bulges.length&&!nets.dirty)return;
   for(const b of bulges)b.t+=dt;
   for(let i=bulges.length-1;i>=0;i--)if(bulges[i].t>2.4)bulges.splice(i,1);
-  for(const N of nets){const P=N.g.attributes.position,bs=N.base;
+  for(const N of nets){const P=N.g.attributes.position,bs=N.base,W=N.w;
     for(let i=0;i<P.count;i++){let d=0;const x=bs[i*3],y=bs[i*3+1],z=bs[i*3+2];
       for(const b of bulges){const dd=b.n.dot(N.n);if(Math.abs(dd)<0.6)continue;const q=(x-b.P.x)**2+(y-b.P.y)**2+(z-b.P.z)**2;d+=Math.sign(dd)*netAmp(b)*Math.exp(-q/0.45)}
-      P.setXYZ(i,x+N.n.x*d,y+N.n.y*d,z+N.n.z*d)}
+      d*=W[i];P.setXYZ(i,x+N.n.x*d,y+N.n.y*d,z+N.n.z*d)}
     P.needsUpdate=true}
   nets.dirty=bulges.length>0;
 }
@@ -904,7 +906,7 @@ function tick(){
   if(B.mode==='fly'){B.t+=dt;const k=Math.min(B.t/B.dur,1);const a=1-k;
     ball.position.set(a*a*B.p0.x+2*a*k*B.c.x+k*k*B.p1.x,a*a*B.p0.y+2*a*k*B.c.y+k*k*B.p1.y,a*a*B.p0.z+2*a*k*B.c.z+k*k*B.p1.z);
     spinAx.set(B.p1.z-B.p0.z,0,-(B.p1.x-B.p0.x)).normalize();ball.rotateOnWorldAxis(spinAx,dt*(B.dur>0.9?-9:28))}
-  else if(B.mode==='net'){const N=B.net;N.t+=dt;const d=Math.max(netAmp(N.b),0);ball.position.copy(N.P).addScaledVector(N.n,d);
+  else if(B.mode==='net'){const N=B.net;N.t+=dt;const d=Math.max(netAmp(N.b),0)*(N.b.w??1);ball.position.copy(N.P).addScaledVector(N.n,d);
     if(N.t>0.3){B.mode='phys';B.vel.copy(N.n).multiplyScalar(-1.1);B.vel.y-=0.4;B.contain=true}}
   else if(B.mode==='phys'){for(let i=0;i<4&&B.mode==='phys';i++)physStep(dt/4)}
   else if(B.mode==='held'){B.heldT+=dt;if(!B.hug&&B.heldT>0.2&&K.mode!=='roar'&&K.mode!=='clip'){B.hug=true;pose(keeper,POSE.hug,1,14)}
