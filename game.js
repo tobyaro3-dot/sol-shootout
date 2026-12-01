@@ -646,7 +646,7 @@ function wdTick(dt){
     m.scale.set(wdGlowPart===k?1.8:1,1,wdGlowPart===k?1.8:1);
     if(wdGlowPart===k){const col=S.mode==='wood'&&WD.pvp?Looks.TEAMHEX[S.turn]:0xE5DA1A,pulse=.5+.5*Math.sin(now*6);mat.color.setHex(col);mat.emissive.setHex(col);mat.emissiveIntensity=.35+.65*pulse}
     else if(fl>0){mat.color.setHex(0xE5DA1A);mat.emissive.setHex(0xE5DA1A);mat.emissiveIntensity=fl}
-    else if(S.mode==='wood'){mat.color.setHex(0xffffff);mat.emissive.setHex(0)}
+    else{mat.color.setHex(0xffffff);mat.emissive.setHex(0)}
     WD.flash[k]=Math.max(0,fl-dt*1.5);
     if(sh>0){const o=Math.sin(now*70)*sh*0.03;m.position.copy(m.userData.p0);if(k==='B')m.position.y+=o;else m.position.x+=o;WD.shake[k]=Math.max(0,sh-dt*2.5)}else m.position.copy(m.userData.p0);
   }
@@ -758,7 +758,7 @@ function attractSpecial(r){
 }
 function attractKick(){if(!S.attract)return;const r=REEL[ATT.i%REEL.length];S.turn=ATT.i%2;wdGlow(null);if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}resetScene();
   if(r.kind)return attractSpecial(r);ATT.slow=true;ATT.cuts=!r.fix?[[0,r.cam]]:ATT.style==='b'?[[0,4],[0.785,5]]:[[0,3]];ATT.c=ATT.cuts[0][1];ATT.t=0;S.shot=r.sh();playKick(r.k)}
-function attractStop(){if(!S.attract)return;S.attract=false;wdGlow(null);tgt.visible=false;if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}tl.on=false;document.body.classList.remove('attract');SFX.setQuiet&&SFX.setQuiet(false);CEL.on=false;SR.on=false}
+function attractStop(){if(!S.attract)return;S.attract=false;wdGlow(null);for(const k in WD.flash)WD.flash[k]=0;for(const k in WD.shake)WD.shake[k]=0;tgt.visible=false;if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}tl.on=false;document.body.classList.remove('attract');SFX.setQuiet&&SFX.setQuiet(false);CEL.on=false;SR.on=false}
 function start(mode){
   if(!S.ready)return;attractStop();
   S.mode=mode||S.mode;S.names=S.mode==='pvp'||(S.mode==='wood'&&WD.pvp)?['Player 1','Player 2']:['You','CPU'];
