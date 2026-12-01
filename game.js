@@ -723,18 +723,25 @@ function wdEnd(w,knock){
 }
 /* ---------- home screen highlight reel ---------- */
 const REEL=[
-  {sh:()=>({d:'R',q:'bins',band:'high',T:V3(3.2,2.05,0)}),k:{x:2.15,y:1.6},cam:0},
-  {sh:()=>({d:'L',q:'normal',band:'mid',T:V3(-2.3,1.2,0)}),k:{x:-2.2,y:1.2},cam:1},
+  {sh:()=>({d:'R',q:'bins',band:'high',T:V3(3.2,2.05,0)}),k:{x:2.15,y:1.6},cam:0,fix:1},
+  {sh:()=>({d:'L',q:'normal',band:'mid',T:V3(-2.3,1.2,0)}),k:{x:-2.2,y:1.2},cam:1,fix:1},
   {sh:()=>({d:'M',q:'panenka',band:'low',T:V3(0.1,1.3,0)}),k:{x:2.4,y:0.7},cam:2},
-  {sh:()=>({d:'L',q:'post',band:'mid',T:V3(-(GW+PR),1.4,0)}),k:{x:1.8,y:0.8},cam:0},
-  {sh:()=>({d:'R',q:'normal',band:'low',T:V3(2.6,0.55,0)}),k:{x:2.5,y:0.6},cam:1},
+  {sh:()=>({d:'L',q:'post',band:'mid',T:V3(-(GW+PR),1.4,0)}),k:{x:1.8,y:0.8},cam:0,fix:1},
+  {sh:()=>({d:'R',q:'normal',band:'low',T:V3(2.6,0.55,0)}),k:{x:2.5,y:0.6},cam:1,fix:1},
   {sh:()=>({d:'L',q:'normal',band:'high',T:V3(-2.4,1.95,0)}),k:{x:1.9,y:0.9},cam:2}];
 const ATT={i:0,cams:[
   {pos:V3(0.7,2.1,12.6),look:V3(0,-2.2,0),dolly:V3(0,0,-0.9)},
   {pos:V3(-1.9,1.6,7.4),look:V3(0.6,-0.8,-1),dolly:V3(0.6,0,-0.4)},
-  {pos:V3(6.6,3.0,4.9),look:V3(-0.6,-1.0,-0.4),dolly:V3(-0.3,0,-0.6)}],t:0,c:0};
+  {pos:V3(6.6,3.0,4.9),look:V3(-0.6,-1.0,-0.4),dolly:V3(-0.3,0,-0.6)},
+  /* 3: behind the taker, ball and keeper in one shot */
+  {pos:V3(1.55,5.2,18.0),look:V3(0,-4.2,6.8),dolly:V3(-0.2,-0.2,-0.9)},
+  /* 4: close on the strike */
+  {pos:V3(2.4,1.0,13.4),look:V3(-0.3,-0.2,10.4),dolly:V3(0.3,0,-0.3)},
+  /* 5: the goal as the ball arrives */
+  {pos:V3(0.4,2.5,11.2),look:V3(0,-1.9,0),dolly:V3(0,0,-0.5)}],t:0,c:0,cuts:[[0,0]],
+  style:(new URLSearchParams(location.search).get('reel')||'b')};
 function attractStart(){S.attract=true;S.mode='cpu';S.hist=[];S.hhist=[];document.body.classList.add('attract');SFX.setQuiet&&SFX.setQuiet(true);attractKick()}
-function attractKick(){if(!S.attract)return;const r=REEL[ATT.i%REEL.length];S.turn=ATT.i%2;resetScene();ATT.c=r.cam;ATT.t=0;S.shot=r.sh();playKick(r.k)}
+function attractKick(){if(!S.attract)return;const r=REEL[ATT.i%REEL.length];S.turn=ATT.i%2;resetScene();ATT.cuts=!r.fix?[[0,r.cam]]:ATT.style==='b'?[[0,4],[1.05,5]]:[[0,3]];ATT.c=ATT.cuts[0][1];ATT.t=0;S.shot=r.sh();playKick(r.k)}
 function attractStop(){if(!S.attract)return;S.attract=false;tl.on=false;document.body.classList.remove('attract');SFX.setQuiet&&SFX.setQuiet(false);CEL.on=false;SR.on=false}
 function start(mode){
   if(!S.ready)return;attractStop();
@@ -904,7 +911,7 @@ function tick(){
   if(!S.attract&&heroOn()&&S.ready&&S.phase==='menu'&&!tl.on)attractStart();
   if(S.attract&&!heroOn())attractStop();
   if(HERO.k>0.002&&shooter){let hx,hy,hz,lx,ly,lz;
-    if(S.attract){ATT.t+=dt;const c=ATT.cams[ATT.c],u=Math.min(1,ATT.t/4);hx=c.pos.x+c.dolly.x*u;hy=c.pos.y+c.dolly.y*u;hz=c.pos.z+c.dolly.z*u;lx=c.look.x;ly=c.look.y;lz=c.look.z}
+    if(S.attract){let cc=ATT.cuts[0][1];for(const q of ATT.cuts)if(tl.t>=q[0])cc=q[1];if(cc!==ATT.c){ATT.c=cc;ATT.t=0}ATT.t+=dt;const c=ATT.cams[ATT.c],u=Math.min(1,ATT.t/4);hx=c.pos.x+c.dolly.x*u;hy=c.pos.y+c.dolly.y*u;hz=c.pos.z+c.dolly.z*u;lx=c.look.x;ly=c.look.y;lz=c.look.z}
     else{const p=shooter.root.position,a=Math.sin(HERO.t*0.25)*HERO.drift;
     hx=p.x+HERO.off.x*Math.cos(a)+HERO.off.z*Math.sin(a)*0.3;hy=HERO.off.y+Math.sin(HERO.t*0.4)*0.05;hz=p.z+HERO.off.z;lx=p.x+HERO.look.x;ly=HERO.look.y;lz=p.z+HERO.look.z}
     const e=HERO.k*HERO.k*(3-2*HERO.k);cam.position.set(lerp(cam.position.x,hx,e),lerp(cam.position.y,hy,e),lerp(cam.position.z,hz,e));
@@ -937,5 +944,5 @@ fetch('vendor/xbot.json').then(r=>r.text()).then(t=>{const buf=toGLB(t);
 requestAnimationFrame(tick);
 
 /* test hooks */
-window.G={HERO,ATT,REEL,attractStop,shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
+window.G={HERO,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
 }
