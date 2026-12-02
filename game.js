@@ -203,8 +203,8 @@ let shooter,keeper,ghost;
 const K={mode:'idle',t:0,dur:1,from:null,to:null,s:1};
 /* ---------- goal celebrations (one at random) and the keeper roar ---------- */
 const CEL={on:false,type:'',t:0,p0:V3(),step:-1};
-const CELEBS=['slide','spin','plane','flip','takeL','crest','griddy','cold','sky'];
-function startCeleb(){Object.assign(CEL,{on:true,type:CELEBS[(Math.random()*CELEBS.length)|0],t:0,step:-1});CEL.p0.copy(shooter.root.position);CEL.h0=shooter.root.rotation.y}
+const CELEBS=['slide','spin','plane','flip','takeL','crest','griddy','cold','sky','hiphop','wave','swing'];
+function startCeleb(){let pool=CELEBS;if(!SK.ready)pool=CELEBS.filter(c=>!['hiphop','wave','swing'].includes(c));Object.assign(CEL,{on:true,type:pool[(Math.random()*pool.length)|0],t:0,step:-1,clip:false});CEL.p0.copy(shooter.root.position);CEL.h0=shooter.root.rotation.y}
 function startRoar(){if(K.mode==='clip'){K.pending='roar';return}if(B.mode==='held')B.hug=false;K.mode='roar';K.t=0;K.from={x:keeper.root.position.x,y:keeper.root.position.y,r:keeper.root.rotation.z};pose(keeper,POSE.roar,1,7)}
 const face=(r,dx,dz)=>{r.rotation.y=Math.atan2(dx,dz)};
 /* shooter reactions: hands on head after a miss, crouch after a save */
@@ -236,6 +236,10 @@ function celebTick(dt){
     if(t<0.7){play(shooter,'run',.15);pose(shooter,null,0,8);run(p0,B,t/0.7)}
     else{play(shooter,'idle',.25);turnTo(r,0,Math.min(1,dt*8));
       if(t<1.6){const k=Math.floor((t-0.7)/0.2);pose(shooter,k%2?POSE.tap2:POSE.tap,1,22)}else pose(shooter,POSE.point,1,12)}}
+  else if(SK.ready&&['flip','hiphop','wave','swing'].includes(CEL.type)){
+    const side=CEL.type==='swing',B=side?V3(-2.2,0,12.9):V3(0.5,0,12.8);
+    if(!CEL.clip){if(t<0.5){play(shooter,'run',.15);pose(shooter,null,0,8);run(p0,B,t/0.5)}
+      else{CEL.clip=true;skPlay('cel_'+CEL.type,0,side?Math.PI/2:0,shooter.root.position.clone(),null)}}}
   else if(CEL.type==='flip'){const B=V3(0.7,0,12.7),c=0.95*sc;
     if(t<0.5){play(shooter,'run',.15);pose(shooter,null,0,8);run(p0,B,t/0.5)}
     else if(t<0.75){play(shooter,'idle',.15);turnTo(r,0,Math.min(1,dt*14));pose(shooter,POSE.tuck,1,10);r.position.y=0;CEL.fz=r.position.z}
@@ -346,7 +350,7 @@ function resetScene(){
   play(keeper,'idle',.01);pose(keeper,POSE.ready,1,20);keeper.w=1;
   const st0=S.mode==='target'||S.mode==='wood'?TP0:S0;shooter.root.position.copy(st0);shooter.root.rotation.set(0,Math.atan2(SPOT.x-st0.x,SPOT.z-st0.z),0);
   play(shooter,'idle',.01);pose(shooter,null,0);shooter.w=0;ghost.root.visible=false;
-  CEL.on=false;SR.on=false;S.hopT=-1;B.hug=false;B.heldT=0;B.contain=false;resetNets();camPush.v=0;$('banner').classList.remove('on');$('pow').classList.remove('on');
+  CEL.on=false;SR.on=false;SM.on=false;S.hopT=-1;shooter.root.rotation.x=0;B.hug=false;B.heldT=0;B.contain=false;resetNets();camPush.v=0;$('banner').classList.remove('on');$('pow').classList.remove('on');
 }
 function startKick(){
   resetScene();if(S.mode==='target'){tpHud();aimPhase();return}
@@ -378,13 +382,12 @@ function playKick(kp){
   S.phase='play';hint('');ghost.root.visible=false;S.kp=null;const sh=S.shot,out=outcome(sh,kp);
   const st=sh.q==='panenka'?'C':(sh.q==='normal'&&sh.band==='low')?'S':'P';
   const RUN=0.8,CON=RUN+0.1,FLY=sh.q==='panenka'?1.05:sh.q==='bins'?0.62:sh.q==='over'?0.6:0.56;
-  play(shooter,'run',.15);shooter.actions.run.timeScale=0.95;SFX.whistle();SFX.runUp();
-  tl.t=0;tl.on=true;tl.run=RUN;
+  const mc=SK.ready;SFX.whistle();SFX.runUp();
+  if(!mc){play(shooter,'run',.15);shooter.actions.run.timeScale=0.95}
+  tl.t=0;tl.on=true;tl.run=mc?-1:RUN;
   tl.ev=[
-    [RUN-0.17,()=>pose(shooter,POSE['back'+st],1,18)],
-    [RUN,()=>pose(shooter,POSE['strike'+st],1,st==='C'?20:34)],
-    [CON,()=>{SFX.kick(st);launch(sh,FLY);play(shooter,'idle',.35);camPush.v=1;if(st==='P')S.hopT=0}],
-    [CON+0.16,()=>pose(shooter,POSE['follow'+st],1,14)],
+    ...(mc?[[CON-SK.TC,()=>kickStart(0,CON-SK.TC)]]:[[RUN-0.17,()=>pose(shooter,POSE['back'+st],1,18)],[RUN,()=>pose(shooter,POSE['strike'+st],1,st==='C'?20:34)],[CON+0.16,()=>pose(shooter,POSE['follow'+st],1,14)]]),
+    [CON,()=>{SFX.kick(st);launch(sh,FLY);camPush.v=1;if(!mc){play(shooter,'idle',.35);if(st==='P')S.hopT=0}}],
     [CON+FLY+0.3,()=>{if(['miss','post','over'].includes(sh.q))startSR('miss')}],
     [CON+FLY+0.5,()=>{if(out.save&&!out.goal)startSR('saved')}],
     [CON+FLY+0.6,()=>{if(out.goal)keeperSulk();else if(!out.save&&K.mode!=='clip')pose(keeper,POSE.cheer,1,8)}],
@@ -425,6 +428,43 @@ function diveTo(tx,ty){
 /* ---------- motion-captured keeper (Mixamo clips) ---------- */
 const GK={ready:false,clips:{},act:null,cur:null};
 const GKDEF={dive0:{s0:0.4,tc:1.02,side:1},dive1:{s0:0.4,tc:1.02,side:-1},block:{s0:0.3,tc:1.0,side:1},catch:{s0:0.3,tc:0.85,side:0}};
+/* ---------- shooter mocap clips: penalty kick + celebrations ---------- */
+const SK={ready:false,clips:{},TC:0.72,H:Math.PI,koff:V3(),A:V3()};
+const SM={on:false};
+function skLoad(){
+  Promise.all(['kick','cel_hiphop','cel_wave','cel_swing','cel_flip'].map(n=>fetch(`vendor/${n}.json`).then(r=>r.json()).then(j=>{
+    const c=THREE.AnimationClip.parse(j);c.name='sk_'+n;SK.clips[n]={clip:c,T:j.rm.T,X:j.rm.X,Z:j.rm.Z,dur:c.duration};
+  }))).then(()=>{const go=()=>{if(!shooter||!S.ready)return setTimeout(go,120);kickPrep();SK.ready=true;if(S.phase==='menu'||S.attract)resetScene()};go()}).catch(e=>console.warn('shooter clips not loaded',e));
+}
+function skF(){return 100*Math.abs(shooter.root.scale.y)}
+function skOff(c,t,H,out){const f=skF(),z=gkAt(c,c.Z,t)-c.Z[0],x=gkAt(c,c.X,t)-c.X[0];return out.set(Math.sin(H)*z*f+Math.cos(H)*x*f,0,Math.cos(H)*z*f-Math.sin(H)*x*f)}
+function kickPrep(){
+  const c=SK.clips.kick,r=shooter.root,p0=r.position.clone(),r0=r.rotation.y;
+  const m=new THREE.AnimationMixer(r),a=m.clipAction(c.clip);a.play();r.position.set(0,0,0);r.rotation.set(0,SK.H,0);m.setTime(SK.TC);r.updateMatrixWorld(true);
+  let toe=null;r.traverse(o=>{if(o.isBone&&/RightToe_End$/.test(o.name))toe=o});toe.getWorldPosition(SK.koff);SK.koff.y=0;
+  a.stop();m.uncacheRoot(r);r.position.copy(p0);r.rotation.y=r0;
+  // root at contact puts the toe on the ball: A + off(TC) + koff = ball
+  const oc=skOff(c,SK.TC,SK.H,V3());SK.A.set(SPOT.x,0,SPOT.z).sub(SK.koff).sub(oc);
+  TP0.copy(SK.A).add(skOff(c,SK.TC-0.18,SK.H,V3()));TP0.y=0;
+}
+function skPlay(name,t0,H,A,after,sync){
+  const c=SK.clips[name];if(!c)return false;const a=shooter.mixer.clipAction(c.clip);
+  a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.time=t0;a.timeScale=1;a.setEffectiveWeight(1).fadeIn(0.1).play();
+  if(shooter.act&&shooter.act!==a)shooter.act.fadeOut(0.1);shooter.act=a;pose(shooter,null,0,40);
+  const r=shooter.root;Object.assign(SM,{on:true,c,a,H,t0,A:A.clone(),after,sync:sync??null,bl:V3(r.position.x-A.x,0,r.position.z-A.z),r0:r.rotation.y});
+  if(SM.bl.length()>1.5){SM.bl.set(0,0,0);SM.r0=H}r.rotation.set(0,SM.r0,0);skTick();return true;
+}
+const _sk=V3();
+function skTick(){
+  if(!SM.on)return;const a=SM.a,c=SM.c;
+  if(shooter.act!==a){SM.on=false;return}
+  if(SM.sync!=null&&tl.on){a.time=Math.min(c.dur,SM.t0+Math.max(0,tl.t-SM.sync));shooter.mixer.update(0)}
+  skOff(c,a.time,SM.H,_sk).sub(skOff(c,SM.t0,SM.H,V3()));const u=easeIO(clamp((a.time-SM.t0)/0.35,0,1));
+  shooter.root.position.set(SM.A.x+_sk.x+SM.bl.x*(1-u),0,SM.A.z+_sk.z+SM.bl.z*(1-u));
+  let d=SM.H-SM.r0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;shooter.root.rotation.y=SM.r0+d*u;
+  if(a.time>=c.dur-0.02){SM.on=false;const f=SM.after;SM.after=null;f&&f()}
+}
+function kickStart(t0,sync){skPlay('kick',t0,SK.H,V3().copy(SK.A).add(skOff(SK.clips.kick,t0,SK.H,V3())),()=>{if(!SR.on&&!CEL.on)play(shooter,'idle',.35)},sync)}
 function gkLoad(){
   Promise.all(Object.keys(GKDEF).map(n=>fetch(`vendor/gk_${n}.json`).then(r=>r.json()).then(j=>{
     const c=THREE.AnimationClip.parse(j);c.name='gk_'+n;const rm=j.rm;
@@ -576,8 +616,8 @@ function tpPop(text,good){const p=$('tpPop');p.textContent=text;p.className='tpo
 function tpKick(sh){
   S.phase='play';hint('');const st=sh.q==='panenka'?'C':(sh.q==='normal'&&sh.band==='low')?'S':'P';
   const FLY=sh.q==='panenka'?0.8:0.45;tl.t=0;tl.on=true;tl.run=-1;
-  tl.ev=[[0,()=>pose(shooter,POSE['back'+st],1,22)],[0.12,()=>pose(shooter,POSE['strike'+st],1,36)],
-    [0.18,()=>{SFX.kick(st);launch(sh,FLY)}],[0.32,()=>pose(shooter,POSE['follow'+st],1,14)],
+  tl.ev=[[0,()=>{if(SK.ready)kickStart(SK.TC-0.18,0);else pose(shooter,POSE['back'+st],1,22)}],[0.12,()=>{if(!SK.ready)pose(shooter,POSE['strike'+st],1,36)}],
+    [0.18,()=>{SFX.kick(st);launch(sh,FLY)}],[0.32,()=>{if(!SK.ready)pose(shooter,POSE['follow'+st],1,14)}],
     [0.18+FLY,()=>tpArrive(sh)],[0.18+FLY+0.15,()=>pose(shooter,null,0,6)],
     [0.18+FLY+0.55,()=>{tl.on=false;if(TP.endAfter||TP.time<=0){TP.endAfter=false;tpEnd()}else startKick()}]];
   tl.ev.sort((a,b)=>a[0]-b[0]);if(!TP.running&&TP.time>0)TP.running=true;
@@ -677,8 +717,8 @@ function wdKick(ax,ay){
   if(h.any){if(h.L&&!h.B)T.x=-POSTX;else if(h.R&&!h.B)T.x=POSTX;else if(h.B&&!h.L&&!h.R)T.y=BARY;else{T.x=Math.sign(x)*POSTX;T.y=BARY}}
   const sh={d:x<0?'L':'R',q:'normal',band:y<0.9?'low':y<1.7?'mid':'high',T},st=y<0.9?'S':'P',FLY=0.55;
   S.shot=sh;tl.t=0;tl.on=true;tl.run=-1;
-  tl.ev=[[0,()=>pose(shooter,POSE['back'+st],1,22)],[0.12,()=>pose(shooter,POSE['strike'+st],1,36)],
-    [0.18,()=>{SFX.kick(st);launch(sh,FLY);B.c.x=(SPOT.x+ax)/2;if(WD.windV)B.c.y=Math.max(SPOT.y,ay)*.62+0.35}],[0.32,()=>pose(shooter,POSE['follow'+st],1,14)],
+  tl.ev=[[0,()=>{if(SK.ready)kickStart(SK.TC-0.18,0);else pose(shooter,POSE['back'+st],1,22)}],[0.12,()=>{if(!SK.ready)pose(shooter,POSE['strike'+st],1,36)}],
+    [0.18,()=>{SFX.kick(st);launch(sh,FLY);B.c.x=(SPOT.x+ax)/2;if(WD.windV)B.c.y=Math.max(SPOT.y,ay)*.62+0.35}],[0.32,()=>{if(!SK.ready)pose(shooter,POSE['follow'+st],1,14)}],
     [0.18+FLY,()=>wdArrive(sh,h,target,x,y)],[0.18+FLY+0.3,()=>pose(shooter,null,0,6)],
     [0.18+FLY+1.7,()=>{tl.on=false;wdAfter()}]];
   tl.ev.sort((a,b)=>a[0]-b[0]);
@@ -739,7 +779,7 @@ const ATT={i:0,cams:[
   /* 3: behind the taker, ball and keeper in one shot */
   {pos:V3(1.55,5.2,18.0),look:V3(0,-4.2,6.8),dolly:V3(-0.2,-0.2,-0.9)},
   /* 4: close on the strike */
-  {pos:V3(2.4,1.0,13.4),look:V3(-0.3,-0.2,10.4),dolly:V3(0.3,0,-0.3)},
+  {pos:V3(3.1,1.7,14.3),look:V3(-0.6,-0.8,11.0),dolly:V3(0.2,0,-0.4)},
   /* 5: the goal as the ball arrives */
   {pos:V3(0.5,3.0,14.6),look:V3(0,-3.4,0),dolly:V3(0,-0.2,-1.6)}],t:0,c:0,cuts:[[0,0]],
   style:(new URLSearchParams(location.search).get('reel')||'b')};
@@ -750,14 +790,14 @@ function attractSpecial(r){
   if(r.kind==='wood'){wdGlow('B');sh={d:'R',q:'normal',band:'high',T:V3(0.9,BARY,0)}}
   else{ATT.tpT=TP.t;TP.t=0.6;tgt.visible=true;tgtTick(0);sh={d:'R',q:'normal',band:'high',T:tgt.position.clone().setZ(0)}}
   S.shot=sh;const FLY=0.55;tl.t=0;tl.on=true;tl.run=-1;
-  tl.ev=[[0,()=>pose(shooter,POSE.backP,1,22)],[0.12,()=>pose(shooter,POSE.strikeP,1,36)],[0.18,()=>launch(sh,FLY)],[0.32,()=>pose(shooter,POSE.followP,1,14)],
+  const st='P';tl.ev=[[0,()=>{if(SK.ready)kickStart(SK.TC-0.18,0);else pose(shooter,POSE['back'+st],1,22)}],[0.12,()=>{if(!SK.ready)pose(shooter,POSE['strike'+st],1,36)}],[0.18,()=>launch(sh,FLY)],[0.32,()=>{if(!SK.ready)pose(shooter,POSE.followP,1,14)}],
     [0.18+FLY,()=>{B.mode='phys';B.contain=false;
       if(r.kind==='wood'){WD.shake.B=1;WD.flash.B=1.2;B.vel.set(0.15,3,-3)}
       else{tgtWob=1;const L=tgt.position;ball.position.set(L.x,L.y,L.z+0.1);B.vel.set(0.4,1.8,4.5)}}],
     [0.18+FLY+0.3,()=>pose(shooter,null,0,6)],[0.18+FLY+1.9,()=>{tl.on=false;next()}]];
 }
 function attractKick(){if(!S.attract)return;const r=REEL[ATT.i%REEL.length];S.turn=ATT.i%2;wdGlow(null);if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}resetScene();
-  if(r.kind)return attractSpecial(r);ATT.slow=true;ATT.cuts=!r.fix?[[0,r.cam]]:ATT.style==='b'?[[0,4],[0.785,5]]:[[0,3]];ATT.c=ATT.cuts[0][1];ATT.t=0;S.shot=r.sh();playKick(r.k)}
+  if(r.kind)return attractSpecial(r);ATT.slow=true;ATT.cuts=!r.fix?[[0,r.cam]]:ATT.style==='b'?[[0,4],[0.82,5]]:[[0,3]];ATT.c=ATT.cuts[0][1];ATT.t=0;S.shot=r.sh();playKick(r.k)}
 function attractStop(){if(!S.attract)return;S.attract=false;wdGlow(null);for(const k in WD.flash)WD.flash[k]=0;for(const k in WD.shake)WD.shake[k]=0;tgt.visible=false;if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}tl.on=false;document.body.classList.remove('attract');SFX.setQuiet&&SFX.setQuiet(false);CEL.on=false;SR.on=false}
 function start(mode){
   if(!S.ready)return;attractStop();
@@ -898,12 +938,12 @@ new ResizeObserver(fitCam).observe(stage);fitCam();
 function tick(){
   requestAnimationFrame(tick);
   const rawDt=Math.min(clock.getDelta(),0.05),now=performance.now();let dt=S.paused?0:rawDt;
-  if(S.attract&&tl.on&&ATT.slow){const t=tl.t,a=0.6,b=0.78,r=0.05;const f=t<a-r||t>b+r?1:t<a?1-(t-(a-r))/r*0.8:t>b?0.2+(t-b)/r*0.8:0.2;dt*=f}
+  if(S.attract&&tl.on&&ATT.slow){const t=tl.t,a=0.55,b=0.81,r=0.05;const f=t<a-r||t>b+r?1:t<a?1-(t-(a-r))/r*0.8:t>b?0.2+(t-b)/r*0.8:0.2;dt*=f}
   $('pauseBtn').classList.toggle('hide',S.paused||S.attract||!['aimDir','aimPow','keep','play','wait'].includes(S.phase));
   if(tl.on){tl.t+=dt;while(tl.ev.length&&tl.ev[0][0]<=tl.t)tl.ev.shift()[1]();if(S.stopAt!=null&&tl.t>=S.stopAt){S.paused=true;S.stopAt=null}
     if(tl.t<=tl.run){const k=easeOut(Math.min(tl.t/tl.run,1)*.9+.1*Math.min(tl.t/tl.run,1));shooter.root.position.lerpVectors(S0,S1,Math.min(tl.t/tl.run,1)*(.85+.15*k))}}
   /* keeper */
-  gkTick();
+  gkTick();skTick();
   if(K.mode==='dive'){K.t+=dt;const u=Math.min(K.t/K.dur,1),e=easeOut(u);
     keeper.root.position.x=lerp(K.from.x,K.to.x,e);keeper.root.position.y=lerp(K.from.y,K.to.y,e)+Math.sin(Math.PI*u)*.22;keeper.root.rotation.z=lerp(K.from.r,K.to.r,e);
     if(u>=1){SFX.thud(.45);K.mode='land';K.t=0;K.from={x:keeper.root.position.x,y:keeper.root.position.y,r:keeper.root.rotation.z};K.to={x:K.from.x+K.s*.3,y:0.13,r:-K.s*1.47}}}
@@ -959,7 +999,7 @@ function toGLB(txt){
   for(let i=0;i<n;i++)u8[o+i]=bin.charCodeAt(i);
   return out;
 }
-gkLoad();
+gkLoad();skLoad();
 fetch('vendor/xbot.json').then(r=>r.text()).then(t=>{const buf=toGLB(t);
   const L=new THREE.GLTFLoader();
   L.parse(buf.slice(0),'',g1=>{shooter=makeChar(g1);
@@ -972,5 +1012,5 @@ fetch('vendor/xbot.json').then(r=>r.text()).then(t=>{const buf=toGLB(t);
 requestAnimationFrame(tick);
 
 /* test hooks */
-window.G={HERO,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
+window.G={HERO,SK,SM,celTest:(ty)=>{startCeleb();CEL.type=ty;CEL.clip=false},S0,TP0,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
 }
