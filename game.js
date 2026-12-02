@@ -221,7 +221,7 @@ function keeperSulk(){
 const turnTo=(r,a,k)=>{let d=a-r.rotation.y;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;r.rotation.y+=d*k};
 function celebTick(dt){
   if(!CEL.on)return;CEL.t+=dt;const t=CEL.t,r=shooter.root,sc=shooter.scale||1,p0=CEL.p0;
-  const run=(A,B,u)=>{r.position.lerpVectors(A,B,u);face(r,B.x-A.x,B.z-A.z)};
+  const run=(A,B,u)=>{r.position.lerpVectors(A,B,u);const y=Math.atan2(B.x-A.x,B.z-A.z);let d=y-r.rotation.y;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;r.rotation.y+=d*Math.min(1,dt*9)};
   if(CEL.type==='slide'){const B=V3(1.5,0,12.4),C=V3(2.5,0,13.5);
     if(t<0.6){play(shooter,'run',.15);pose(shooter,null,0,8);run(p0,B,t/0.6)}
     else{play(shooter,'idle',.2);pose(shooter,POSE.kneel,1,16);const u=easeOut(Math.min((t-0.6)/0.9,1));r.position.lerpVectors(B,C,u);face(r,C.x-B.x,C.z-B.z);r.position.y=-0.5*sc*Math.min(1,(t-0.6)/0.18)}}
@@ -314,7 +314,7 @@ function cpuShot(){
   return makeShot(s*(1.2+Math.random()*2.15),.03+Math.random()*.74);
 }
 /* keeper choice is a point on the goal: {x,y} */
-function cpuKeep(){
+function cpuKeep(){if(window.__forceGoal){const sx=S.shot?S.shot.T.x:0;return {x:sx>0?-2.2:2.2,y:1.0}}
   const w={L:1,M:.45,R:1};for(const d of S.hist.slice(-4))w[d]+=1.2;
   let r=Math.random()*(w.L+w.M+w.R),side='M';for(const d of ['L','M','R'])if((r-=w[d])<0){side=d;break}
   const hi=S.hhist.slice(-4).filter(h=>h==='high').length,y=Math.random()<(.35+hi*.1)?1.5+Math.random()*.8:0.35+Math.random()*.9;
@@ -433,11 +433,14 @@ const SK={ready:false,clips:{},TC:0.72,H:Math.PI,koff:V3(),A:V3()};
 const SM={on:false};
 function skLoad(){
   Promise.all(['kick','cel_hiphop','cel_wave','cel_swing','cel_flip'].map(n=>fetch(`vendor/${n}.json`).then(r=>r.json()).then(j=>{
-    const c=THREE.AnimationClip.parse(j);c.name='sk_'+n;SK.clips[n]={clip:c,T:j.rm.T,X:j.rm.X,Z:j.rm.Z,dur:c.duration};
+    const c=THREE.AnimationClip.parse(j);c.name='sk_'+n;
+    // Mixamo loop frames snap the root back to the start on the last frame: hold the previous one instead
+    for(const k of ['X','Z']){const v=j.rm[k],L=v.length;for(let i=L-1;i>0&&Math.abs(v[i]-v[i-1])>0.004;i--)v[i]=v[i-1]}
+    SK.clips[n]={clip:c,T:j.rm.T,X:j.rm.X,Z:j.rm.Z,dur:c.duration};
   }))).then(()=>{const go=()=>{if(!shooter||!S.ready)return setTimeout(go,120);kickPrep();SK.ready=true;if(S.phase==='menu'||S.attract)resetScene()};go()}).catch(e=>console.warn('shooter clips not loaded',e));
 }
 function skF(){return 100*Math.abs(shooter.root.scale.y)}
-function skOff(c,t,H,out){const f=skF(),z=gkAt(c,c.Z,t)-c.Z[0],x=gkAt(c,c.X,t)-c.X[0];return out.set(Math.sin(H)*z*f+Math.cos(H)*x*f,0,Math.cos(H)*z*f-Math.sin(H)*x*f)}
+function skOff(c,t,H,out){t=Math.min(Math.max(t,c.T[0]),c.T[c.T.length-1]-1e-4);const f=skF(),z=gkAt(c,c.Z,t)-c.Z[0],x=gkAt(c,c.X,t)-c.X[0];return out.set(Math.sin(H)*z*f+Math.cos(H)*x*f,0,Math.cos(H)*z*f-Math.sin(H)*x*f)}
 function kickPrep(){
   const c=SK.clips.kick,r=shooter.root,p0=r.position.clone(),r0=r.rotation.y;
   const m=new THREE.AnimationMixer(r),a=m.clipAction(c.clip);a.play();r.position.set(0,0,0);r.rotation.set(0,SK.H,0);m.setTime(SK.TC);r.updateMatrixWorld(true);
