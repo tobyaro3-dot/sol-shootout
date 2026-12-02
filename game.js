@@ -557,6 +557,7 @@ let tgtImg=null;
 function drawTarget(){
   const g=tgtC.getContext('2d');g.clearRect(0,0,512,512);if(!tgtImg)return;
   const sc=Math.min(500/tgtImg.width,500/tgtImg.height),w=tgtImg.width*sc,h=tgtImg.height*sc,x=256-w/2,y=256-h/2;
+  g.save();g.shadowColor='#E5DA1A';g.shadowBlur=26;for(let i=0;i<3;i++)g.drawImage(tgtImg,x,y,w,h);g.restore();
   g.drawImage(tgtImg,x,y,w,h);tgtTex.needsUpdate=true;
 }
 function setTargetImage(src){const im=new Image();im.onload=()=>{tgtImg=im;drawTarget()};im.src=src}
