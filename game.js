@@ -557,7 +557,6 @@ let tgtImg=null;
 function drawTarget(){
   const g=tgtC.getContext('2d');g.clearRect(0,0,512,512);if(!tgtImg)return;
   const sc=Math.min(500/tgtImg.width,500/tgtImg.height),w=tgtImg.width*sc,h=tgtImg.height*sc,x=256-w/2,y=256-h/2;
-  g.save();g.shadowColor='#E5DA1A';g.shadowBlur=26;for(let i=0;i<3;i++)g.drawImage(tgtImg,x,y,w,h);g.restore();
   g.drawImage(tgtImg,x,y,w,h);tgtTex.needsUpdate=true;
 }
 function setTargetImage(src){const im=new Image();im.onload=()=>{tgtImg=im;drawTarget()};im.src=src}
@@ -868,11 +867,29 @@ function drawArrow(now){
   const tip=V3(x,chip?1.3:ty,0);
   const p0=V3(SPOT.x,0.25,SPOT.z-0.4),c=p0.clone().lerp(tip,.5);c.y=chip?3.4:Math.max(p0.y,tip.y)*.6+.3;
   const pts=[];for(let i=0;i<=24;i++){const k=i/24,a=p0.clone().multiplyScalar((1-k)*(1-k)).add(c.clone().multiplyScalar(2*k*(1-k))).add(tip.clone().multiplyScalar(k*k));pts.push(proj(a))}
-  actx.lineCap='round';actx.lineJoin='round';actx.shadowColor=GOLD;actx.shadowBlur=10+22*b;
-  actx.strokeStyle=GOLD;actx.globalAlpha=.92;actx.lineWidth=5+6*b;actx.beginPath();pts.slice(0,-2).forEach((p,i)=>i?actx.lineTo(p[0],p[1]):actx.moveTo(p[0],p[1]));actx.stroke();
-  const [ex,ey]=pts[24],[px,py]=pts[20],ang=Math.atan2(ey-py,ex-px),hs=16+10*b;
-  actx.globalAlpha=1;actx.fillStyle=GOLD;actx.beginPath();actx.moveTo(ex+Math.cos(ang)*hs*.4,ey+Math.sin(ang)*hs*.4);actx.lineTo(ex-Math.cos(ang-.5)*hs,ey-Math.sin(ang-.5)*hs);actx.lineTo(ex-Math.cos(ang+.5)*hs,ey-Math.sin(ang+.5)*hs);actx.closePath();actx.fill();
-  const [rx,ry]=proj(tip);actx.shadowBlur=0;actx.strokeStyle=GOLD;actx.lineWidth=2.5;actx.globalAlpha=.55+.45*b;actx.beginPath();actx.arc(rx,ry,10+8*b,0,7);actx.stroke();
+  /* futuristic beam in the kicker's team colour */
+  const yel=S.turn===1,MAIN=yel?'#E5DA1A':'#2f7bff',LITE=yel?'#fff6a8':'#a9c8ff',CORE=yel?'255,251,224':'225,236,255';
+  const path=(a,z)=>{actx.beginPath();for(let i=a;i<=z;i++){const p=pts[i];i===a?actx.moveTo(p[0],p[1]):actx.lineTo(p[0],p[1])}};
+  actx.lineCap='round';actx.lineJoin='round';
+  // soft outer glow
+  actx.shadowColor=MAIN;actx.shadowBlur=18+16*b;actx.strokeStyle=MAIN;actx.globalAlpha=.28+.12*b;actx.lineWidth=11+6*b;path(2,22);actx.stroke();
+  // bright core, fading in from the ball
+  const [ax,ay]=pts[0],[zx,zy]=pts[22],gr=actx.createLinearGradient(ax,ay,zx,zy);gr.addColorStop(0,'rgba('+CORE+',0)');gr.addColorStop(.35,MAIN);gr.addColorStop(1,LITE);
+  actx.shadowBlur=10+10*b;actx.globalAlpha=1;actx.strokeStyle=gr;actx.lineWidth=3.2+1.6*b;path(0,22);actx.stroke();
+  // energy pulses travelling up the beam
+  actx.shadowBlur=8;actx.strokeStyle='rgba('+CORE+',.95)';actx.lineWidth=3;actx.setLineDash([5,28]);actx.lineDashOffset=-(now*0.09)%33;path(3,22);actx.stroke();actx.setLineDash([]);
+  // chevrons
+  actx.strokeStyle=LITE;actx.lineWidth=2.4;actx.shadowBlur=6;
+  for(const k of [9,13,17]){const [cx,cy]=pts[k],[nx,ny]=pts[k+1],an=Math.atan2(ny-cy,nx-cx),r=7+2*b;
+    actx.beginPath();actx.moveTo(cx-Math.cos(an-.8)*r,cy-Math.sin(an-.8)*r);actx.lineTo(cx,cy);actx.lineTo(cx-Math.cos(an+.8)*r,cy-Math.sin(an+.8)*r);actx.stroke()}
+  // holographic reticle
+  const [rx,ry]=proj(tip),rr=17+5*b,sp=now*0.0028;
+  actx.shadowBlur=14;actx.fillStyle=LITE;actx.beginPath();actx.arc(rx,ry,4.5+1.5*b,0,7);actx.fill();
+  actx.strokeStyle=MAIN;actx.lineWidth=2.6;
+  for(let q=0;q<4;q++){actx.beginPath();actx.arc(rx,ry,rr,sp+q*Math.PI/2,sp+q*Math.PI/2+1.05);actx.stroke()}
+  actx.strokeStyle=LITE;actx.lineWidth=2;actx.globalAlpha=.85;
+  for(let q=0;q<4;q++){const a=-sp*0.6+q*Math.PI/2;actx.beginPath();actx.moveTo(rx+Math.cos(a)*(rr+5),ry+Math.sin(a)*(rr+5));actx.lineTo(rx+Math.cos(a)*(rr+12),ry+Math.sin(a)*(rr+12));actx.stroke()}
+  actx.globalAlpha=.25+.35*b;actx.strokeStyle=MAIN;actx.lineWidth=1.5;actx.beginPath();actx.arc(rx,ry,rr+16+6*b,0,7);actx.stroke();
   actx.globalAlpha=1;actx.shadowBlur=0;
 }
 
