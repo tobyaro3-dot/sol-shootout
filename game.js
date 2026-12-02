@@ -878,18 +878,10 @@ function drawArrow(now){
   actx.shadowBlur=10+10*b;actx.globalAlpha=1;actx.strokeStyle=gr;actx.lineWidth=3.2+1.6*b;path(0,22);actx.stroke();
   // energy pulses travelling up the beam
   actx.shadowBlur=8;actx.strokeStyle='rgba('+CORE+',.95)';actx.lineWidth=3;actx.setLineDash([5,28]);actx.lineDashOffset=-(now*0.09)%33;path(3,22);actx.stroke();actx.setLineDash([]);
-  // chevrons
-  actx.strokeStyle=LITE;actx.lineWidth=2.4;actx.shadowBlur=6;
-  for(const k of [9,13,17]){const [cx,cy]=pts[k],[nx,ny]=pts[k+1],an=Math.atan2(ny-cy,nx-cx),r=7+2*b;
-    actx.beginPath();actx.moveTo(cx-Math.cos(an-.8)*r,cy-Math.sin(an-.8)*r);actx.lineTo(cx,cy);actx.lineTo(cx-Math.cos(an+.8)*r,cy-Math.sin(an+.8)*r);actx.stroke()}
-  // holographic reticle
-  const [rx,ry]=proj(tip),rr=17+5*b,sp=now*0.0028;
-  actx.shadowBlur=14;actx.fillStyle=LITE;actx.beginPath();actx.arc(rx,ry,4.5+1.5*b,0,7);actx.fill();
-  actx.strokeStyle=MAIN;actx.lineWidth=2.6;
-  for(let q=0;q<4;q++){actx.beginPath();actx.arc(rx,ry,rr,sp+q*Math.PI/2,sp+q*Math.PI/2+1.05);actx.stroke()}
-  actx.strokeStyle=LITE;actx.lineWidth=2;actx.globalAlpha=.85;
-  for(let q=0;q<4;q++){const a=-sp*0.6+q*Math.PI/2;actx.beginPath();actx.moveTo(rx+Math.cos(a)*(rr+5),ry+Math.sin(a)*(rr+5));actx.lineTo(rx+Math.cos(a)*(rr+12),ry+Math.sin(a)*(rr+12));actx.stroke()}
-  actx.globalAlpha=.25+.35*b;actx.strokeStyle=MAIN;actx.lineWidth=1.5;actx.beginPath();actx.arc(rx,ry,rr+16+6*b,0,7);actx.stroke();
+  // simple target: a dot inside one thin ring
+  const [rx,ry]=proj(tip),rr=9+3*b;
+  actx.shadowBlur=10;actx.fillStyle=LITE;actx.beginPath();actx.arc(rx,ry,3.5+1*b,0,7);actx.fill();
+  actx.strokeStyle=MAIN;actx.lineWidth=2;actx.globalAlpha=.85;actx.beginPath();actx.arc(rx,ry,rr,0,7);actx.stroke();
   actx.globalAlpha=1;actx.shadowBlur=0;
 }
 
