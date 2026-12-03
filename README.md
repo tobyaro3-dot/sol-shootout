@@ -1,4 +1,4 @@
-# Sol Shootout
+# Sol SC Shootout
 
 Penalty shootout game for Sol SC. Plain HTML and JavaScript: no build step.
 
