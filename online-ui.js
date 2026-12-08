@@ -183,8 +183,8 @@ function showCard(v,msg){
   hideAll();cur=v;
   const st=status(v);
   $('omKick').textContent=modeLabel(v);
-  $('omT').textContent=msg||(v.status==='done'?st.tag:v.yourTurn?'Your turn':v.you===0&&!v.players[1]?'Waiting for a friend':'Their turn');
-  const sub=v.status==='done'?'':v.yourTurn?'':v.you===0&&!v.players[1]?'Send the link so a friend can play.':`Waiting for ${others(v)}.`;
+  $('omT').textContent=msg||(v.status==='done'?verdict(v):v.yourTurn?'Your turn':v.you===0&&!v.players[1]?'Waiting for a friend':'Their turn');
+  const sub=v.status==='done'?(v.mode==='pen'?penScore(v):v.you!==null?resultSummary(v):''):v.yourTurn?'':v.you===0&&!v.players[1]?'Send the link so a friend can play.':`Waiting for ${others(v)}.`;
   $('omS').textContent=sub;
   $('omVs').innerHTML=[0,1].map(i=>{const p=v.players[i];if(!p&&v.mode==='pen'&&i===1)return'';const name=p?p.name:'Waiting for a friend',me=v.you===i?' (you)':'';
     const right=v.mode==='pen'?String(v.kicks[i].filter(Boolean).length):resLine(v,v.results[i]);
@@ -303,7 +303,7 @@ async function sendResult(){
   const r=await Online.act(id,{action:'result',result});
   $('omRetry').disabled=false;
   if(!r.ok&&(Online.down(r)||r.status===409&&r.body.error==='busy')){
-    showMsg("Can't send your score. Check your connection.");$('omRetry').hidden=false;return;
+    retryFn=null;showMsg("Can't send your score. Check your connection.");$('omRetry').hidden=false;return;
   }
   pendingResult=null;
   if(!r.ok){const g=await Online.getMatch(id);if(g.ok)return showCard(g.body.match);return showMsg("This match expired or doesn't exist.")}
@@ -313,7 +313,8 @@ async function sendResult(){
   $('omS').textContent=v.players[1-v.you]?`Now ${v.players[1-v.you].name} has to beat it. ${resultSummary(v)}`:`${resultSummary(v)}. Send the link so a friend can try to beat it.`;
   $('omShare').hidden=!!v.players[1-v.you];
 }
-$('omRetry').onclick=()=>pendingResult&&sendResult();
+let retryFn=null;
+$('omRetry').onclick=()=>{if(retryFn)retryFn();else if(pendingResult)sendResult()};
 
 window.OnlinePlay={
   startSeeded(v){
@@ -328,6 +329,42 @@ window.OnlinePlay={
     sendResult();
   },
 };
+
+/* penalties: one move per visit — save the incoming shot, then take yours */
+const penScore=v=>`${v.players[0]?v.players[0].name:'?'} ${v.kicks[0].filter(Boolean).length} – ${v.kicks[1].filter(Boolean).length} ${v.players[1]?v.players[1].name:'?'}`;
+function failMove(again){retryFn=again;showMsg(DOWN);$('omRetry').hidden=false}
+async function afterConflict(id){const g=await Online.getMatch(id);if(g.ok)showCard(g.body.match);else showMsg("This match expired or doesn't exist.")}
+Object.assign(window.OnlinePlay,{
+  startPen(v){
+    hideAll();
+    const me=v.you??1,names=[0,1].map(i=>i===me?'You':v.players[i]?v.players[i].name:'Your friend');
+    G.start('online',{id:v.id,mode:'pen',me,names,kicks:v.kicks,turn:v.incoming?1-me:me,view:v});
+  },
+  async shot(x,p){
+    const o=G.S.online;
+    const r=await Online.act(o.id,{action:'shot',x,p});
+    if(!r.ok){if(Online.down(r)||r.body.error==='busy')return failMove(()=>OnlinePlay.shot(x,p));return afterConflict(o.id)}
+    retryFn=null;const v=r.body.match;o.view=v;
+    G.S.phase='over';
+    showCard(v,'Shot sent');
+    const opp=v.players[1-v.you];
+    $('omS').textContent=opp?`${opp.name} is in goal next. You'll see if it went in when they dive.`:"Send the link. You'll see if it went in when your friend dives.";
+    $('omShare').hidden=!!opp;
+  },
+  async dive(k){
+    const o=G.S.online;
+    const r=await Online.act(o.id,{action:'dive',x:k.x,y:k.y});
+    if(!r.ok){if(Online.down(r)||r.body.error==='busy')return failMove(()=>{$('onMatch').classList.remove('on');OnlinePlay.dive(k)});return afterConflict(o.id)}
+    retryFn=null;o.view=r.body.match;
+    const kk=r.body.kick;G.S.shot=G.makeShot(kk.x,kk.p);G.S.srvGoal=kk.goal;
+    G.playKick(k);
+  },
+  next(){
+    const o=G.S.online,v=o.view;G.S.srvGoal=null;
+    if(!v||v.status==='done'){G.S.phase='over';showCard(v,verdict(v));$('omS').textContent=penScore(v);return}
+    G.S.turn=o.me;G.startKick();
+  },
+});
 
 Object.assign(OnlineUI,{openMatch,openList,createAndPlay,refreshBadge,showCard,backHome,status});
 

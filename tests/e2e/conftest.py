@@ -33,12 +33,22 @@ def browser():
         b = pw.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         yield b; b.close()
 
+_open = []
+
+@pytest.fixture(autouse=True)
+def _close_contexts():
+    # every open game page renders 3D; close them after each test so the machine isn't swamped
+    yield
+    while _open:
+        try: _open.pop().close()
+        except Exception: pass
+
 def open_game(browser, url, errors=None, init=None):
-    ctx = browser.new_context(viewport={'width': 400, 'height': 820})
+    ctx = browser.new_context(viewport={'width': 400, 'height': 820}); _open.append(ctx)
     if init: ctx.add_init_script(init)
     page = ctx.new_page()
     if errors is not None: page.on('pageerror', lambda e: errors.append(str(e)))
-    page.goto(url)
+    page.goto(url, wait_until='domcontentloaded', timeout=60000)
     page.wait_for_function('window.READY===1', timeout=60000)
     return page
 

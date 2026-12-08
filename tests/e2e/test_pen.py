@@ -1,0 +1,60 @@
+"""Turn-by-turn Head 2 Head penalties played in the game on two phones."""
+import json
+from conftest import open_game, make_player
+
+GOAL = (-2.3, 0.36)   # scores unless the keeper dives left
+MISS = (4.2, 0.30)    # wide
+
+def shoot(page, xp, double=False):
+    page.wait_for_function("G.S.mode==='online' && G.S.phase==='aimDir'", timeout=30000)
+    page.evaluate("G.tapAim()")
+    page.evaluate(f"G.S.x={xp[0]};G.S.p={xp[1]};G.tapAim();" + ("G.tapAim();" if double else ""))
+    page.wait_for_selector('#onMatch.on', timeout=30000)
+
+def keep(page, key):
+    page.wait_for_function("G.S.mode==='online' && G.S.phase==='keep'", timeout=30000)
+    page.keyboard.press(key)
+
+def test_penalties_head2head(browser, dev_url):
+    errs = []
+    A = open_game(browser, dev_url, errs); a_name = make_player(A)
+    B = open_game(browser, dev_url, errs); b_name = make_player(B)
+    shots = []
+    A.on('request', lambda r: shots.append(r) if r.method == 'POST' and '"shot"' in (r.post_data or '') else None)
+
+    A.evaluate("OnlineUI.createAndPlay('pen')")
+    shoot(A, GOAL, double=True)
+    assert 'Shot sent' in A.text_content('#onMatch')
+    assert len(shots) == 1
+    mid = A.evaluate("G.S.online.id")
+
+    seen = []
+    B.on('response', lambda r: seen.append(r) if '/api/' in r.url else None)
+    B.goto(f"{dev_url}/m/{mid}"); B.wait_for_function('window.READY===1', timeout=60000)
+    B.wait_for_function("G.S.mode==='online' && G.S.phase==='keep'", timeout=30000)
+    assert "in goal" in B.text_content('#hint')
+    for r in seen:
+        assert '-2.3' not in r.text()
+    keep(B, 'ArrowRight')           # wrong way: A scores
+    shoot(B, MISS)                  # B misses
+    B.click('#omMenu')
+
+    A.click('#omMenu'); A.evaluate("OnlineUI.refreshBadge()")
+    A.wait_for_function("document.getElementById('mBadge').textContent === '1'")
+
+    def a_turn():
+        A.evaluate(f"OnlineUI.openMatch('{mid}')"); keep(A, 'ArrowLeft')
+    def b_turn():
+        B.evaluate(f"OnlineUI.openMatch('{mid}')"); keep(B, 'ArrowRight')
+
+    for _ in range(2):
+        a_turn(); shoot(A, GOAL)
+        b_turn(); shoot(B, MISS)
+    a_turn()                        # resolves B's 3rd miss: 3-0 after three each, A wins
+    A.wait_for_selector('#onMatch.on', timeout=30000)
+    assert 'You win!' in A.text_content('#onMatch')
+    B.evaluate(f"OnlineUI.openMatch('{mid}')"); B.wait_for_selector('#onMatch.on')
+    assert 'You lose' in B.text_content('#onMatch')
+    ra = A.evaluate("Online.me().then(r => r.body.player)"); rb = B.evaluate("Online.me().then(r => r.body.player)")
+    assert (ra['w'], rb['l']) == (1, 1)
+    assert errs == []

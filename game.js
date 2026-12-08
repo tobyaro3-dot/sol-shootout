@@ -276,7 +276,7 @@ function celebTick(dt){
 /* ---------- game state ---------- */
 const S={mode:'cpu',names:['You','CPU'],k:[[],[]],turn:0,shot:null,hist:[],hhist:[],phase:'menu',aimT0:0,powT0:0,x:0,p:.5,ready:false,rand:Math.random,online:null,
   kp:null};
-const human=t=>S.mode==='pvp'||t===0;
+const human=t=>S.mode==='pvp'||(S.mode==='online'?t===S.online.me:t===0);
 const goals=t=>S.k[t].filter(Boolean).length;
 const sudden=()=>Math.min(S.k[0].length,S.k[1].length)>=5;
 function winner(){return SolRules.penWinner(S.k[0],S.k[1])}
@@ -317,7 +317,7 @@ function resetScene(){
   B.mode='rest';ball.position.copy(SPOT);ball.rotation.set(0,0,0);B.inGoal=false;
   Looks.setLook(shooter,S.turn,false);Looks.setLook(keeper,1-S.turn,true);
   {const gh=Looks.TEAMHEX[1-S.turn];ghost.root.traverse(o=>{if(o.isSkinnedMesh)o.material.color.setHex(gh)});S.ghostRGB=1-S.turn?'229,218,26':'47,123,255'}
-  gkStop();keeper.root.position.set(0,-0.11,KEEP_Z);keeper.root.rotation.set(0,0,0);K.mode='idle';K.pending=null;keeper.root.visible=S.mode==='cpu'||S.mode==='pvp';tgt.visible=S.mode==='target';
+  gkStop();keeper.root.position.set(0,-0.11,KEEP_Z);keeper.root.rotation.set(0,0,0);K.mode='idle';K.pending=null;keeper.root.visible=S.mode==='cpu'||S.mode==='pvp'||S.mode==='online';tgt.visible=S.mode==='target';
   play(keeper,'idle',.01);pose(keeper,POSE.ready,1,20);keeper.w=1;
   const st0=S.mode==='target'||S.mode==='wood'?TP0:S0;shooter.root.position.copy(st0);shooter.root.rotation.set(0,Math.atan2(SPOT.x-st0.x,SPOT.z-st0.z),0);
   play(shooter,'idle',.01);pose(shooter,null,0);shooter.w=0;ghost.root.visible=false;
@@ -329,7 +329,8 @@ function startKick(){
   if(human(sh)){
     if(S.mode==='pvp')cover(`${S.names[sh]} shoots`,`${S.names[kp]}, look away from the screen.`,`I'm ${S.names[sh]}, ready`,aimPhase);
     else aimPhase();
-  }else{S.shot=cpuShot();keepPhase()}
+  }else if(S.mode==='online')keepPhase();
+  else{S.shot=cpuShot();keepPhase()}
 }
 function aimPhase(){S.phase='aimDir';S.aimT0=performance.now();if(S.mode==='wood'){WD.clock=WDT;WD.clockOn=true;WD.lastTick=WDT+1;newWind();wdWindUI()}hint(S.mode==='target'?'Tap to shoot':'Tap to pick your side','')}
 function tapAim(){
@@ -341,6 +342,7 @@ function tapAim(){
   if(S.mode==='wood'){wdKick(S.x,tyOf(S.p));return}
   const sh=makeShot(S.x,S.p);S.shot=sh;
   if(S.mode==='target'){TP.flying=true;tpKick(sh);return}
+  if(S.mode==='online')return window.OnlinePlay.shot(S.x,S.p);
   if(S.mode==='cpu'&&S.turn===0){S.hist.push(sh.d);S.hhist.push(sh.band==='high'?'high':'low')}
   const kp=1-S.turn;
   if(human(kp)){if(S.mode==='pvp')cover(`Pass to ${S.names[kp]}`,`${S.names[kp]} is in goal. ${S.names[S.turn]}, no peeking.`,`I'm ${S.names[kp]}, in goal`,keepPhase);else keepPhase()}
@@ -350,7 +352,7 @@ function keepPhase(){S.phase='keep';hint(S.mode==='pvp'?`${S.names[1-S.turn]}, y
 
 const tl={t:0,ev:[],on:false};
 function playKick(kp){
-  S.phase='play';hint('');ghost.root.visible=false;S.kp=null;const sh=S.shot,out=outcome(sh,kp);
+  S.phase='play';hint('');ghost.root.visible=false;S.kp=null;const sh=S.shot;let out=outcome(sh,kp);if(S.mode==='online'&&S.srvGoal!=null&&out.goal!==S.srvGoal)out={...out,goal:S.srvGoal};
   const st=sh.q==='panenka'?'C':(sh.q==='normal'&&sh.band==='low')?'S':'P';
   const RUN=0.8,CON=RUN+0.1,FLY=sh.q==='panenka'?1.05:sh.q==='bins'?0.62:sh.q==='over'?0.6:0.56;
   const mc=SK.ready&&SK.useKick;SFX.whistle();SFX.runUp();
@@ -503,8 +505,8 @@ function keeperGo(k,sh,out,dur){
 /* messages told from your side when playing the computer */
 const pick1=a=>a[(Math.random()*a.length)|0];
 function voice(out,sh){
-  if(S.mode!=='cpu')return out;
-  const you=S.turn===0,miss=['miss','post','over'].includes(sh.q),save=out.save&&!out.goal;
+  if(S.mode!=='cpu'&&S.mode!=='online')return out;
+  const you=S.mode==='online'?S.turn===S.online.me:S.turn===0,miss=['miss','post','over'].includes(sh.q),save=out.save&&!out.goal;
   if(you){
     if(out.goal)return{...out,s:pick1(sh.q==='panenka'?['Ice cold. What a chip.','Nerves of steel.','Pure aura.','+1000 aura.']:sh.q==='bins'?['Picked out the top corner.','Unstoppable.','Top bins. +1000 aura.','That one had aura.']:['Picked your spot.','Keeper had no chance.','Calm and clinical.','The aura is real.'])};
     if(save)return{...out,t:'Saved',s:pick1(['So close. You\'ll get the next one.','Great effort. Keep shooting.','Shake it off, next one\'s yours.'])};
@@ -520,12 +522,12 @@ function result(out){
   if(S.attract)return;
   out=voice(out,S.shot);
   S.k[S.turn].push(out.goal);
-  const good=S.mode==='pvp'?out.goal:(S.turn===0)===out.goal;
+  const good=S.mode==='pvp'?out.goal:(S.mode==='online'?S.turn===S.online.me:S.turn===0)===out.goal;
   banner(out.t,out.s,good);render();
   if(out.goal)SFX.roar();else if(out.save)SFX.cheer();else SFX.ooh();
   try{navigator.vibrate&&navigator.vibrate(out.goal?[40,40,90]:70)}catch(e){}
 }
-function next(){if(S.attract){ATT.i++;return attractKick()}const w=winner();if(w>=0)return end(w);S.turn=1-S.turn;startKick()}
+function next(){if(S.attract){ATT.i++;return attractKick()}if(S.mode==='online')return window.OnlinePlay.next();const w=winner();if(w>=0)return end(w);S.turn=1-S.turn;startKick()}
 /* record vs the computer, kept on this device */
 function loadRec(){try{return JSON.parse(localStorage.getItem('solShootRec'))||{w:0,l:0,streak:0,best:0}}catch(e){return{w:0,l:0,streak:0,best:0}}}
 function saveRec(r){try{localStorage.setItem('solShootRec',JSON.stringify(r))}catch(e){}}
@@ -779,11 +781,11 @@ function attractStop(){if(!S.attract)return;S.attract=false;wdGlow(null);for(con
 function start(mode,online){
   if(!S.ready)return;attractStop();
   S.online=online||null;S.rand=online&&online.seed!=null?SolRules.rng(online.seed):Math.random;
-  S.mode=mode||S.mode;S.names=S.mode==='pvp'||(S.mode==='wood'&&WD.pvp)?['Player 1','Player 2']:['You','CPU'];
+  S.mode=mode||S.mode;S.names=S.mode==='pvp'||(S.mode==='wood'&&WD.pvp)?['Player 1','Player 2']:['You','CPU'];if(online&&online.names)S.names=online.names;S.srvGoal=null;
   for(const id of ['menu','end','cov'])$(id).classList.remove('on');
   begin();
 }
-function begin(){document.body.classList.toggle('tpm',S.mode==='target');document.body.classList.toggle('wdm',S.mode==='wood');if(S.mode==='target')return tpBegin();if(S.mode==='wood')return wdBegin();S.k=[[],[]];S.turn=0;S.hist=[];S.hhist=[];startKick()}
+function begin(){document.body.classList.toggle('tpm',S.mode==='target');document.body.classList.toggle('wdm',S.mode==='wood');if(S.mode==='target')return tpBegin();if(S.mode==='wood')return wdBegin();S.k=S.online&&S.online.kicks?S.online.kicks.map(a=>a.slice()):[[],[]];S.turn=S.online&&S.online.turn!=null?S.online.turn:0;S.hist=[];S.hhist=[];startKick()}
 /* ---------- how to play, one card per mode ---------- */
 const IC={
  arrow:'<path d="M24 40 L24 12" stroke="#E5DA1A" stroke-width="4" stroke-linecap="round"/><path d="M14 20 L24 9 L34 20" fill="none" stroke="#E5DA1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -854,9 +856,10 @@ stage.addEventListener('pointerdown',e=>{SFX.init();if(S.paused)return;if(S.phas
 stage.addEventListener('pointermove',e=>{if(S.phase!=='keep'||!drag)return;showGhost(dragPoint(e))});
 stage.addEventListener('pointerup',e=>{if(S.phase!=='keep'||!drag)return;drag=null;const k=dragPoint(e);showGhost(k);S.phase='wait';
   if(S.mode==='pvp')setTimeout(()=>{ghost.root.visible=false;S.kp=null;hint('');cover('Both players, watch','The keeper has picked. Hold the phone where you can both see.','Take the kick',()=>playKick(k))},300);
+  else if(S.mode==='online')setTimeout(()=>window.OnlinePlay.dive(k),300);
   else setTimeout(()=>playKick(k),300)});
 addEventListener('keydown',e=>{if((S.phase==='aimDir'||S.phase==='aimPow')&&(e.key===' '||e.key==='Enter'))tapAim();
-  else if(S.phase==='keep'){const y=e.shiftKey?1.9:0.6;if(e.key==='ArrowLeft')playKick({x:-2.4,y});else if(e.key==='ArrowRight')playKick({x:2.4,y});else if(e.key===' '||e.key==='ArrowUp')playKick({x:0,y:1})}});
+  else if(S.phase==='keep'){const y=e.shiftKey?1.9:0.6,k=e.key==='ArrowLeft'?{x:-2.4,y}:e.key==='ArrowRight'?{x:2.4,y}:(e.key===' '||e.key==='ArrowUp')?{x:0,y:1}:null;if(!k)return;if(S.mode==='online'){S.phase='wait';window.OnlinePlay.dive(k)}else playKick(k)}});
 
 /* ---------- arrow, power and ghost line ---------- */
 const GOLD='#E5DA1A';
