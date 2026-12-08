@@ -140,7 +140,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <span class="kick">Your matches</span><h2>Head 2 Head</h2>
   <div class="onPCard" id="onCard"></div>
   <div class="onList" id="onList"></div>
-  <p id="onEmpty" hidden>No matches yet. Pick Penalties, Target or Woodwork and tap Head 2 Head to send a friend a link.</p>
+  <p id="onEmpty" hidden>No matches yet. Tap Challenge a friend on the home screen to send a friend a link.</p>
   <button class="link" id="onListBack">Back</button>
 </div></div>
 <div class="ov" id="onMatch"><div class="card">
@@ -172,7 +172,9 @@ function status(v){
   return{tag:'Their turn'};
 }
 const others=v=>{const o=v.you===null?null:v.players[1-v.you];return o?o.name:'Waiting for a friend'};
-const shareText=v=>`${meName()||'Your friend'} wants a Head 2 Head in Sol SC Shootout:`;
+/* first send: a dare; once a friend has joined and it's their go: a nudge */
+const shareText=v=>{const opp=v&&v.you!==null&&v.players[1-v.you];
+  return opp&&!v.yourTurn&&v.status!=='done'?"It's your turn in our H2H on Sol SC Shootout:":"I bet you can't beat me Head 2 Head in Sol SC Shootout:"};
 const shareUrl=v=>location.origin+v.link;
 async function shareMatch(v){const r=await Online.share(shareUrl(v),shareText(v));if(r==='copied')toast('Link copied. Paste it in a text to your friend.');else if(r==='failed')toast('Copy this link: '+shareUrl(v))}
 OnlineUI.shareMatch=shareMatch;
@@ -189,7 +191,8 @@ function showCard(v,msg){
     const right=v.mode==='pen'?String(v.kicks[i].filter(Boolean).length):resLine(v,v.results[i]);
     return`<div><b>${esc(name)}${me}</b><span>${esc(right)}</span></div>`}).join('');
   $('omPlay').hidden=!(v.yourTurn&&window.OnlinePlay);
-  $('omShare').hidden=!(v.you!==null&&v.status!=='done'&&!v.players[1-v.you]);
+  $('omShare').hidden=!(v.you!==null&&v.status!=='done'&&(!v.players[1-v.you]||!v.yourTurn));
+  $('omShare').textContent=v.you!==null&&v.players[1-v.you]?'Remind your friend':'Send to a friend';
   $('omRetry').hidden=true;
   $('onMatch').classList.add('on');
 }
@@ -255,11 +258,27 @@ function renderPanel(p,waiting){
   $('h2hName').textContent=has?p.name:'';
   $('h2hSub').textContent=has?'':'Make your player to play your friends';$('h2hSub').hidden=has;
   $('h2hRec').hidden=!has;$('h2hMake').hidden=has;$('h2hGo').hidden=!has;$('h2hWait').hidden=!has;
-  if(!has){closePick();return}
+  if(!has){closePick();renderHints(null,0);return}
   $('h2hW').textContent=p.w;$('h2hL').textContent=p.l;$('h2hD').textContent=p.d;
   $('h2hWaitT').textContent=waiting?`${waiting} match${waiting===1?'':'es'} waiting for you`:'No matches waiting · Your matches';
   $('h2hWait').classList.toggle('live',waiting>0);
+  renderHints(p,waiting);
 }
+/* the two big home buttons: each opens its section, one open at a time */
+function renderHints(p,waiting){
+  const t=$('h2hHint');if(!t)return;
+  t.textContent=!p?'Make your player':waiting?`${waiting} match${waiting===1?'':'es'} waiting for you`:`${p.w}W – ${p.l}L – ${p.d}D · Challenge a friend`;
+  t.parentNode.classList.toggle('live',!!p&&waiting>0);
+  $('h2hHintDot').hidden=!p||!waiting;
+}
+function soloHint(){const r=$('mrT');if(r&&$('soloHint'))$('soloHint').textContent=`3 games · ${r.textContent} vs CPU`}
+const DRAWERS=[['openSolo','dSoloBody'],['openH2H','dH2HBody']];
+function openDrawer(id){
+  for(const [b,body] of DRAWERS){const on=b===id;$(body).hidden=!on;$(b).setAttribute('aria-expanded',String(on));$(b).setAttribute('aria-label',on?`Close ${$(b).querySelector('.dT').textContent}`:'')}
+  if(id!=='openH2H')closePick();
+}
+for(const [b] of DRAWERS)$(b).onclick=()=>openDrawer($(b).getAttribute('aria-expanded')==='true'?null:b);
+OnlineUI.openDrawer=openDrawer;
 function setBadge(n){if(lastPlayer)renderPanel(lastPlayer,n)}
 let lastPlayer=null;
 function closePick(){$('h2hPick').hidden=true;$('h2hGo').setAttribute('aria-expanded','false')}
@@ -303,14 +322,14 @@ $('coaches').addEventListener('click',e=>{
   e.stopPropagation();e.preventDefault();leaveH2HTarget();$('tpSel').classList.remove('on');
   createAndPlay('target',b.dataset.coach);
 },true);
-new MutationObserver(()=>{if($('menu').classList.contains('on'))refreshBadge()}).observe($('menu'),{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{if($('menu').classList.contains('on')){soloHint();refreshBadge()}}).observe($('menu'),{attributes:true,attributeFilter:['class']});
 
 /* a link like /m/ABC123 arrives here as ?m=ABC123 */
 const linkId=new URLSearchParams(location.search).get('m');
 if(linkId){
   try{const u=new URL(location.href);u.searchParams.delete('m');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}
   const go=()=>{if(window.READY===1)openMatch(linkId.toUpperCase());else setTimeout(go,150)};go();
-}else refreshBadge();
+}else{soloHint();refreshBadge()}
 
 
 /* ---------- playing a Head 2 Head round in the game ---------- */
@@ -335,7 +354,6 @@ async function sendResult(){
   if(v.status==='done'){showCard(v,verdict(v));$('omS').textContent=resultSummary(v);return}
   showCard(v,'Score sent');
   $('omS').textContent=v.players[1-v.you]?`Now ${v.players[1-v.you].name} has to beat it. ${resultSummary(v)}`:`${resultSummary(v)}. Send the link so a friend can try to beat it.`;
-  $('omShare').hidden=!!v.players[1-v.you];
 }
 let retryFn=null;
 $('omRetry').onclick=()=>{if(retryFn)retryFn();else if(pendingResult)sendResult()};
@@ -384,7 +402,6 @@ Object.assign(window.OnlinePlay,{
     showCard(v,'Shot sent');
     const opp=v.players[1-v.you];
     $('omS').textContent=opp?`${opp.name} is in goal next. You'll see if it went in when they dive.`:"Send the link. You'll see if it went in when your friend dives.";
-    $('omShare').hidden=!!opp;
   },
   async dive(k){
     const o=G.S.online;
