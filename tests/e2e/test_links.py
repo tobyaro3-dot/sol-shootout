@@ -1,0 +1,45 @@
+"""Head 2 Head entry points, the Head 2 Head screen, and opening links."""
+import re
+from conftest import open_game, make_player
+
+def test_links_and_list(browser, dev_url):
+    errs = []
+    A = open_game(browser, dev_url, errs)
+    assert A.eval_on_selector_all('#menu .tile', 'els => els.length') == 3
+    assert A.text_content('#matchesBtn').strip().startswith('Head 2 Head')
+    a_name = make_player(A)
+    m = A.evaluate("Online.createMatch('target','ethan').then(r => r.body.match)")
+    A.evaluate("id => Online.act(id, {action:'result', result:{hits:4, shots:7, score:5}})", m['id'])
+
+    # the creator opening their own link sees their match, not a second seat
+    A.goto(f"{dev_url}/m/{m['id']}"); A.wait_for_function('window.READY===1', timeout=60000)
+    A.wait_for_selector('#onMatch.on')
+    assert 'Waiting for a friend' in A.text_content('#onMatch')
+    assert '?m=' not in A.url
+    assert A.evaluate("id => Online.getMatch(id).then(r => r.body.match.players[1])", m['id']) is None
+
+    # a friend with no player goes through setup, then straight into the match
+    B = open_game(browser, f"{dev_url}/m/{m['id']}", errs)
+    B.wait_for_selector('#onName.on')
+    B.click('#onName .onOpt >> nth=0'); B.click('#onNum li[data-n="44"]'); B.click('#onNumGo')
+    B.wait_for_selector('#onIn.on'); B.click('#onInGo')
+    B.wait_for_function("id => Online.getMatch(id).then(r => r.body.match.you === 1)", arg=m['id'])
+    B.wait_for_function("document.querySelector('#onMatch.on') || (window.G && G.S.mode === 'target' && G.S.phase !== 'menu')")
+
+    # a third player sees it's full; unknown ids are gone
+    C = open_game(browser, dev_url, errs); make_player(C)
+    C.goto(f"{dev_url}/m/{m['id']}"); C.wait_for_function('window.READY===1', timeout=60000)
+    C.wait_for_selector('text=This match is full.')
+    C.goto(f"{dev_url}/m/ZZZZZZ"); C.wait_for_function('window.READY===1', timeout=60000)
+    C.wait_for_selector("text=This match expired or doesn't exist.")
+
+    # Head 2 Head screen: your turn first, badge counts it
+    A.click('#omMenu')
+    A.evaluate("Online.createMatch('wood').then(r => r.body.match)")
+    A.evaluate("OnlineUI.refreshBadge()")
+    A.wait_for_function("document.getElementById('mBadge').textContent === '1'")
+    A.click('#matchesBtn'); A.wait_for_selector('#onMatches.on')
+    rows = A.eval_on_selector_all('#onMatches .onRow', 'els => els.map(e => e.textContent)')
+    assert len(rows) == 2 and 'Your turn' in rows[0] and 'Woodwork' in rows[0]
+    assert a_name in A.text_content('#onMatches')
+    assert errs == []

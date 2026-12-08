@@ -41,3 +41,14 @@ def open_game(browser, url, errors=None, init=None):
     page.goto(url)
     page.wait_for_function('window.READY===1', timeout=60000)
     return page
+
+import itertools
+_n = itertools.count(1)
+NOUNS = ['Striker', 'Keeper', 'Winger', 'Captain', 'Playmaker', 'Defender', 'Sweeper', 'Finisher']
+
+def make_player(page):
+    """Create a player straight through the client (skips the setup screens). Returns the player name."""
+    i = next(_n)
+    r = page.evaluate("([n, k]) => Online.createPlayer('Bold', k, n)", [i % 99 + 1, NOUNS[i // 99 % len(NOUNS)]])
+    assert r['ok'], r
+    return r['body']['player']['name']

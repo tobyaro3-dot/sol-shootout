@@ -120,4 +120,172 @@ async function ensurePlayer(){
 }
 
 window.OnlineUI={ensurePlayer,toast,serverDown,DOWN,esc};
+
+/* ---------- Head 2 Head list, match card, links ---------- */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.mlinks{display:flex;gap:22px;flex-wrap:wrap}
+.mbadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:4px;background:var(--sol);color:var(--navy);font:800 12px var(--body);border-radius:10px;vertical-align:1px}
+.onChip[aria-pressed="true"]{background:var(--sol);color:var(--navy)}
+.onList{display:grid;gap:8px;max-height:46vh;overflow-y:auto}
+.onRow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:var(--panel);padding:12px 14px;text-align:left;cursor:pointer;border:0;color:var(--sand);font:600 14px var(--body);clip-path:none;min-height:0;text-transform:none;letter-spacing:0}
+.onRow b{font:italic 900 20px/1 var(--disp);text-transform:uppercase}
+.onRow small{grid-column:1;color:rgba(236,229,221,.7);font:500 13px var(--body)}
+.onRow .tag{grid-row:1/3;grid-column:2;font:800 12px var(--disp);letter-spacing:1px;text-transform:uppercase;padding:6px 8px;background:rgba(236,229,221,.12)}
+.onRow .tag.go{background:var(--sol);color:var(--navy)}
+.onVs{display:grid;gap:6px}
+.onVs div{display:flex;justify-content:space-between;gap:10px;background:var(--panel);padding:12px 14px;font:600 15px var(--body)}
+.onVs b{font:italic 900 20px/1 var(--disp);text-transform:uppercase}
+</style>`);
+document.body.insertAdjacentHTML('beforeend',`
+<div class="ov" id="onMatches"><div class="card">
+  <span class="kick">Your matches</span><h2>Head 2 Head</h2>
+  <div class="onPCard" id="onCard"></div>
+  <div class="onList" id="onList"></div>
+  <p id="onEmpty" hidden>No matches yet. Pick Penalties, Target or Woodwork and tap Head 2 Head to send a friend a link.</p>
+  <button class="link" id="onListBack">Back</button>
+</div></div>
+<div class="ov" id="onMatch"><div class="card">
+  <span class="kick" id="omKick">Head 2 Head</span><h2 id="omT"></h2>
+  <p id="omS"></p>
+  <div class="onVs" id="omVs"></div>
+  <button id="omPlay" hidden>Play your turn</button>
+  <button class="ghost" id="omShare" hidden>Send to a friend</button>
+  <button class="link" id="omList">Head 2 Head</button>
+  <button class="link" id="omMenu">Home</button>
+</div></div>`);
+
+const MODE={pen:'Penalties',target:'Target',wood:'Woodwork'};
+const coachName=id=>{const c=(window.G&&G.COACHES||[]).find(c=>c.id===id);return c?c.name:''};
+const modeLabel=v=>v.mode==='target'&&v.coach?`Target vs Coach ${coachName(v.coach)}`:MODE[v.mode];
+const meName=()=>window.__h2hName||'';
+function resLine(v,r){
+  if(!r)return'Still to play';
+  if(v.mode==='target')return`${r.hits} hit${r.hits===1?'':'s'}`;
+  if(v.mode==='wood')return r.finished?`Finished in ${r.shots} shots`:`Out of lives · ${r.prog} of 3`;
+  return'';
+}
+function status(v){
+  const opp=v.you===null?null:v.players[1-v.you];
+  if(v.status==='done'){if(v.winner===-1)return{tag:'Draw'};return{tag:v.winner===v.you?'You won':'You lost'}}
+  if(v.yourTurn)return{tag:'Your turn',go:true};
+  if(!opp)return{tag:'Waiting'};
+  return{tag:'Their turn'};
+}
+const others=v=>{const o=v.you===null?null:v.players[1-v.you];return o?o.name:'Waiting for a friend'};
+const shareText=v=>`${meName()||'Your friend'} wants a Head 2 Head in Sol SC Shootout:`;
+const shareUrl=v=>location.origin+v.link;
+async function shareMatch(v){const r=await Online.share(shareUrl(v),shareText(v));if(r==='copied')toast('Link copied. Paste it in a text to your friend.');else if(r==='failed')toast('Copy this link: '+shareUrl(v))}
+OnlineUI.shareMatch=shareMatch;
+
+function hideAll(){for(const id of ['onMatches','onMatch','menu','penSel','tpSel','woodSel','end'])$(id)&&$(id).classList.remove('on')}
+function showCard(v,msg){
+  hideAll();cur=v;
+  const st=status(v);
+  $('omKick').textContent=modeLabel(v);
+  $('omT').textContent=msg||(v.status==='done'?st.tag:v.yourTurn?'Your turn':v.you===0&&!v.players[1]?'Waiting for a friend':'Their turn');
+  const sub=v.status==='done'?'':v.yourTurn?'':v.you===0&&!v.players[1]?'Send the link so a friend can play.':`Waiting for ${others(v)}.`;
+  $('omS').textContent=sub;
+  $('omVs').innerHTML=[0,1].map(i=>{const p=v.players[i];if(!p&&v.mode==='pen'&&i===1)return'';const name=p?p.name:'Waiting for a friend',me=v.you===i?' (you)':'';
+    const right=v.mode==='pen'?String(v.kicks[i].filter(Boolean).length):resLine(v,v.results[i]);
+    return`<div><b>${esc(name)}${me}</b><span>${esc(right)}</span></div>`}).join('');
+  $('omPlay').hidden=!(v.yourTurn&&window.OnlinePlay);
+  $('omShare').hidden=!(v.you!==null&&v.status!=='done'&&!v.players[1-v.you]);
+  $('onMatch').classList.add('on');
+}
+function showMsg(msg){
+  hideAll();cur=null;$('omKick').textContent='Head 2 Head';$('omT').textContent=msg;$('omS').textContent='';$('omVs').innerHTML='';
+  $('omPlay').hidden=true;$('omShare').hidden=true;$('onMatch').classList.add('on');
+}
+let cur=null;
+$('omPlay').onclick=()=>cur&&play(cur);
+$('omShare').onclick=()=>cur&&shareMatch(cur);
+$('omList').onclick=()=>openList();
+$('omMenu').onclick=()=>{$('onMatch').classList.remove('on');backHome()};
+$('onListBack').onclick=()=>{$('onMatches').classList.remove('on');backHome()};
+function backHome(){window.G&&G.goMenu?G.goMenu():$('menu').classList.add('on');refreshBadge()}
+
+function play(v){
+  const P=window.OnlinePlay;
+  if(!P)return showCard(v);
+  hideAll();
+  if(v.mode==='pen')P.startPen(v);else P.startSeeded(v);
+}
+
+async function openMatch(id){
+  if(!await ensurePlayer())return backHome();
+  let r=await Online.getMatch(id);
+  if(r.status===404)return showMsg("This match expired or doesn't exist.");
+  if(!r.ok)return showMsg(DOWN);
+  let v=r.body.match;
+  if(v.you===null){
+    if(v.mode!=='pen'){
+      if(v.players[1])return showMsg('This match is full.');
+      r=await Online.act(id,{action:'join'});
+      if(r.status===409&&r.body.error==='full')return showMsg('This match is full.');
+      if(!r.ok)return showMsg(Online.down(r)?DOWN:"This match expired or doesn't exist.");
+      v=r.body.match;
+    }else if(v.players[1])return showMsg('This match is full.');
+    else if(!v.yourTurn)return showCard(v,`Waiting for ${v.players[0].name} to shoot first`);
+  }
+  if(v.yourTurn&&v.status!=='done')return play(v);
+  showCard(v);
+}
+
+async function openList(){
+  if(!await ensurePlayer())return backHome();
+  const r=await Online.list();
+  if(!r.ok){serverDown();return backHome()}
+  hideAll();
+  const p=r.body.player;window.__h2hName=p.name;
+  const best=[p.best.target?`Target best ${p.best.target} hits`:'',p.best.wood?`Woodwork best ${p.best.wood} shots`:''].filter(Boolean).join(' · ');
+  $('onCard').innerHTML=`<b>${esc(p.name)}</b><small>${p.w}–${p.l}–${p.d} (W–L–D)${best?' · '+esc(best):''}</small>`;
+  const ms=r.body.matches;
+  $('onEmpty').hidden=ms.length>0;
+  $('onList').innerHTML=ms.map((v,i)=>{const st=status(v);return`<button class="onRow" data-i="${i}"><b>${esc(modeLabel(v))}</b><span class="tag ${st.go?'go':''}">${st.tag}</span><small>vs ${esc(others(v))}</small></button>`}).join('');
+  $('onList').onclick=e=>{const b=e.target.closest('.onRow');if(!b)return;const v=ms[+b.dataset.i];if(v.yourTurn&&v.status!=='done')play(v);else showCard(v)};
+  $('onMatches').classList.add('on');
+  setBadge(ms.filter(v=>v.yourTurn&&v.status!=='done').length);
+}
+function setBadge(n){const b=$('mBadge');b.textContent=String(n);b.hidden=!n}
+async function refreshBadge(){
+  if(!Online.hasPlayer())return setBadge(0);
+  const r=await Online.list();if(!r.ok)return;
+  window.__h2hName=r.body.player.name;
+  setBadge(r.body.matches.filter(v=>v.yourTurn&&v.status!=='done').length);
+}
+
+let creating=false;
+async function createAndPlay(mode,coach){
+  if(creating)return;creating=true;
+  try{
+    if(!await ensurePlayer())return;
+    const r=await Online.createMatch(mode,coach);
+    if(!r.ok)return Online.down(r)?serverDown():toast('Something went wrong. Try again.');
+    if(!window.__h2hName){const m=await Online.me();if(m.ok)window.__h2hName=m.body.player.name}
+    play(r.body.match);
+  }finally{creating=false}
+}
+
+/* entry points */
+$('matchesBtn').onclick=e=>{e.stopPropagation();openList()};
+$('onPen').onclick=()=>{$('penSel').classList.remove('on');createAndPlay('pen')};
+$('onWood').onclick=()=>{$('woodSel').classList.remove('on');createAndPlay('wood')};
+$('onTp').onclick=()=>{const on=$('onTp').getAttribute('aria-pressed')!=='true';$('onTp').setAttribute('aria-pressed',String(on));toast(on?'Now pick a coach to send a Head 2 Head':'Solo mode')};
+$('coaches').addEventListener('click',e=>{
+  if($('onTp').getAttribute('aria-pressed')!=='true')return;
+  const b=e.target.closest('[data-coach]');if(!b)return;
+  e.stopPropagation();e.preventDefault();$('onTp').setAttribute('aria-pressed','false');$('tpSel').classList.remove('on');
+  createAndPlay('target',b.dataset.coach);
+},true);
+new MutationObserver(()=>{if($('menu').classList.contains('on'))refreshBadge()}).observe($('menu'),{attributes:true,attributeFilter:['class']});
+
+/* a link like /m/ABC123 arrives here as ?m=ABC123 */
+const linkId=new URLSearchParams(location.search).get('m');
+if(linkId){
+  try{const u=new URL(location.href);u.searchParams.delete('m');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}
+  const go=()=>{if(window.READY===1)openMatch(linkId.toUpperCase());else setTimeout(go,150)};go();
+}else refreshBadge();
+
+Object.assign(OnlineUI,{openMatch,openList,createAndPlay,refreshBadge,showCard,backHome,status});
+
 })();
