@@ -39,7 +39,7 @@ def test_penalties_head2head(browser, dev_url):
     shoot(B, MISS)                  # B misses
     B.click('#omMenu')
 
-    A.click('#omMenu'); A.evaluate("OnlineUI.refreshBadge()")
+    A.click('#omMenu'); A.evaluate("OnlineUI.refreshBadge(true)")
     A.wait_for_function("document.getElementById('mBadge').textContent === '1'")
 
     def a_turn():

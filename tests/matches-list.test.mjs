@@ -12,7 +12,7 @@ test('lists your matches, your turn first, with your player card', async () => {
   const m2 = (await w.create(A, { mode: 'pen' })).body.match.id;
   await w.act(A, m2, { action: 'shot', x: -2.3, p: .36 });                   // waiting on B
   const m3 = (await w.create(B, { mode: 'target', coach: 'ethan' })).body.match.id;
-  await w.act(B, m3, { action: 'result', result: { hits: 1, shots: 2, score: 1 } });
+  await w.play(B, m3, { hits: 1, shots: 2, score: 1 });
   await w.act(A, m3, { action: 'join' });                                    // A to play
   const r = await list(w, A);
   assert.equal(r.status, 200); assert.equal(r.body.player.name, 'Swift Striker 7');
@@ -24,9 +24,9 @@ test('lists your matches, your turn first, with your player card', async () => {
 test('done matches come after active ones', async () => {
   const w = world(); const A = await w.player('Swift', 'Striker', 7), B = await w.player('Neon', 'Golazo', 9);
   const done = (await w.create(A, { mode: 'wood' })).body.match.id;
-  await w.act(A, done, { action: 'result', result: { finished: true, prog: 3, shots: 4 } });
+  await w.play(A, done, { finished: true, prog: 3, shots: 4 });
   await w.act(B, done, { action: 'join' });
-  await w.act(B, done, { action: 'result', result: { finished: true, prog: 3, shots: 5 } });
+  await w.play(B, done, { finished: true, prog: 3, shots: 5 });
   const open = (await w.create(A, { mode: 'pen' })).body.match.id;
   await w.act(A, open, { action: 'shot', x: 1, p: .3 });
   const r = await list(w, A);

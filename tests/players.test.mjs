@@ -57,8 +57,8 @@ test('recovery code is case and dash tolerant; unknown code is 404', async () =>
 });
 test('rate limits creation and recovery per ip', async () => {
   const db = fakeDb();
-  for (let i = 1; i <= 5; i++) assert.equal((await create(db, { adj: 'Bold', noun: 'Boot', num: i }, '7.7.7.7')).status, 201);
-  assert.equal((await create(db, { adj: 'Bold', noun: 'Boot', num: 6 }, '7.7.7.7')).status, 429);
+  for (let i = 1; i <= 30; i++) assert.equal((await create(db, { adj: 'Bold', noun: 'Boot', num: i }, '7.7.7.7')).status, 201);
+  assert.equal((await create(db, { adj: 'Bold', noun: 'Boot', num: 31 }, '7.7.7.7')).status, 429);
   for (let i = 0; i < 10; i++) await recover(db, 'AAA-AAA', '8.8.8.8');
   assert.equal((await recover(db, 'AAA-AAA', '8.8.8.8')).status, 429);
 });

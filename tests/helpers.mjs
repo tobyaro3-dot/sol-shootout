@@ -17,6 +17,7 @@ export function world() {
     me: async p => (await runRoute(playerRoute, db, { method: 'GET', key: p.key, query: {}, body: {}, ip: 'x' })).body.player,
     create: (p, body) => runRoute(matchRoute, db, { method: 'POST', key: p.key, body, query: {}, ip: 'x' }),
     get: (p, id) => runRoute(matchRoute, db, { method: 'GET', key: p ? p.key : null, body: {}, query: { id }, ip: 'x' }),
+    async play(p, id, result) { await w.act(p, id, { action: 'start' }); return w.act(p, id, { action: 'result', result }); },
     act: (p, id, body) => runRoute(matchRoute, db, { method: 'POST', key: p.key, body, query: { id }, ip: 'x' }),
   };
   return w;

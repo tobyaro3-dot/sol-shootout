@@ -780,7 +780,7 @@ function attractKick(){if(!S.attract)return;const r=REEL[ATT.i%REEL.length];S.tu
 function attractStop(){if(!S.attract)return;S.attract=false;wdGlow(null);for(const k in WD.flash)WD.flash[k]=0;for(const k in WD.shake)WD.shake[k]=0;tgt.visible=false;if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}tl.on=false;document.body.classList.remove('attract');SFX.setQuiet&&SFX.setQuiet(false);CEL.on=false;SR.on=false}
 function start(mode,online){
   if(!S.ready)return;attractStop();
-  S.online=online||null;S.rand=online&&online.seed!=null?SolRules.rng(online.seed):Math.random;
+  S.online=online||null;S.rand=online&&online.seed!=null?SolRules.rng(online.seed):Math.random;$('pRestart').hidden=!!S.online;
   S.mode=mode||S.mode;S.names=S.mode==='pvp'||(S.mode==='wood'&&WD.pvp)?['Player 1','Player 2']:['You','CPU'];if(online&&online.names)S.names=online.names;S.srvGoal=null;
   for(const id of ['menu','end','cov'])$(id).classList.remove('on');
   begin();

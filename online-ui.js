@@ -204,12 +204,14 @@ $('omShare').onclick=()=>cur&&shareMatch(cur);
 $('omList').onclick=()=>openList();
 $('omMenu').onclick=()=>{$('onMatch').classList.remove('on');backHome()};
 $('onListBack').onclick=()=>{$('onMatches').classList.remove('on');backHome()};
-function backHome(){window.G&&G.goMenu?G.goMenu():$('menu').classList.add('on');refreshBadge()}
+function backHome(){window.G&&G.goMenu?G.goMenu():$('menu').classList.add('on');refreshBadge(true)}
 
-function play(v){
+const whenReady=()=>new Promise(r=>{const t=()=>window.READY===1&&window.G&&G.S.ready?r():setTimeout(t,150);t()});
+async function play(v){
   const P=window.OnlinePlay;
   if(!P)return showCard(v);
   hideAll();
+  if(!(window.READY===1&&G.S.ready)){toast('Loading players…');await whenReady()}
   if(v.mode==='pen')P.startPen(v);else P.startSeeded(v);
 }
 
@@ -249,8 +251,10 @@ async function openList(){
   setBadge(ms.filter(v=>v.yourTurn&&v.status!=='done').length);
 }
 function setBadge(n){const b=$('mBadge');b.textContent=String(n);b.hidden=!n}
-async function refreshBadge(){
+let badgeAt=0;
+async function refreshBadge(force){
   if(!Online.hasPlayer())return setBadge(0);
+  if(!force&&Date.now()-badgeAt<30000)return;badgeAt=Date.now();
   const r=await Online.list();if(!r.ok)return;
   window.__h2hName=r.body.player.name;
   setBadge(r.body.matches.filter(v=>v.yourTurn&&v.status!=='done').length);
@@ -273,6 +277,7 @@ $('matchesBtn').onclick=e=>{e.stopPropagation();openList()};
 $('onPen').onclick=()=>{$('penSel').classList.remove('on');createAndPlay('pen')};
 $('onWood').onclick=()=>{$('woodSel').classList.remove('on');createAndPlay('wood')};
 $('onTp').onclick=()=>{const on=$('onTp').getAttribute('aria-pressed')!=='true';$('onTp').setAttribute('aria-pressed',String(on));toast(on?'Now pick a coach to send a Head 2 Head':'Solo mode')};
+for(const id of ['tpBack','goTp'])$(id).addEventListener('click',()=>$('onTp').setAttribute('aria-pressed','false'));
 $('coaches').addEventListener('click',e=>{
   if($('onTp').getAttribute('aria-pressed')!=='true')return;
   const b=e.target.closest('[data-coach]');if(!b)return;
@@ -317,8 +322,15 @@ let retryFn=null;
 $('omRetry').onclick=()=>{if(retryFn)retryFn();else if(pendingResult)sendResult()};
 
 window.OnlinePlay={
-  startSeeded(v){
+  async startSeeded(v){
     hideAll();
+    const r=await Online.act(v.id,{action:'start'});
+    if(!r.ok){
+      if(r.status===409&&r.body.error==='already_played'){const g=await Online.getMatch(v.id);if(g.ok){showCard(g.body.match);$('omS').textContent='You already started this round, so it counted as your go.'}return}
+      if(Online.down(r)||r.body.error==='busy'){retryFn=()=>OnlinePlay.startSeeded(v);showMsg(DOWN);$('omRetry').hidden=false;return}
+      return afterConflict(v.id);
+    }
+    retryFn=null;
     if(v.mode==='target'){const c=G.COACHES.find(c=>c.id===v.coach)||G.COACHES[0];G.TP.coach=c;G.setTargetImage(c.img);try{G.TP.best=+localStorage.getItem(c.key)||0}catch(e){G.TP.best=0}}
     else G.WD.pvp=false;
     G.start(v.mode,{id:v.id,mode:v.mode,seed:v.seed});

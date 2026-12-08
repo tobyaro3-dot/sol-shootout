@@ -9,7 +9,7 @@ def test_links_and_list(browser, dev_url):
     assert A.text_content('#matchesBtn').strip().startswith('Head 2 Head')
     a_name = make_player(A)
     m = A.evaluate("Online.createMatch('target','ethan').then(r => r.body.match)")
-    A.evaluate("id => Online.act(id, {action:'result', result:{hits:4, shots:7, score:5}})", m['id'])
+    A.evaluate("id => Online.act(id, {action:'start'}).then(() => Online.act(id, {action:'result', result:{hits:4, shots:7, score:5}}))", m['id'])
 
     # the creator opening their own link sees their match, not a second seat
     A.goto(f"{dev_url}/m/{m['id']}"); A.wait_for_function('window.READY===1', timeout=60000)
@@ -36,7 +36,7 @@ def test_links_and_list(browser, dev_url):
     # Head 2 Head screen: your turn first, badge counts it
     A.click('#omMenu')
     A.evaluate("Online.createMatch('wood').then(r => r.body.match)")
-    A.evaluate("OnlineUI.refreshBadge()")
+    A.evaluate("OnlineUI.refreshBadge(true)")
     A.wait_for_function("document.getElementById('mBadge').textContent === '1'")
     A.click('#matchesBtn'); A.wait_for_selector('#onMatches.on')
     rows = A.eval_on_selector_all('#onMatches .onRow', 'els => els.map(e => e.textContent)')

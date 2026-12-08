@@ -16,5 +16,10 @@
       "destination": "/?m=:id",
       "permanent": false
     }
-  ]
+  ],
+  "functions": {
+    "api/*.mjs": {
+      "includeFiles": "rules.js"
+    }
+  }
 }
