@@ -12,6 +12,8 @@
 
 ## Global Constraints
 
+- Mode name (owner's call, 2026-12-08): **Head 2 Head**. Entry buttons read "Head 2 Head"; the Matches screen is titled "Head 2 Head" and its menu link reads "Head 2 Head"; share text: "{Name} wants a Head 2 Head in Sol SC Shootout: {url}".
+
 - Store per player only: server-generated id, nickname (preset adjective + preset soccer word + number), scores, match records. Never real names, ages, emails, photos, locations, accounts or passwords.
 - No free text anywhere a player can type. Names come only from the approved lists in the spec, copied verbatim into `rules.js`.
 - Number: any integer 1–99, required, no blocked numbers. Name + number must be unique (case-insensitive).
