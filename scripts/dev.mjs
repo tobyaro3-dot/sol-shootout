@@ -23,7 +23,9 @@ http.createServer(async (req, res) => {
     if (!r) { res.writeHead(404); return res.end('{}'); }
     let body = ''; for await (const c of req) body += c;
     const mod = await import(`../lib/${r[0]}`);
-    const out = await runRoute(mod[r[1]], db, toReq({ method: req.method, url: req.url, headers: req.headers, body }));
+    // Each local request counts as its own address so tests that make many players don't hit the per-address limits.
+    const headers = { ...req.headers, 'x-forwarded-for': `dev-${Math.random()}` };
+    const out = await runRoute(mod[r[1]], db, toReq({ method: req.method, url: req.url, headers, body }));
     res.writeHead(out.status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     return res.end(JSON.stringify(out.body));
   }

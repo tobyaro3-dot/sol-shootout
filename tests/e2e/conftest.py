@@ -16,8 +16,13 @@ def static_url():
     p = subprocess.Popen([sys.executable, '-m', 'http.server', '8123'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     _wait_port(8123); yield 'http://127.0.0.1:8123'; p.terminate()
 
+def _free(port):
+    try: socket.create_connection(('127.0.0.1', port), 0.3).close(); raise RuntimeError(f'port {port} already in use: stop the old server')
+    except OSError: pass
+
 @pytest.fixture(scope='session')
 def dev_url():
+    _free(8124)
     env = dict(os.environ, PORT='8124')
     p = subprocess.Popen(['node', 'scripts/dev.mjs'], cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     _wait_port(8124); yield 'http://127.0.0.1:8124'; p.terminate()
