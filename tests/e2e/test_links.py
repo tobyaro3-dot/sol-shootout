@@ -6,7 +6,8 @@ def test_links_and_list(browser, dev_url):
     errs = []
     A = open_game(browser, dev_url, errs)
     assert A.eval_on_selector_all('#menu .tile', 'els => els.length') == 3
-    assert A.is_visible('#h2hPanel')
+    assert not A.is_visible('#h2hPanel') and not A.is_visible('#goPen')
+    A.click('#openH2H'); assert A.is_visible('#h2hPanel')
     a_name = make_player(A)
     m = A.evaluate("Online.createMatch('target','ethan').then(r => r.body.match)")
     A.evaluate("id => Online.act(id, {action:'start'}).then(() => Online.act(id, {action:'result', result:{hits:4, shots:7, score:5}}))", m['id'])
@@ -38,6 +39,7 @@ def test_links_and_list(browser, dev_url):
     A.evaluate("Online.createMatch('wood').then(r => r.body.match)")
     A.evaluate("OnlineUI.refreshBadge(true)")
     A.wait_for_function("document.getElementById('h2hWait').textContent.includes('1 match waiting')")
+    A.click('#openH2H') if not A.is_visible('#h2hWait') else None
     A.click('#h2hWait'); A.wait_for_selector('#onMatches.on')
     rows = A.eval_on_selector_all('#onMatches .onRow', 'els => els.map(e => e.textContent)')
     assert len(rows) == 2 and 'Your turn' in rows[0] and 'Woodwork' in rows[0]
