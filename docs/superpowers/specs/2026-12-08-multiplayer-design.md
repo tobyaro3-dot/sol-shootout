@@ -46,11 +46,14 @@ Sol's CEO asked whether players can compete against each other, whether there is
 ## Phase 1: head-to-head matches
 
 ### Player identity (no accounts)
-- First time a player goes online, the game offers 3 random nicknames built from preset word lists (adjective + soccer word), and the player picks their own number 1–99 (required, like a jersey number), e.g. "Super Striker 77".
+- First time a player goes online, the game offers 3 random nicknames built from preset word lists (adjective + soccer word), and the player picks their own number 1–99 on a scroll wheel (required, like a jersey number), e.g. "Super Striker 77". A "Show me 3 more" option rerolls the names.
 - Any number 1–99 is allowed (owner's call: no blocked numbers). Name + number must be unique; if taken, the player is asked to pick another number.
 - The server creates the player and returns a long secret key, saved on the phone (localStorage). Every request sends it.
 - The player is shown a short recovery code once (e.g. `K7P-29Q`) to restore the player on another device or after clearing the browser.
-- Nickname word lists are curated by the owner; no free text anywhere.
+- Nickname word lists are curated by the owner; no free text anywhere. Approved lists (2026-12-08):
+  - Adjectives: Swift, Rapid, Turbo, Lightning, Flash, Rocket, Clever, Silky, Tricky, Slick, Smooth, Magic, Mighty, Fearless, Bold, Iron, Thunder, Titan, Golden, Cosmic, Electric, Neon, Royal, Shadow, Solar, Sunny, Blazing, Radiant, Stellar, Supreme
+  - Soccer words: Striker, Keeper, Winger, Captain, Playmaker, Defender, Sweeper, Finisher, Panenka, Nutmeg, Rabona, Volley, Header, Chip, Dribbler, Bicycle, Hat Trick, Golazo, Top Bins, Screamer, Banger, Brace, Cleats, Crossbar, Corner, Net Buster, Boot, Free Kick
+- Setup screens and copy as mocked up on 2026-12-08: "Pick your name" (3 options + reroll), "Pick your number" (scroll wheel, "Like your jersey. Any number 1–99.", taken message "… is taken. Try another number."), "You're in" (player card, recovery code, "Screenshot it or ask a parent to save it").
 
 ### Challenge links
 - **Target and Woodwork:** the challenger plays a round; the round's random seed (target movement path, wind values) is saved with their score. The link opens the same seeded round for the opponent. Higher score wins (Woodwork: fewer shots wins; a run that ends on lives lost counts as not finishing and loses to any finished run).
@@ -98,5 +101,5 @@ Sol's CEO asked whether players can compete against each other, whether there is
 
 1. Web Analytics enabled (started 2026-12-07, needs confirming).
 2. Upstash Redis (free) created and connected to the sol-shootout project.
-3. Approve the nickname word lists.
+3. ~~Approve the nickname word lists~~ (done 2026-12-08).
 4. Phase 2: list of Sol teams to create as groups.
