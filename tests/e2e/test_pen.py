@@ -57,4 +57,7 @@ def test_penalties_head2head(browser, dev_url):
     assert 'You lose' in B.text_content('#onMatch')
     ra = A.evaluate("Online.me().then(r => r.body.player)"); rb = B.evaluate("Online.me().then(r => r.body.player)")
     assert (ra['w'], rb['l']) == (1, 1)
+    A.click('#omList'); A.wait_for_selector('#onMatches.on')
+    card = A.text_content('#onCard')
+    assert a_name in card and '1–0–0' in card
     assert errs == []
