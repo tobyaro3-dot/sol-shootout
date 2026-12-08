@@ -7,14 +7,14 @@ const DOWN="Can't reach the game server. Check your connection.";
 document.head.insertAdjacentHTML('beforeend',`<style>
 .onOpts{display:grid;gap:8px}
 .onOpt{text-align:left}
-.onNamePrev{font:italic 900 34px/1 var(--disp);text-transform:uppercase;color:var(--sand)}
-.onNamePrev b{color:var(--sol)}
-.onWheelBox{position:relative;height:200px;margin:4px 0}
-.onWheelBox::before{content:"";position:absolute;left:0;right:0;top:80px;height:40px;border-top:2px solid var(--sol);border-bottom:2px solid var(--sol);pointer-events:none}
-.onWheel{list-style:none;margin:0;padding:80px 0;height:200px;box-sizing:border-box;overflow-y:auto;scroll-snap-type:y mandatory;-webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);scrollbar-width:none}
-.onWheel::-webkit-scrollbar{display:none}
-.onWheel li{height:40px;line-height:40px;text-align:center;scroll-snap-align:center;font:italic 900 30px/40px var(--disp);color:rgba(236,229,221,.45);cursor:pointer}
-.onWheel li.sel{color:var(--sol)}
+.onShirt{background:var(--panel);padding:14px 16px 10px;text-align:center;display:grid;gap:2px}
+.onShirt small{font:800 15px var(--disp);letter-spacing:2px;text-transform:uppercase;color:var(--sand)}
+#onJersey{font:italic 900 96px/1 var(--disp);color:var(--sol);min-height:96px}
+#onJersey:empty::before{content:"–";color:rgba(236,229,221,.25)}
+.onPad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.onPad button{clip-path:none;text-align:center;padding:0;min-height:58px;font:italic 900 30px var(--disp);background:var(--panel);color:var(--sand)}
+.onPad button:active{background:var(--sol);color:var(--navy);transform:none}
+.onPad .del{font:700 15px var(--body);text-transform:none}
 .onMsg{min-height:20px;color:#FF6B5B!important;font-weight:600}
 .onCodeBig{font:italic 900 46px/1 var(--disp);letter-spacing:3px;color:var(--sol);background:var(--panel);padding:14px 16px;text-align:center}
 .onPCard{background:var(--panel);padding:14px 16px;display:grid;gap:4px}
@@ -36,8 +36,8 @@ document.body.insertAdjacentHTML('beforeend',`
 <div class="ov" id="onNum"><div class="card">
   <span class="kick">Head 2 Head</span><h2>Pick your number</h2>
   <p>Like your jersey. Any number 1–99.</p>
-  <div class="onNamePrev" id="onNumPrev"></div>
-  <div class="onWheelBox"><ul class="onWheel" id="onWheel"></ul></div>
+  <div class="onShirt"><small id="onNumPrev"></small><div id="onJersey" aria-live="polite"></div></div>
+  <div class="onPad" id="onPad">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-k="${k}">${k}</button>`).join('')}<span></span><button data-k="0">0</button><button class="del" data-k="del" aria-label="Delete">⌫ Delete</button></div>
   <p class="onMsg" id="onNumMsg"></p>
   <button id="onNumGo">Continue</button>
   <button class="link onBack">Back</button>
@@ -63,10 +63,11 @@ document.body.insertAdjacentHTML('beforeend',`
 let toastT;
 function toast(msg){const t=$('onToast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3200)}
 const serverDown=()=>toast(DOWN);
-const show=id=>{for(const o of ['onName','onNum','onIn','onRecover'])$(o).classList.toggle('on',o===id)};
+let menuWasOn=false;
+const show=id=>{if(id&&$('menu').classList.contains('on')){menuWasOn=true;$('menu').classList.remove('on')}for(const o of ['onName','onNum','onIn','onRecover'])$(o).classList.toggle('on',o===id)};
 
 /* ---------- setup ---------- */
-let pick=null,shown=[],num=10,done=null;
+let pick=null,shown=[],num=0,done=null;
 function rollNames(){
   const R=window.SolRules,prev=new Set(shown.map(n=>n.adj+'|'+n.noun)),out=[],used=new Set();
   while(out.length<3){const adj=R.ADJ[Math.random()*R.ADJ.length|0],noun=R.NOUN[Math.random()*R.NOUN.length|0],k=adj+'|'+noun;
@@ -74,24 +75,25 @@ function rollNames(){
   shown=out;
   $('onOpts').innerHTML=out.map((n,i)=>`<button class="ghost onOpt" data-i="${i}" data-adj="${esc(n.adj)}" data-noun="${esc(n.noun)}">${esc(n.adj)} ${esc(n.noun)}</button>`).join('');
 }
-function selectNum(n,scroll){
-  num=n;for(const li of $('onWheel').children)li.classList.toggle('sel',+li.dataset.n===n);
-  $('onNumPrev').innerHTML=`${esc(pick.adj)} ${esc(pick.noun)} <b>${n}</b>`;
-  if(scroll){const w=$('onWheel');w.scrollTop=(n-1)*40}
+let digits='';
+function setDigits(d){
+  digits=d;num=d?+d:0;
+  $('onJersey').textContent=d;$('onNumGo').disabled=!d;$('onNumMsg').textContent='';
 }
-$('onWheel').innerHTML=Array.from({length:99},(_,i)=>`<li data-n="${i+1}">${i+1}</li>`).join('');
-let wheelT;
-$('onWheel').addEventListener('scroll',()=>{clearTimeout(wheelT);wheelT=setTimeout(()=>{const n=Math.min(99,Math.max(1,Math.round($('onWheel').scrollTop/40)+1));if(n!==num)selectNum(n,false)},90)});
-$('onWheel').addEventListener('click',e=>{const li=e.target.closest('li');if(li)selectNum(+li.dataset.n,true)});
-$('onOpts').addEventListener('click',e=>{const b=e.target.closest('.onOpt');if(!b)return;pick=shown[+b.dataset.i];$('onNumMsg').textContent='';show('onNum');selectNum(num,true)});
+$('onPad').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
+  if(k==='del')return setDigits(digits.slice(0,-1));
+  if(digits.length>=2||(k==='0'&&!digits))return;setDigits(digits+k)});
+addEventListener('keydown',e=>{if(!$('onNum').classList.contains('on'))return;
+  if(/^[0-9]$/.test(e.key))$('onPad').querySelector(`[data-k="${e.key}"]`).click();else if(e.key==='Backspace')setDigits(digits.slice(0,-1));else if(e.key==='Enter'&&digits)$('onNumGo').click()});
+$('onOpts').addEventListener('click',e=>{const b=e.target.closest('.onOpt');if(!b)return;pick=shown[+b.dataset.i];$('onNumPrev').textContent=`${pick.adj} ${pick.noun}`;setDigits('');show('onNum')});
 $('onMore').onclick=rollNames;
 $('onHave').onclick=()=>{$('onCodeMsg').textContent='';$('onCode').value='';show('onRecover');setTimeout(()=>$('onCode').focus(),50)};
 for(const b of document.querySelectorAll('.onBack'))b.onclick=()=>{const cur=b.closest('.ov').id;if(cur==='onName')finish(false);else show('onName')};
 
 let busy=false;
 $('onNumGo').onclick=async()=>{
-  if(busy)return;busy=true;$('onNumGo').disabled=true;$('onNumMsg').textContent='';
-  const r=await Online.createPlayer(pick.adj,pick.noun,num);busy=false;$('onNumGo').disabled=false;
+  if(busy||!digits)return;busy=true;$('onNumGo').disabled=true;$('onNumMsg').textContent='';
+  const r=await Online.createPlayer(pick.adj,pick.noun,num);busy=false;$('onNumGo').disabled=!digits;
   if(r.ok){$('onInName').textContent=r.body.player.name;$('onInCode').textContent=r.body.recovery;show('onIn');return}
   if(r.status===409)$('onNumMsg').textContent=`${pick.adj} ${pick.noun} ${num} is taken. Try another number.`;
   else if(r.status===429)$('onNumMsg').textContent='Too many new players from here. Try again later.';
@@ -106,7 +108,7 @@ $('onCodeGo').onclick=async()=>{
   else if(r.status===429)$('onCodeMsg').textContent='Too many tries. Wait a bit and try again.';
   else serverDown();
 };
-function finish(v){show(null);const d=done;done=null;if(d)d(v)}
+function finish(v){show(null);if(menuWasOn&&!v)$('menu').classList.add('on');menuWasOn=false;const d=done;done=null;if(d)d(v)}
 
 async function ensurePlayer(){
   if(Online.hasPlayer()){
@@ -125,6 +127,7 @@ window.OnlineUI={ensurePlayer,toast,serverDown,DOWN,esc};
 document.head.insertAdjacentHTML('beforeend',`<style>
 .mlinks{display:flex;gap:22px;flex-wrap:wrap}
 .mbadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:4px;background:var(--sol);color:var(--navy);font:800 12px var(--body);border-radius:10px;vertical-align:1px}
+.mbadge[hidden]{display:none}
 .onChip[aria-pressed="true"]{background:var(--sol);color:var(--navy)}
 .onList{display:grid;gap:8px;max-height:46vh;overflow-y:auto}
 .onRow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:var(--panel);padding:12px 14px;text-align:left;cursor:pointer;border:0;color:var(--sand);font:600 14px var(--body);clip-path:none;min-height:0;text-transform:none;letter-spacing:0}
@@ -264,9 +267,9 @@ let creating=false;
 async function createAndPlay(mode,coach){
   if(creating)return;creating=true;
   try{
-    if(!await ensurePlayer())return;
+    if(!await ensurePlayer())return backHome();
     const r=await Online.createMatch(mode,coach);
-    if(!r.ok)return Online.down(r)?serverDown():toast('Something went wrong. Try again.');
+    if(!r.ok){backHome();return Online.down(r)?serverDown():toast('Something went wrong. Try again.')}
     if(!window.__h2hName){const m=await Online.me();if(m.ok)window.__h2hName=m.body.player.name}
     play(r.body.match);
   }finally{creating=false}

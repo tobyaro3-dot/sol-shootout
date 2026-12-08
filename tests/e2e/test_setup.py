@@ -9,9 +9,13 @@ def start_setup(page):
 def names(page):
     return page.eval_on_selector_all('#onName .onOpt', 'els => els.map(e => e.textContent)')
 
-def finish_number(page, n):
+def type_number(page, n):
     page.wait_for_selector('#onNum.on')
-    page.click(f'#onNum li[data-n="{n}"]')
+    page.click('#onNum [data-k="del"]'); page.click('#onNum [data-k="del"]')
+    for d in str(n): page.click(f'#onNum [data-k="{d}"]')
+
+def finish_number(page, n):
+    type_number(page, n)
     page.click('#onNumGo')
 
 def test_full_setup(browser, dev_url):
@@ -23,8 +27,15 @@ def test_full_setup(browser, dev_url):
     second = names(page); assert len(second) == 3 and not set(first) & set(second)
     page.click('#onName .onOpt >> nth=0')
     assert 'Like your jersey. Any number 1–99.' in page.text_content('#onNum')
-    nums = page.eval_on_selector_all('#onNum li', 'els => els.map(e => e.dataset.n)')
-    assert nums == [str(i) for i in range(1, 100)]
+    keys = page.eval_on_selector_all('#onNum [data-k]', 'els => els.map(e => e.dataset.k)')
+    assert sorted(keys) == sorted([str(i) for i in range(10)] + ['del'])
+    assert page.is_disabled('#onNumGo')                                   # no number yet
+    page.click('#onNum [data-k="0"]'); assert page.text_content('#onJersey') == ''   # no leading zero
+    for k in '123': page.click(f'#onNum [data-k="{k}"]')
+    assert page.text_content('#onJersey') == '12'                          # two digits max
+    page.click('#onNum [data-k="del"]'); assert page.text_content('#onJersey') == '1'
+    page.click('#onNum [data-k="0"]'); assert page.text_content('#onJersey') == '10'
+    assert not page.is_disabled('#onNumGo')
     finish_number(page, 77)
     page.wait_for_selector('#onIn.on')
     txt = page.text_content('#onIn')

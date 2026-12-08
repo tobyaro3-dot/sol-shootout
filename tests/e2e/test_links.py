@@ -21,7 +21,7 @@ def test_links_and_list(browser, dev_url):
     # a friend with no player goes through setup, then straight into the match
     B = open_game(browser, f"{dev_url}/m/{m['id']}", errs)
     B.wait_for_selector('#onName.on')
-    B.click('#onName .onOpt >> nth=0'); B.click('#onNum li[data-n="44"]'); B.click('#onNumGo')
+    B.click('#onName .onOpt >> nth=0'); B.click('#onNum [data-k="4"]'); B.click('#onNum [data-k="4"]'); B.click('#onNumGo')
     B.wait_for_selector('#onIn.on'); B.click('#onInGo')
     B.wait_for_function("id => Online.getMatch(id).then(r => r.body.match.you === 1)", arg=m['id'])
     B.wait_for_function("document.querySelector('#onMatch.on') || (window.G && G.S.mode === 'target' && G.S.phase !== 'menu')")
