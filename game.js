@@ -274,14 +274,12 @@ function celebTick(dt){
 }
 
 /* ---------- game state ---------- */
-const S={mode:'cpu',names:['You','CPU'],k:[[],[]],turn:0,shot:null,hist:[],hhist:[],phase:'menu',aimT0:0,powT0:0,x:0,p:.5,ready:false,
+const S={mode:'cpu',names:['You','CPU'],k:[[],[]],turn:0,shot:null,hist:[],hhist:[],phase:'menu',aimT0:0,powT0:0,x:0,p:.5,ready:false,rand:Math.random,online:null,
   kp:null};
-const human=t=>S.mode==='pvp'||t===0;
+const human=t=>S.mode==='pvp'||(S.mode==='online'?t===S.online.me:t===0);
 const goals=t=>S.k[t].filter(Boolean).length;
 const sudden=()=>Math.min(S.k[0].length,S.k[1].length)>=5;
-function winner(){const a=goals(0),b=goals(1),ta=S.k[0].length,tb=S.k[1].length;
-  if(ta<=5&&tb<=5){if(a>b+(5-tb))return 0;if(b>a+(5-ta))return 1}
-  if(ta===tb&&ta>=5&&a!==b)return a>b?0:1;return -1}
+function winner(){return SolRules.penWinner(S.k[0],S.k[1])}
 function render(){
   const slots=Math.max(5,S.k[0].length+(S.turn===0?1:0),S.k[1].length+(S.turn===1?1:0));
   for(const t of [0,1]){let h='';for(let i=0;i<slots;i++){const r=S.k[t][i];h+=`<span class="dot ${r===true?'g':r===false?'x':''} ${t===S.turn&&i===S.k[t].length&&S.phase!=='over'?'now':''}"></span>`}
@@ -296,16 +294,7 @@ function cover(t,s,btn,fn){$('cvT').innerHTML=pc(t);$('cvS').innerHTML=pc(s);$('
 
 /* ---------- shot model ---------- */
 const XMAX=4.6,tyOf=p=>0.2+p*2.75;
-function makeShot(x,p){
-  const ty=tyOf(p),ax=Math.abs(x),s=Math.sign(x)||1,d=ax<0.9?'M':(s>0?'R':'L');
-  const band=ty<0.9?'low':ty<1.7?'mid':'high';
-  if(ax>3.85)return{d,q:'miss',band,T:V3(x,Math.min(ty,2.2),0)};
-  if(ax>3.6)return{d,q:'post',band,T:V3(s*(GW+PR),Math.min(ty,2.3),0)};
-  if(ty>2.4)return{d,q:'over',band:'high',T:V3(x,3.05,0)};
-  if(d==='M'&&ty<1.1)return{d,q:'panenka',band,T:V3(x,1.3,0)};
-  if(ax>2.9&&ty>1.85)return{d,q:'bins',band,T:V3(s*Math.min(ax,3.35),Math.min(ty,2.2),0)};
-  return{d,q:'normal',band,T:V3(x,ty,0)};
-}
+function makeShot(x,p){const s=SolRules.makeShot(x,p);s.T=V3(s.T.x,s.T.y,0);return s}
 function cpuShot(){
   const r=Math.random(),m=sudden()?.14:.09;
   if(r<.13)return makeShot((Math.random()-.5)*1.2,Math.random()*.25);
@@ -321,32 +310,14 @@ function cpuKeep(){if(window.__forceGoal){const sx=S.shot?S.shot.T.x:0;return {x
   if(side==='M')return{x:(Math.random()-.5)*.8,y};
   return{x:(side==='R'?1:-1)*(1.4+Math.random()*1.8),y};
 }
-const isCentral=k=>Math.abs(k.x)<0.7;
-function outcome(sh,k){
-  const kn='The keeper';
-  if(sh.q==='miss')return{goal:false,t:'Wide!',s:'Pulled it past the post.'};
-  if(sh.q==='post')return{goal:false,t:'Off the post!',s:'So close. Clanged it.'};
-  if(sh.q==='over')return{goal:false,t:'Over the bar!',s:'Too much power.'};
-  if(sh.q==='panenka')return isCentral(k)?{goal:false,save:'stand',t:'Caught it.',s:'A Panenka only works if the keeper dives.'}:{goal:true,t:'Panenka!',s:'Ice cold. Chipped it down the middle.'};
-  const T=sh.T;
-  if(isCentral(k)){
-    if(Math.abs(T.x)<1.05)return T.y>1.7?{goal:false,save:'tipM',t:'Saved!',s:`${kn} stays big and tips it over.`}:{goal:false,save:'stand',t:'Saved!',s:`${kn} stood tall.`};
-    return{goal:true,t:'Goal!',s:'The keeper stood still.'};
-  }
-  const d=Math.hypot(T.x-k.x,T.y-k.y),same=Math.sign(T.x)===Math.sign(k.x);
-  const reach=sh.q==='bins'?0.35:1.0;
-  if(same&&d<reach)return T.y<0.45?{goal:false,save:'smother',t:'Saved!',s:`${kn} gets down and smothers it.`}:T.y<0.8?{goal:false,save:'parry',t:'Saved!',s:`${kn} pushes it wide.`}:T.y<1.6?{goal:false,save:'catch',t:'Saved!',s:`${kn} holds on to it.`}:{goal:false,save:'tip',t:'Saved!',s:`${kn} tips it over the bar.`};
-  if(same&&d<1.5)return{goal:true,finger:true,t:sh.q==='bins'?'Top bins!':'Goal!',s:'Fingertips, but not enough.'};
-  if(same)return{goal:true,t:'Goal!',s:'Right side, wrong spot.'};
-  return{goal:true,t:sh.q==='bins'?'Top bins!':'Goal!',s:'Sent the keeper the wrong way.'};
-}
+const isCentral=SolRules.isCentral,outcome=SolRules.outcome;
 
 /* ---------- kick flow ---------- */
 function resetScene(){
   B.mode='rest';ball.position.copy(SPOT);ball.rotation.set(0,0,0);B.inGoal=false;
   Looks.setLook(shooter,S.turn,false);Looks.setLook(keeper,1-S.turn,true);
   {const gh=Looks.TEAMHEX[1-S.turn];ghost.root.traverse(o=>{if(o.isSkinnedMesh)o.material.color.setHex(gh)});S.ghostRGB=1-S.turn?'229,218,26':'47,123,255'}
-  gkStop();keeper.root.position.set(0,-0.11,KEEP_Z);keeper.root.rotation.set(0,0,0);K.mode='idle';K.pending=null;keeper.root.visible=S.mode==='cpu'||S.mode==='pvp';tgt.visible=S.mode==='target';
+  gkStop();keeper.root.position.set(0,-0.11,KEEP_Z);keeper.root.rotation.set(0,0,0);K.mode='idle';K.pending=null;keeper.root.visible=S.mode==='cpu'||S.mode==='pvp'||S.mode==='online';tgt.visible=S.mode==='target';
   play(keeper,'idle',.01);pose(keeper,POSE.ready,1,20);keeper.w=1;
   const st0=S.mode==='target'||S.mode==='wood'?TP0:S0;shooter.root.position.copy(st0);shooter.root.rotation.set(0,Math.atan2(SPOT.x-st0.x,SPOT.z-st0.z),0);
   play(shooter,'idle',.01);pose(shooter,null,0);shooter.w=0;ghost.root.visible=false;
@@ -358,7 +329,8 @@ function startKick(){
   if(human(sh)){
     if(S.mode==='pvp')cover(`${S.names[sh]} shoots`,`${S.names[kp]}, look away from the screen.`,`I'm ${S.names[sh]}, ready`,aimPhase);
     else aimPhase();
-  }else{S.shot=cpuShot();keepPhase()}
+  }else if(S.mode==='online')keepPhase();
+  else{S.shot=cpuShot();keepPhase()}
 }
 function aimPhase(){S.phase='aimDir';S.aimT0=performance.now();if(S.mode==='wood'){WD.clock=WDT;WD.clockOn=true;WD.lastTick=WDT+1;newWind();wdWindUI()}hint(S.mode==='target'?'Tap to shoot':'Tap to pick your side','')}
 function tapAim(){
@@ -370,6 +342,7 @@ function tapAim(){
   if(S.mode==='wood'){wdKick(S.x,tyOf(S.p));return}
   const sh=makeShot(S.x,S.p);S.shot=sh;
   if(S.mode==='target'){TP.flying=true;tpKick(sh);return}
+  if(S.mode==='online')return window.OnlinePlay.shot(S.x,S.p);
   if(S.mode==='cpu'&&S.turn===0){S.hist.push(sh.d);S.hhist.push(sh.band==='high'?'high':'low')}
   const kp=1-S.turn;
   if(human(kp)){if(S.mode==='pvp')cover(`Pass to ${S.names[kp]}`,`${S.names[kp]} is in goal. ${S.names[S.turn]}, no peeking.`,`I'm ${S.names[kp]}, in goal`,keepPhase);else keepPhase()}
@@ -379,7 +352,7 @@ function keepPhase(){S.phase='keep';hint(S.mode==='pvp'?`${S.names[1-S.turn]}, y
 
 const tl={t:0,ev:[],on:false};
 function playKick(kp){
-  S.phase='play';hint('');ghost.root.visible=false;S.kp=null;const sh=S.shot,out=outcome(sh,kp);
+  S.phase='play';hint('');ghost.root.visible=false;S.kp=null;const sh=S.shot;let out=outcome(sh,kp);if(S.mode==='online'&&S.srvGoal!=null&&out.goal!==S.srvGoal)out={...out,goal:S.srvGoal};
   const st=sh.q==='panenka'?'C':(sh.q==='normal'&&sh.band==='low')?'S':'P';
   const RUN=0.8,CON=RUN+0.1,FLY=sh.q==='panenka'?1.05:sh.q==='bins'?0.62:sh.q==='over'?0.6:0.56;
   const mc=SK.ready&&SK.useKick;SFX.whistle();SFX.runUp();
@@ -532,8 +505,8 @@ function keeperGo(k,sh,out,dur){
 /* messages told from your side when playing the computer */
 const pick1=a=>a[(Math.random()*a.length)|0];
 function voice(out,sh){
-  if(S.mode!=='cpu')return out;
-  const you=S.turn===0,miss=['miss','post','over'].includes(sh.q),save=out.save&&!out.goal;
+  if(S.mode!=='cpu'&&S.mode!=='online')return out;
+  const you=S.mode==='online'?S.turn===S.online.me:S.turn===0,miss=['miss','post','over'].includes(sh.q),save=out.save&&!out.goal;
   if(you){
     if(out.goal)return{...out,s:pick1(sh.q==='panenka'?['Ice cold. What a chip.','Nerves of steel.','Pure aura.','+1000 aura.']:sh.q==='bins'?['Picked out the top corner.','Unstoppable.','Top bins. +1000 aura.','That one had aura.']:['Picked your spot.','Keeper had no chance.','Calm and clinical.','The aura is real.'])};
     if(save)return{...out,t:'Saved',s:pick1(['So close. You\'ll get the next one.','Great effort. Keep shooting.','Shake it off, next one\'s yours.'])};
@@ -549,12 +522,12 @@ function result(out){
   if(S.attract)return;
   out=voice(out,S.shot);
   S.k[S.turn].push(out.goal);
-  const good=S.mode==='pvp'?out.goal:(S.turn===0)===out.goal;
+  const good=S.mode==='pvp'?out.goal:(S.mode==='online'?S.turn===S.online.me:S.turn===0)===out.goal;
   banner(out.t,out.s,good);render();
   if(out.goal)SFX.roar();else if(out.save)SFX.cheer();else SFX.ooh();
   try{navigator.vibrate&&navigator.vibrate(out.goal?[40,40,90]:70)}catch(e){}
 }
-function next(){if(S.attract){ATT.i++;return attractKick()}const w=winner();if(w>=0)return end(w);S.turn=1-S.turn;startKick()}
+function next(){if(S.attract){ATT.i++;return attractKick()}if(S.mode==='online')return window.OnlinePlay.next();const w=winner();if(w>=0)return end(w);S.turn=1-S.turn;startKick()}
 /* record vs the computer, kept on this device */
 function loadRec(){try{return JSON.parse(localStorage.getItem('solShootRec'))||{w:0,l:0,streak:0,best:0}}catch(e){return{w:0,l:0,streak:0,best:0}}}
 function saveRec(r){try{localStorage.setItem('solShootRec',JSON.stringify(r))}catch(e){}}
@@ -637,6 +610,7 @@ function tpArrive(sh){
   tpHud();
 }
 function tpEnd(){
+  if(S.online){S.phase='over';SFX.roar();return window.OnlinePlay.finish({hits:TP.hits,shots:TP.shots,score:TP.score})}
   S.phase='over';const newBest=TP.score>TP.best;if(newBest){TP.best=TP.score;try{localStorage.setItem(TP.coach.key,TP.score)}catch(e){}}
   $('erBox').style.display='none';$('newBest').textContent=newBest&&TP.score>0?'New high score!':'';
   $('enT').textContent=`Coach ${TP.coach.name}`;$('enS').textContent=TP.score;
@@ -645,14 +619,14 @@ function tpEnd(){
 }
 function tpMenuBest(){const m=Math.max(...COACHES.map(coachBest));$('tpSub').textContent=m?`Best ${m}`:'30 seconds';
   for(const c of COACHES){const e=document.querySelector(`[data-coach="${c.id}"] .cb`);if(e){const b=coachBest(c);e.textContent=b?`Best ${b}`:'No score yet'}}}
-function tpStart(){for(let i=0;i<50;i++){const t=Math.random()*60,x=Math.sin(t*0.9)*2.6+Math.sin(t*2.1)*0.35;if(Math.abs(x)>1.3&&Math.abs(x)<2.9)return t}return 1.4}
+function tpStart(){for(let i=0;i<50;i++){const t=S.rand()*60,x=Math.sin(t*0.9)*2.6+Math.sin(t*2.1)*0.35;if(Math.abs(x)>1.3&&Math.abs(x)<2.9)return t}return 1.4}
 function tpBegin(){Object.assign(TP,{time:30,score:0,streak:0,hits:0,shots:0,t:tpStart(),running:false,endAfter:false,flying:false});S.turn=0;S.k=[[],[]];document.body.classList.add("tpm");startKick()}
 /* ---------- Woodwork Challenge: left post, crossbar, right post ---------- */
 const WDT=8,ORDER=['L','B','R'],PARTNAME={L:'the left post',B:'the crossbar',R:'the right post'};
 const WD={wind:0,pvp:false,prog:[0,0],shots:[0,0],lives:[3,3],sd:false,sdHit:[null,null],best:0,flash:{},shake:{},clock:5,clockOn:false,lastTick:6};
 try{WD.best=+localStorage.getItem('solShootWood')||0}catch(e){}
 const POSTX=GW+PR,BARY=GH+PR,TOL=0.24,WINDK=POSTX/8,WINDKV=0.25;
-function newWind(){const r=Math.random();WD.wind=r<0.15?0:(Math.random()<.5?-1:1)*(r<0.5?1:r<0.8?2:3);WD.windV=wdNext(S.turn)==='B'}
+function newWind(){const r=S.rand();WD.wind=r<0.15?0:(S.rand()<.5?-1:1)*(r<0.5?1:r<0.8?2:3);WD.windV=wdNext(S.turn)==='B'}
 function wdWindUI(){const w=WD.wind,a=Math.abs(w),el=$('windTag');$('wdWindV').textContent=a?a:'Calm';el.classList.toggle('calm',!a);
   const sv=$('wdWindA');sv.style.display=a?'':'none';sv.style.width=(30+a*14)+'px';sv.style.transform=WD.windV?`rotate(${w<0?90:-90}deg)`:`scaleX(${w<0?-1:1})`;el.classList.toggle('vert',!!WD.windV);{const L=30+a*14,m=WD.windV?(L-20)/2:0;sv.style.margin=WD.windV?`${m+6}px ${-m}px ${m}px`:'';}el.style.setProperty('--wx',WD.windV?0:(w<0?-1:1));el.style.setProperty('--wy',WD.windV?(w<0?1:-1):0);el.style.setProperty('--wk',a?(1.4-a*0.25):1.4)}
 const wdNext=t=>WD.sd?'B':ORDER[Math.min(WD.prog[t],2)];
@@ -755,12 +729,14 @@ function wdAfter(){
   S.turn=1-t;startKick();
 }
 function wdOut(){
+  if(S.online){S.phase='over';wdGlow(null);hint('');SFX.ooh();return window.OnlinePlay.finish({finished:false,prog:WD.prog[0],shots:WD.shots[0]})}
   S.phase='over';wdGlow(null);hint('');$('erBox').style.display='none';$('newBest').textContent='';
   const got=WD.prog[0];$('enT').textContent='Out of lives';$('enS').textContent=`${got} of 3`;
   $('enP').textContent=got===0?'Didn\'t get off the mark. Run it back.':`Made it past ${['','the left post','the crossbar'][got]}. ${WD.best?'Best '+WD.best+' shots':'No finished run yet'}.`;
   SFX.ooh();$('end').classList.add('on');
 }
 function wdEnd(w,knock){
+  if(S.online){S.phase='over';wdGlow(null);hint('');SFX.roar();return window.OnlinePlay.finish({finished:true,prog:3,shots:WD.shots[0]})}
   S.phase='over';wdGlow(null);hint('');$('erBox').style.display='none';$('newBest').textContent='';
   if(!WD.pvp){const n=WD.shots[0],nb=!WD.best||n<WD.best;if(nb){WD.best=n;try{localStorage.setItem('solShootWood',n)}catch(e){}$('newBest').textContent='New best!'}
     $('enT').textContent='Circuit complete!';$('enS').textContent=`${n} shots`;$('enP').textContent=`Left post, crossbar, right post · Best ${WD.best}`;if(nb)setTimeout(()=>confetti(0),150)}
@@ -802,13 +778,14 @@ function attractSpecial(r){
 function attractKick(){if(!S.attract)return;const r=REEL[ATT.i%REEL.length];S.turn=ATT.i%2;wdGlow(null);if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}resetScene();
   if(r.kind)return attractSpecial(r);ATT.slow=true;ATT.cuts=!r.fix?[[0,r.cam]]:ATT.style==='b'?[[0,4],[0.785,5]]:[[0,3]];ATT.c=ATT.cuts[0][1];ATT.t=0;S.shot=r.sh();playKick(r.k)}
 function attractStop(){if(!S.attract)return;S.attract=false;wdGlow(null);for(const k in WD.flash)WD.flash[k]=0;for(const k in WD.shake)WD.shake[k]=0;tgt.visible=false;if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}tl.on=false;document.body.classList.remove('attract');SFX.setQuiet&&SFX.setQuiet(false);CEL.on=false;SR.on=false}
-function start(mode){
+function start(mode,online){
   if(!S.ready)return;attractStop();
-  S.mode=mode||S.mode;S.names=S.mode==='pvp'||(S.mode==='wood'&&WD.pvp)?['Player 1','Player 2']:['You','CPU'];
+  S.online=online||null;S.rand=online&&online.seed!=null?SolRules.rng(online.seed):Math.random;$('pRestart').hidden=!!S.online;
+  S.mode=mode||S.mode;S.names=S.mode==='pvp'||(S.mode==='wood'&&WD.pvp)?['Player 1','Player 2']:['You','CPU'];if(online&&online.names)S.names=online.names;S.srvGoal=null;
   for(const id of ['menu','end','cov'])$(id).classList.remove('on');
   begin();
 }
-function begin(){document.body.classList.toggle('tpm',S.mode==='target');document.body.classList.toggle('wdm',S.mode==='wood');if(S.mode==='target')return tpBegin();if(S.mode==='wood')return wdBegin();S.k=[[],[]];S.turn=0;S.hist=[];S.hhist=[];startKick()}
+function begin(){document.body.classList.toggle('tpm',S.mode==='target');document.body.classList.toggle('wdm',S.mode==='wood');if(S.mode==='target')return tpBegin();if(S.mode==='wood')return wdBegin();S.k=S.online&&S.online.kicks?S.online.kicks.map(a=>a.slice()):[[],[]];S.turn=S.online&&S.online.turn!=null?S.online.turn:0;S.hist=[];S.hhist=[];startKick()}
 /* ---------- how to play, one card per mode ---------- */
 const IC={
  arrow:'<path d="M24 40 L24 12" stroke="#E5DA1A" stroke-width="4" stroke-linecap="round"/><path d="M14 20 L24 9 L34 20" fill="none" stroke="#E5DA1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -879,9 +856,10 @@ stage.addEventListener('pointerdown',e=>{SFX.init();if(S.paused)return;if(S.phas
 stage.addEventListener('pointermove',e=>{if(S.phase!=='keep'||!drag)return;showGhost(dragPoint(e))});
 stage.addEventListener('pointerup',e=>{if(S.phase!=='keep'||!drag)return;drag=null;const k=dragPoint(e);showGhost(k);S.phase='wait';
   if(S.mode==='pvp')setTimeout(()=>{ghost.root.visible=false;S.kp=null;hint('');cover('Both players, watch','The keeper has picked. Hold the phone where you can both see.','Take the kick',()=>playKick(k))},300);
+  else if(S.mode==='online')setTimeout(()=>window.OnlinePlay.dive(k),300);
   else setTimeout(()=>playKick(k),300)});
 addEventListener('keydown',e=>{if((S.phase==='aimDir'||S.phase==='aimPow')&&(e.key===' '||e.key==='Enter'))tapAim();
-  else if(S.phase==='keep'){const y=e.shiftKey?1.9:0.6;if(e.key==='ArrowLeft')playKick({x:-2.4,y});else if(e.key==='ArrowRight')playKick({x:2.4,y});else if(e.key===' '||e.key==='ArrowUp')playKick({x:0,y:1})}});
+  else if(S.phase==='keep'){const y=e.shiftKey?1.9:0.6,k=e.key==='ArrowLeft'?{x:-2.4,y}:e.key==='ArrowRight'?{x:2.4,y}:(e.key===' '||e.key==='ArrowUp')?{x:0,y:1}:null;if(!k)return;if(S.mode==='online'){S.phase='wait';window.OnlinePlay.dive(k)}else playKick(k)}});
 
 /* ---------- arrow, power and ghost line ---------- */
 const GOLD='#E5DA1A';
@@ -1015,5 +993,5 @@ fetch('vendor/xbot.json').then(r=>r.text()).then(t=>{const buf=toGLB(t);
 requestAnimationFrame(tick);
 
 /* test hooks */
-window.G={HERO,SK,SM,celTest:(ty)=>{startCeleb();CEL.type=ty;CEL.clip=false},S0,TP0,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
+window.G={newWind,COACHES,goMenu:()=>{for(const id of ['end','cov','penSel','tpSel','woodSel'])$(id).classList.remove('on');document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';$('menu').classList.add('on')},HERO,SK,SM,celTest:(ty)=>{startCeleb();CEL.type=ty;CEL.clip=false},S0,TP0,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
 }

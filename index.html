@@ -233,7 +233,8 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
 .nb{font:italic 800 18px var(--disp);text-transform:uppercase;color:var(--sol)!important}
 #cvT{color:var(--sand)}
 @media (prefers-reduced-motion:reduce){.ov.on .card>*,#menu.on .mwrap>*{animation:none}}
-</style></head><body>
+</style><script defer src="/_vercel/insights/script.js"></script>
+</head><body>
 <div id="stage"><canvas id="arrow"></canvas></div>
 
 <div class="hud"><div class="board">
@@ -267,7 +268,7 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
     <button class="tile" id="goTp"><svg class="art" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="22" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="30" cy="30" r="11" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="30" cy="30" r="3" fill="currentColor"/></svg><span class="t">Target</span><span class="s" id="tpSub">30 seconds</span></button>
     <button class="tile" id="goWood"><svg class="art" viewBox="0 0 60 60" aria-hidden="true"><path d="M10 52V12h40v40" fill="none" stroke="currentColor" stroke-width="5"/><path d="M10 12h40" stroke="#E5DA1A" stroke-width="5"/></svg><span class="t">Woodwork</span><span class="s" id="wdSub">3 lives · wind</span></button>
   </div>
-  <button class="link" id="howBtn">How to play</button>
+  <div class="mlinks"><button class="link" id="howBtn">How to play</button><button class="link" id="matchesBtn">Head 2 Head <span id="mBadge" class="mbadge" hidden></span></button></div>
 </div></div>
 
 <div class="pow" id="pow"><div class="track"><i class="bar-line"></i><div class="fill" id="powF"></div></div></div>
@@ -282,11 +283,13 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
   <p class="tags"><span>5 kicks</span><span>Sudden death</span></p>
   <button id="goCpu" disabled>Loading players…</button>
   <button class="ghost" id="goPvp" disabled>Two Players - One Phone Mode</button>
+  <button class="ghost onH2H" id="onPen">Head 2 Head · send a link</button>
   <button class="link" id="penBack">Back</button>
 </div></div>
 <div class="ov" id="tpSel"><div class="card">
   <span class="kick">Mode</span><h2>Target</h2>
   <p class="tags"><span>30 sec</span><span>Pick your coach</span></p>
+  <button class="ghost onChip" id="onTp" aria-pressed="false">Head 2 Head · send a link</button>
   <div class="coaches" id="coaches"></div>
   <button class="link" id="tpBack">Back</button>
 </div></div>
@@ -295,6 +298,7 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
   <p class="tags"><span>Left · bar · right</span><span>3 lives</span><span>8 sec</span><span>Wind</span></p>
   <button id="wdSolo">Solo · fewest shots</button>
   <button class="ghost" id="wdDuo">Two Players · race</button>
+  <button class="ghost onH2H" id="onWood">Head 2 Head · send a link</button>
   <button class="link" id="wdBack">Back</button>
 </div></div>
 <div class="ov" id="pause"><div class="card">
@@ -316,5 +320,8 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
 <script src="vendor/GLTFLoader.js"></script>
 <script src="audio.js"></script>
 <script src="looks.js"></script>
+<script src="rules.js"></script>
 <script src="game.js"></script>
+<script src="online.js"></script>
+<script src="online-ui.js"></script>
 </body></html>

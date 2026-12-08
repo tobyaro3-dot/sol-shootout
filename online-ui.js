@@ -1,0 +1,386 @@
+/* Head 2 Head screens: player setup, Head 2 Head list, opening links, results. Uses Online (online.js) and SolRules. */
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DOWN="Can't reach the game server. Check your connection.";
+
+document.head.insertAdjacentHTML('beforeend',`<style>
+.onOpts{display:grid;gap:8px}
+.onOpt{text-align:left}
+.onShirt{background:var(--panel);padding:14px 16px 10px;text-align:center;display:grid;gap:2px}
+.onShirt small{font:800 15px var(--disp);letter-spacing:2px;text-transform:uppercase;color:var(--sand)}
+#onJersey{font:italic 900 96px/1 var(--disp);color:var(--sol);min-height:96px}
+#onJersey:empty::before{content:"–";color:rgba(236,229,221,.25)}
+.onPad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.onPad button{clip-path:none;text-align:center;padding:0;min-height:58px;font:italic 900 30px var(--disp);background:var(--panel);color:var(--sand)}
+.onPad button:active{background:var(--sol);color:var(--navy);transform:none}
+.onPad .del{font:700 15px var(--body);text-transform:none}
+.onMsg{min-height:20px;color:#FF6B5B!important;font-weight:600}
+.onCodeBig{font:italic 900 46px/1 var(--disp);letter-spacing:3px;color:var(--sol);background:var(--panel);padding:14px 16px;text-align:center}
+.onPCard{background:var(--panel);padding:14px 16px;display:grid;gap:4px}
+.onPCard b{font:italic 900 30px/1 var(--disp);text-transform:uppercase;color:var(--sand)}
+.onPCard small{font:600 14px var(--body);color:rgba(236,229,221,.7)}
+#onCode{font:italic 900 32px var(--disp);letter-spacing:3px;text-transform:uppercase;text-align:center;background:var(--panel);color:var(--sand);border:2px solid rgba(126,202,201,.4);padding:10px;min-height:56px;width:100%;box-sizing:border-box}
+#onToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--sand);color:var(--navy);font:700 15px var(--body);padding:12px 16px;max-width:88vw;opacity:0;pointer-events:none;transition:.25s;z-index:50;text-align:center}
+#onToast.on{opacity:1;transform:translateX(-50%)}
+</style>`);
+
+document.body.insertAdjacentHTML('beforeend',`
+<div class="ov" id="onName"><div class="card">
+  <span class="kick">Head 2 Head</span><h2>Pick your name</h2>
+  <div class="onOpts" id="onOpts"></div>
+  <button class="link" id="onMore">Show me 3 more</button>
+  <button class="link" id="onHave">I already have a player</button>
+  <button class="link onBack">Back</button>
+</div></div>
+<div class="ov" id="onNum"><div class="card">
+  <span class="kick">Head 2 Head</span><h2>Pick your number</h2>
+  <p>Like your jersey. Any number 1–99.</p>
+  <div class="onShirt"><small id="onNumPrev"></small><div id="onJersey" aria-live="polite"></div></div>
+  <div class="onPad" id="onPad">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-k="${k}">${k}</button>`).join('')}<span></span><button data-k="0">0</button><button class="del" data-k="del" aria-label="Delete">⌫ Delete</button></div>
+  <p class="onMsg" id="onNumMsg"></p>
+  <button id="onNumGo">Continue</button>
+  <button class="link onBack">Back</button>
+</div></div>
+<div class="ov" id="onIn"><div class="card">
+  <span class="kick">Head 2 Head</span><h2>You're in</h2>
+  <div class="onPCard"><b id="onInName"></b><small>Your player card</small></div>
+  <p>Your player code. You need it to get your player back on a new phone.</p>
+  <div class="onCodeBig" id="onInCode"></div>
+  <p>Screenshot it or ask a parent to save it.</p>
+  <button id="onInGo">Continue</button>
+</div></div>
+<div class="ov" id="onRecover"><div class="card">
+  <span class="kick">Head 2 Head</span><h2>Got a player code?</h2>
+  <p>Type the code you saved when you made your player.</p>
+  <input id="onCode" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-123">
+  <p class="onMsg" id="onCodeMsg"></p>
+  <button id="onCodeGo">Restore</button>
+  <button class="link onBack">Back</button>
+</div></div>
+<div id="onToast" role="status" aria-live="polite"></div>`);
+
+let toastT;
+function toast(msg){const t=$('onToast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3200)}
+const serverDown=()=>toast(DOWN);
+let menuWasOn=false;
+const show=id=>{if(id&&$('menu').classList.contains('on')){menuWasOn=true;$('menu').classList.remove('on')}for(const o of ['onName','onNum','onIn','onRecover'])$(o).classList.toggle('on',o===id)};
+
+/* ---------- setup ---------- */
+let pick=null,shown=[],num=0,done=null;
+function rollNames(){
+  const R=window.SolRules,prev=new Set(shown.map(n=>n.adj+'|'+n.noun)),out=[],used=new Set();
+  while(out.length<3){const adj=R.ADJ[Math.random()*R.ADJ.length|0],noun=R.NOUN[Math.random()*R.NOUN.length|0],k=adj+'|'+noun;
+    if(prev.has(k)||used.has(k)||out.some(o=>o.adj===adj||o.noun===noun))continue;used.add(k);out.push({adj,noun})}
+  shown=out;
+  $('onOpts').innerHTML=out.map((n,i)=>`<button class="ghost onOpt" data-i="${i}" data-adj="${esc(n.adj)}" data-noun="${esc(n.noun)}">${esc(n.adj)} ${esc(n.noun)}</button>`).join('');
+}
+let digits='';
+function setDigits(d){
+  digits=d;num=d?+d:0;
+  $('onJersey').textContent=d;$('onNumGo').disabled=!d;$('onNumMsg').textContent='';
+}
+$('onPad').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
+  if(k==='del')return setDigits(digits.slice(0,-1));
+  if(digits.length>=2||(k==='0'&&!digits))return;setDigits(digits+k)});
+addEventListener('keydown',e=>{if(!$('onNum').classList.contains('on'))return;
+  if(/^[0-9]$/.test(e.key))$('onPad').querySelector(`[data-k="${e.key}"]`).click();else if(e.key==='Backspace')setDigits(digits.slice(0,-1));else if(e.key==='Enter'&&digits)$('onNumGo').click()});
+$('onOpts').addEventListener('click',e=>{const b=e.target.closest('.onOpt');if(!b)return;pick=shown[+b.dataset.i];$('onNumPrev').textContent=`${pick.adj} ${pick.noun}`;setDigits('');show('onNum')});
+$('onMore').onclick=rollNames;
+$('onHave').onclick=()=>{$('onCodeMsg').textContent='';$('onCode').value='';show('onRecover');setTimeout(()=>$('onCode').focus(),50)};
+for(const b of document.querySelectorAll('.onBack'))b.onclick=()=>{const cur=b.closest('.ov').id;if(cur==='onName')finish(false);else show('onName')};
+
+let busy=false;
+$('onNumGo').onclick=async()=>{
+  if(busy||!digits)return;busy=true;$('onNumGo').disabled=true;$('onNumMsg').textContent='';
+  const r=await Online.createPlayer(pick.adj,pick.noun,num);busy=false;$('onNumGo').disabled=!digits;
+  if(r.ok){$('onInName').textContent=r.body.player.name;$('onInCode').textContent=r.body.recovery;show('onIn');return}
+  if(r.status===409)$('onNumMsg').textContent=`${pick.adj} ${pick.noun} ${num} is taken. Try another number.`;
+  else if(r.status===429)$('onNumMsg').textContent='Too many new players from here. Try again later.';
+  else serverDown();
+};
+$('onInGo').onclick=()=>finish(true);
+$('onCodeGo').onclick=async()=>{
+  if(busy)return;busy=true;$('onCodeMsg').textContent='';
+  const r=await Online.recover($('onCode').value);busy=false;
+  if(r.ok){toast(`Welcome back, ${r.body.player.name}`);finish(true)}
+  else if(r.status===404)$('onCodeMsg').textContent="We couldn't find that code. Check it and try again.";
+  else if(r.status===429)$('onCodeMsg').textContent='Too many tries. Wait a bit and try again.';
+  else serverDown();
+};
+function finish(v){show(null);if(menuWasOn&&!v)$('menu').classList.add('on');menuWasOn=false;const d=done;done=null;if(d)d(v)}
+
+async function ensurePlayer(){
+  if(Online.hasPlayer()){
+    const r=await Online.me();
+    if(r.ok||Online.down(r))return true; // offline: let the next call show the message
+    if(r.status===401)Online.forget();
+  }
+  if(done)return new Promise(res=>{const prev=done;done=v=>{prev(v);res(v)}});
+  shown=[];rollNames();show('onName');
+  return new Promise(res=>{done=res});
+}
+
+window.OnlineUI={ensurePlayer,toast,serverDown,DOWN,esc};
+
+/* ---------- Head 2 Head list, match card, links ---------- */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.mlinks{display:flex;gap:22px;flex-wrap:wrap}
+.mbadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:4px;background:var(--sol);color:var(--navy);font:800 12px var(--body);border-radius:10px;vertical-align:1px}
+.mbadge[hidden]{display:none}
+.onChip[aria-pressed="true"]{background:var(--sol);color:var(--navy)}
+.onList{display:grid;gap:8px;max-height:46vh;overflow-y:auto}
+.onRow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:var(--panel);padding:12px 14px;text-align:left;cursor:pointer;border:0;color:var(--sand);font:600 14px var(--body);clip-path:none;min-height:0;text-transform:none;letter-spacing:0}
+.onRow b{font:italic 900 20px/1 var(--disp);text-transform:uppercase}
+.onRow small{grid-column:1;color:rgba(236,229,221,.7);font:500 13px var(--body)}
+.onRow .tag{grid-row:1/3;grid-column:2;font:800 12px var(--disp);letter-spacing:1px;text-transform:uppercase;padding:6px 8px;background:rgba(236,229,221,.12)}
+.onRow .tag.go{background:var(--sol);color:var(--navy)}
+.onVs{display:grid;gap:6px}
+.onVs div{display:flex;justify-content:space-between;gap:10px;background:var(--panel);padding:12px 14px;font:600 15px var(--body)}
+.onVs b{font:italic 900 20px/1 var(--disp);text-transform:uppercase}
+</style>`);
+document.body.insertAdjacentHTML('beforeend',`
+<div class="ov" id="onMatches"><div class="card">
+  <span class="kick">Your matches</span><h2>Head 2 Head</h2>
+  <div class="onPCard" id="onCard"></div>
+  <div class="onList" id="onList"></div>
+  <p id="onEmpty" hidden>No matches yet. Pick Penalties, Target or Woodwork and tap Head 2 Head to send a friend a link.</p>
+  <button class="link" id="onListBack">Back</button>
+</div></div>
+<div class="ov" id="onMatch"><div class="card">
+  <span class="kick" id="omKick">Head 2 Head</span><h2 id="omT"></h2>
+  <p id="omS"></p>
+  <div class="onVs" id="omVs"></div>
+  <button id="omPlay" hidden>Play your turn</button>
+  <button id="omRetry" hidden>Try again</button>
+  <button class="ghost" id="omShare" hidden>Send to a friend</button>
+  <button class="link" id="omList">Head 2 Head</button>
+  <button class="link" id="omMenu">Home</button>
+</div></div>`);
+
+const MODE={pen:'Penalties',target:'Target',wood:'Woodwork'};
+const coachName=id=>{const c=(window.G&&G.COACHES||[]).find(c=>c.id===id);return c?c.name:''};
+const modeLabel=v=>v.mode==='target'&&v.coach?`Target vs Coach ${coachName(v.coach)}`:MODE[v.mode];
+const meName=()=>window.__h2hName||'';
+function resLine(v,r){
+  if(!r)return'Still to play';
+  if(v.mode==='target')return`${r.hits} hit${r.hits===1?'':'s'}`;
+  if(v.mode==='wood')return r.finished?`Finished in ${r.shots} shots`:`Out of lives · ${r.prog} of 3`;
+  return'';
+}
+function status(v){
+  const opp=v.you===null?null:v.players[1-v.you];
+  if(v.status==='done'){if(v.winner===-1)return{tag:'Draw'};return{tag:v.winner===v.you?'You won':'You lost'}}
+  if(v.yourTurn)return{tag:'Your turn',go:true};
+  if(!opp)return{tag:'Waiting'};
+  return{tag:'Their turn'};
+}
+const others=v=>{const o=v.you===null?null:v.players[1-v.you];return o?o.name:'Waiting for a friend'};
+const shareText=v=>`${meName()||'Your friend'} wants a Head 2 Head in Sol SC Shootout:`;
+const shareUrl=v=>location.origin+v.link;
+async function shareMatch(v){const r=await Online.share(shareUrl(v),shareText(v));if(r==='copied')toast('Link copied. Paste it in a text to your friend.');else if(r==='failed')toast('Copy this link: '+shareUrl(v))}
+OnlineUI.shareMatch=shareMatch;
+
+function hideAll(){for(const id of ['onMatches','onMatch','menu','penSel','tpSel','woodSel','end'])$(id)&&$(id).classList.remove('on')}
+function showCard(v,msg){
+  hideAll();cur=v;
+  const st=status(v);
+  $('omKick').textContent=modeLabel(v);
+  $('omT').textContent=msg||(v.status==='done'?verdict(v):v.yourTurn?'Your turn':v.you===0&&!v.players[1]?'Waiting for a friend':'Their turn');
+  const sub=v.status==='done'?(v.mode==='pen'?penScore(v):v.you!==null?resultSummary(v):''):v.yourTurn?'':v.you===0&&!v.players[1]?'Send the link so a friend can play.':`Waiting for ${others(v)}.`;
+  $('omS').textContent=sub;
+  $('omVs').innerHTML=[0,1].map(i=>{const p=v.players[i];if(!p&&v.mode==='pen'&&i===1)return'';const name=p?p.name:'Waiting for a friend',me=v.you===i?' (you)':'';
+    const right=v.mode==='pen'?String(v.kicks[i].filter(Boolean).length):resLine(v,v.results[i]);
+    return`<div><b>${esc(name)}${me}</b><span>${esc(right)}</span></div>`}).join('');
+  $('omPlay').hidden=!(v.yourTurn&&window.OnlinePlay);
+  $('omShare').hidden=!(v.you!==null&&v.status!=='done'&&!v.players[1-v.you]);
+  $('omRetry').hidden=true;
+  $('onMatch').classList.add('on');
+}
+function showMsg(msg){
+  hideAll();cur=null;$('omKick').textContent='Head 2 Head';$('omT').textContent=msg;$('omS').textContent='';$('omVs').innerHTML='';
+  $('omPlay').hidden=true;$('omShare').hidden=true;$('omRetry').hidden=true;$('onMatch').classList.add('on');
+}
+let cur=null;
+$('omPlay').onclick=()=>cur&&play(cur);
+$('omShare').onclick=()=>cur&&shareMatch(cur);
+$('omList').onclick=()=>openList();
+$('omMenu').onclick=()=>{$('onMatch').classList.remove('on');backHome()};
+$('onListBack').onclick=()=>{$('onMatches').classList.remove('on');backHome()};
+function backHome(){window.G&&G.goMenu?G.goMenu():$('menu').classList.add('on');refreshBadge(true)}
+
+const whenReady=()=>new Promise(r=>{const t=()=>window.READY===1&&window.G&&G.S.ready?r():setTimeout(t,150);t()});
+async function play(v){
+  const P=window.OnlinePlay;
+  if(!P)return showCard(v);
+  hideAll();
+  if(!(window.READY===1&&G.S.ready)){toast('Loading players…');await whenReady()}
+  if(v.mode==='pen')P.startPen(v);else P.startSeeded(v);
+}
+
+async function openMatch(id){
+  if(!await ensurePlayer())return backHome();
+  let r=await Online.getMatch(id);
+  if(r.status===404)return showMsg("This match expired or doesn't exist.");
+  if(!r.ok)return showMsg(DOWN);
+  let v=r.body.match;
+  if(v.you===null){
+    if(v.mode!=='pen'){
+      if(v.players[1])return showMsg('This match is full.');
+      r=await Online.act(id,{action:'join'});
+      if(r.status===409&&r.body.error==='full')return showMsg('This match is full.');
+      if(!r.ok)return showMsg(Online.down(r)?DOWN:"This match expired or doesn't exist.");
+      v=r.body.match;
+    }else if(v.players[1])return showMsg('This match is full.');
+    else if(!v.yourTurn)return showCard(v,`Waiting for ${v.players[0].name} to shoot first`);
+  }
+  if(v.yourTurn&&v.status!=='done')return play(v);
+  showCard(v);
+}
+
+async function openList(){
+  if(!await ensurePlayer())return backHome();
+  const r=await Online.list();
+  if(!r.ok){serverDown();return backHome()}
+  hideAll();
+  const p=r.body.player;window.__h2hName=p.name;
+  const best=[p.best.target?`Target best ${p.best.target} hits`:'',p.best.wood?`Woodwork best ${p.best.wood} shots`:''].filter(Boolean).join(' · ');
+  $('onCard').innerHTML=`<b>${esc(p.name)}</b><small>${p.w}–${p.l}–${p.d} (W–L–D)${best?' · '+esc(best):''}</small>`;
+  const ms=r.body.matches;
+  $('onEmpty').hidden=ms.length>0;
+  $('onList').innerHTML=ms.map((v,i)=>{const st=status(v);return`<button class="onRow" data-i="${i}"><b>${esc(modeLabel(v))}</b><span class="tag ${st.go?'go':''}">${st.tag}</span><small>vs ${esc(others(v))}</small></button>`}).join('');
+  $('onList').onclick=e=>{const b=e.target.closest('.onRow');if(!b)return;const v=ms[+b.dataset.i];if(v.yourTurn&&v.status!=='done')play(v);else showCard(v)};
+  $('onMatches').classList.add('on');
+  setBadge(ms.filter(v=>v.yourTurn&&v.status!=='done').length);
+}
+function setBadge(n){const b=$('mBadge');b.textContent=String(n);b.hidden=!n}
+let badgeAt=0;
+async function refreshBadge(force){
+  if(!Online.hasPlayer())return setBadge(0);
+  if(!force&&Date.now()-badgeAt<30000)return;badgeAt=Date.now();
+  const r=await Online.list();if(!r.ok)return;
+  window.__h2hName=r.body.player.name;
+  setBadge(r.body.matches.filter(v=>v.yourTurn&&v.status!=='done').length);
+}
+
+let creating=false;
+async function createAndPlay(mode,coach){
+  if(creating)return;creating=true;
+  try{
+    if(!await ensurePlayer())return backHome();
+    const r=await Online.createMatch(mode,coach);
+    if(!r.ok){backHome();return Online.down(r)?serverDown():toast('Something went wrong. Try again.')}
+    if(!window.__h2hName){const m=await Online.me();if(m.ok)window.__h2hName=m.body.player.name}
+    play(r.body.match);
+  }finally{creating=false}
+}
+
+/* entry points */
+$('matchesBtn').onclick=e=>{e.stopPropagation();openList()};
+$('onPen').onclick=()=>{$('penSel').classList.remove('on');createAndPlay('pen')};
+$('onWood').onclick=()=>{$('woodSel').classList.remove('on');createAndPlay('wood')};
+$('onTp').onclick=()=>{const on=$('onTp').getAttribute('aria-pressed')!=='true';$('onTp').setAttribute('aria-pressed',String(on));toast(on?'Now pick a coach to send a Head 2 Head':'Solo mode')};
+for(const id of ['tpBack','goTp'])$(id).addEventListener('click',()=>$('onTp').setAttribute('aria-pressed','false'));
+$('coaches').addEventListener('click',e=>{
+  if($('onTp').getAttribute('aria-pressed')!=='true')return;
+  const b=e.target.closest('[data-coach]');if(!b)return;
+  e.stopPropagation();e.preventDefault();$('onTp').setAttribute('aria-pressed','false');$('tpSel').classList.remove('on');
+  createAndPlay('target',b.dataset.coach);
+},true);
+new MutationObserver(()=>{if($('menu').classList.contains('on'))refreshBadge()}).observe($('menu'),{attributes:true,attributeFilter:['class']});
+
+/* a link like /m/ABC123 arrives here as ?m=ABC123 */
+const linkId=new URLSearchParams(location.search).get('m');
+if(linkId){
+  try{const u=new URL(location.href);u.searchParams.delete('m');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}
+  const go=()=>{if(window.READY===1)openMatch(linkId.toUpperCase());else setTimeout(go,150)};go();
+}else refreshBadge();
+
+
+/* ---------- playing a Head 2 Head round in the game ---------- */
+let pendingResult=null;
+const verdict=v=>v.winner===-1?'Draw':v.winner===v.you?'You win!':'You lose';
+function resultSummary(v){
+  const me=v.results[v.you],opp=v.players[1-v.you],or=v.results[1-v.you];
+  const mine=`You: ${resLine(v,me)}`;
+  return or?`${mine} · ${opp.name}: ${resLine(v,or)}`:mine;
+}
+async function sendResult(){
+  const {id,result}=pendingResult;
+  $('omRetry').disabled=true;
+  const r=await Online.act(id,{action:'result',result});
+  $('omRetry').disabled=false;
+  if(!r.ok&&(Online.down(r)||r.status===409&&r.body.error==='busy')){
+    retryFn=null;showMsg("Can't send your score. Check your connection.");$('omRetry').hidden=false;return;
+  }
+  pendingResult=null;
+  if(!r.ok){const g=await Online.getMatch(id);if(g.ok)return showCard(g.body.match);return showMsg("This match expired or doesn't exist.")}
+  const v=r.body.match;
+  if(v.status==='done'){showCard(v,verdict(v));$('omS').textContent=resultSummary(v);return}
+  showCard(v,'Score sent');
+  $('omS').textContent=v.players[1-v.you]?`Now ${v.players[1-v.you].name} has to beat it. ${resultSummary(v)}`:`${resultSummary(v)}. Send the link so a friend can try to beat it.`;
+  $('omShare').hidden=!!v.players[1-v.you];
+}
+let retryFn=null;
+$('omRetry').onclick=()=>{if(retryFn)retryFn();else if(pendingResult)sendResult()};
+
+window.OnlinePlay={
+  async startSeeded(v){
+    hideAll();
+    const r=await Online.act(v.id,{action:'start'});
+    if(!r.ok){
+      if(r.status===409&&r.body.error==='already_played'){const g=await Online.getMatch(v.id);if(g.ok){showCard(g.body.match);$('omS').textContent='You already started this round, so it counted as your go.'}return}
+      if(Online.down(r)||r.body.error==='busy'){retryFn=()=>OnlinePlay.startSeeded(v);showMsg(DOWN);$('omRetry').hidden=false;return}
+      return afterConflict(v.id);
+    }
+    retryFn=null;
+    if(v.mode==='target'){const c=G.COACHES.find(c=>c.id===v.coach)||G.COACHES[0];G.TP.coach=c;G.setTargetImage(c.img);try{G.TP.best=+localStorage.getItem(c.key)||0}catch(e){G.TP.best=0}}
+    else G.WD.pvp=false;
+    G.start(v.mode,{id:v.id,mode:v.mode,seed:v.seed});
+  },
+  finish(result){
+    const o=G.S.online;if(!o)return;
+    pendingResult={id:o.id,result};
+    sendResult();
+  },
+};
+
+/* penalties: one move per visit — save the incoming shot, then take yours */
+const penScore=v=>`${v.players[0]?v.players[0].name:'?'} ${v.kicks[0].filter(Boolean).length} – ${v.kicks[1].filter(Boolean).length} ${v.players[1]?v.players[1].name:'?'}`;
+function failMove(again){retryFn=again;showMsg(DOWN);$('omRetry').hidden=false}
+async function afterConflict(id){const g=await Online.getMatch(id);if(g.ok)showCard(g.body.match);else showMsg("This match expired or doesn't exist.")}
+Object.assign(window.OnlinePlay,{
+  startPen(v){
+    hideAll();
+    const me=v.you??1,names=[0,1].map(i=>i===me?'You':v.players[i]?v.players[i].name:'Your friend');
+    G.start('online',{id:v.id,mode:'pen',me,names,kicks:v.kicks,turn:v.incoming?1-me:me,view:v});
+  },
+  async shot(x,p){
+    const o=G.S.online;
+    const r=await Online.act(o.id,{action:'shot',x,p});
+    if(!r.ok){if(Online.down(r)||r.body.error==='busy')return failMove(()=>OnlinePlay.shot(x,p));return afterConflict(o.id)}
+    retryFn=null;const v=r.body.match;o.view=v;
+    G.S.phase='over';
+    showCard(v,'Shot sent');
+    const opp=v.players[1-v.you];
+    $('omS').textContent=opp?`${opp.name} is in goal next. You'll see if it went in when they dive.`:"Send the link. You'll see if it went in when your friend dives.";
+    $('omShare').hidden=!!opp;
+  },
+  async dive(k){
+    const o=G.S.online;
+    const r=await Online.act(o.id,{action:'dive',x:k.x,y:k.y});
+    if(!r.ok){if(Online.down(r)||r.body.error==='busy')return failMove(()=>{$('onMatch').classList.remove('on');OnlinePlay.dive(k)});return afterConflict(o.id)}
+    retryFn=null;o.view=r.body.match;
+    const kk=r.body.kick;G.S.shot=G.makeShot(kk.x,kk.p);G.S.srvGoal=kk.goal;
+    G.playKick(k);
+  },
+  next(){
+    const o=G.S.online,v=o.view;G.S.srvGoal=null;
+    if(!v||v.status==='done'){G.S.phase='over';showCard(v,verdict(v));$('omS').textContent=penScore(v);return}
+    G.S.turn=o.me;G.startKick();
+  },
+});
+
+Object.assign(OnlineUI,{openMatch,openList,createAndPlay,refreshBadge,showCard,backHome,status});
+
+})();

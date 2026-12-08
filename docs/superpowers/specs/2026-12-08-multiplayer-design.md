@@ -1,6 +1,6 @@
 # Sol SC Shootout: Multiplayer Design
 
-Date: 2026-12-08 · Owner: Alexander Arogundade · Status: awaiting approval
+Date: 2026-12-08 · Owner: Alexander Arogundade · Status: approved 2026-12-08
 
 ## Why
 
