@@ -279,9 +279,7 @@ const S={mode:'cpu',names:['You','CPU'],k:[[],[]],turn:0,shot:null,hist:[],hhist
 const human=t=>S.mode==='pvp'||t===0;
 const goals=t=>S.k[t].filter(Boolean).length;
 const sudden=()=>Math.min(S.k[0].length,S.k[1].length)>=5;
-function winner(){const a=goals(0),b=goals(1),ta=S.k[0].length,tb=S.k[1].length;
-  if(ta<=5&&tb<=5){if(a>b+(5-tb))return 0;if(b>a+(5-ta))return 1}
-  if(ta===tb&&ta>=5&&a!==b)return a>b?0:1;return -1}
+function winner(){return SolRules.penWinner(S.k[0],S.k[1])}
 function render(){
   const slots=Math.max(5,S.k[0].length+(S.turn===0?1:0),S.k[1].length+(S.turn===1?1:0));
   for(const t of [0,1]){let h='';for(let i=0;i<slots;i++){const r=S.k[t][i];h+=`<span class="dot ${r===true?'g':r===false?'x':''} ${t===S.turn&&i===S.k[t].length&&S.phase!=='over'?'now':''}"></span>`}
@@ -296,16 +294,7 @@ function cover(t,s,btn,fn){$('cvT').innerHTML=pc(t);$('cvS').innerHTML=pc(s);$('
 
 /* ---------- shot model ---------- */
 const XMAX=4.6,tyOf=p=>0.2+p*2.75;
-function makeShot(x,p){
-  const ty=tyOf(p),ax=Math.abs(x),s=Math.sign(x)||1,d=ax<0.9?'M':(s>0?'R':'L');
-  const band=ty<0.9?'low':ty<1.7?'mid':'high';
-  if(ax>3.85)return{d,q:'miss',band,T:V3(x,Math.min(ty,2.2),0)};
-  if(ax>3.6)return{d,q:'post',band,T:V3(s*(GW+PR),Math.min(ty,2.3),0)};
-  if(ty>2.4)return{d,q:'over',band:'high',T:V3(x,3.05,0)};
-  if(d==='M'&&ty<1.1)return{d,q:'panenka',band,T:V3(x,1.3,0)};
-  if(ax>2.9&&ty>1.85)return{d,q:'bins',band,T:V3(s*Math.min(ax,3.35),Math.min(ty,2.2),0)};
-  return{d,q:'normal',band,T:V3(x,ty,0)};
-}
+function makeShot(x,p){const s=SolRules.makeShot(x,p);s.T=V3(s.T.x,s.T.y,0);return s}
 function cpuShot(){
   const r=Math.random(),m=sudden()?.14:.09;
   if(r<.13)return makeShot((Math.random()-.5)*1.2,Math.random()*.25);
@@ -321,25 +310,7 @@ function cpuKeep(){if(window.__forceGoal){const sx=S.shot?S.shot.T.x:0;return {x
   if(side==='M')return{x:(Math.random()-.5)*.8,y};
   return{x:(side==='R'?1:-1)*(1.4+Math.random()*1.8),y};
 }
-const isCentral=k=>Math.abs(k.x)<0.7;
-function outcome(sh,k){
-  const kn='The keeper';
-  if(sh.q==='miss')return{goal:false,t:'Wide!',s:'Pulled it past the post.'};
-  if(sh.q==='post')return{goal:false,t:'Off the post!',s:'So close. Clanged it.'};
-  if(sh.q==='over')return{goal:false,t:'Over the bar!',s:'Too much power.'};
-  if(sh.q==='panenka')return isCentral(k)?{goal:false,save:'stand',t:'Caught it.',s:'A Panenka only works if the keeper dives.'}:{goal:true,t:'Panenka!',s:'Ice cold. Chipped it down the middle.'};
-  const T=sh.T;
-  if(isCentral(k)){
-    if(Math.abs(T.x)<1.05)return T.y>1.7?{goal:false,save:'tipM',t:'Saved!',s:`${kn} stays big and tips it over.`}:{goal:false,save:'stand',t:'Saved!',s:`${kn} stood tall.`};
-    return{goal:true,t:'Goal!',s:'The keeper stood still.'};
-  }
-  const d=Math.hypot(T.x-k.x,T.y-k.y),same=Math.sign(T.x)===Math.sign(k.x);
-  const reach=sh.q==='bins'?0.35:1.0;
-  if(same&&d<reach)return T.y<0.45?{goal:false,save:'smother',t:'Saved!',s:`${kn} gets down and smothers it.`}:T.y<0.8?{goal:false,save:'parry',t:'Saved!',s:`${kn} pushes it wide.`}:T.y<1.6?{goal:false,save:'catch',t:'Saved!',s:`${kn} holds on to it.`}:{goal:false,save:'tip',t:'Saved!',s:`${kn} tips it over the bar.`};
-  if(same&&d<1.5)return{goal:true,finger:true,t:sh.q==='bins'?'Top bins!':'Goal!',s:'Fingertips, but not enough.'};
-  if(same)return{goal:true,t:'Goal!',s:'Right side, wrong spot.'};
-  return{goal:true,t:sh.q==='bins'?'Top bins!':'Goal!',s:'Sent the keeper the wrong way.'};
-}
+const isCentral=SolRules.isCentral,outcome=SolRules.outcome;
 
 /* ---------- kick flow ---------- */
 function resetScene(){
