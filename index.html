@@ -164,7 +164,7 @@ button.link::after{content:"  \2192"}
 #menu.on .mwrap>*:nth-child(2){animation-delay:.06s}#menu.on .mwrap>*:nth-child(3){animation-delay:.12s}#menu.on .mwrap>*:nth-child(4){animation-delay:.18s}
 .lock{display:flex;align-items:center;gap:12px}
 .mcrest{width:64px;height:auto;flex:none}
-.lock h1{margin:0;font:italic 900 clamp(64px,20vw,92px)/.8 var(--disp);text-transform:uppercase;color:var(--sand);letter-spacing:-1px}
+.lock h1{margin:0;font:italic 900 clamp(54px,18vw,92px)/.8 var(--disp);text-transform:uppercase;color:var(--sand);letter-spacing:-1px}
 .recline{display:flex!important;gap:22px;background:none!important;border:0!important;padding:0!important}
 .rec{display:flex;gap:22px;background:none;border:0;padding:0}
 .rec>div{background:none!important;border:0!important;border-radius:0!important;padding:0!important;text-align:left;display:grid}
@@ -233,6 +233,37 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
 .nb{font:italic 800 18px var(--disp);text-transform:uppercase;color:var(--sol)!important}
 #cvT{color:var(--sand)}
 @media (prefers-reduced-motion:reduce){.ov.on .card>*,#menu.on .mwrap>*{animation:none}}
+/* home: Play solo + Head 2 Head panel */
+.msec{margin:6px 0 -2px;font:italic 900 20px/1 var(--disp);text-transform:uppercase;letter-spacing:.3px;color:var(--sand)}
+.msec span{font:600 13px var(--body);text-transform:none;letter-spacing:0;color:var(--sea);font-style:normal;margin-left:6px}
+.h2hsec{color:var(--sol);margin-top:14px}
+.tile.hero{background:var(--panel)!important;color:var(--sand)!important}
+.tile.hero .art{color:var(--sea)}
+.h2h{background:var(--sol);color:var(--navy);clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);padding:16px 16px 18px;display:grid;gap:10px}
+.h2hTop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.h2hWho{display:grid;gap:3px;min-width:0}
+.h2hWho b{font:italic 900 26px/.95 var(--disp);text-transform:uppercase;overflow-wrap:anywhere}
+.h2hWho b:empty{display:none}
+.h2hWho small{font:600 14px/1.3 var(--body);color:rgba(9,32,45,.78)}
+.h2hRec{display:flex;gap:2px;flex:none}
+.h2hRec div{background:var(--navy);color:var(--sand);width:44px;padding:6px 0 4px;text-align:center;display:grid}
+.h2hRec b{font:italic 900 26px/1 var(--disp)}
+.h2hRec small{font:700 11px var(--disp);letter-spacing:1px;color:var(--sea)}
+.h2h button{clip-path:none;min-height:48px;text-transform:none}
+.h2hWait{display:flex!important;align-items:center;gap:10px;background:var(--navy)!important;color:var(--sand)!important;font:700 16px var(--body)!important;padding:0 14px!important;letter-spacing:0!important;font-style:normal!important}
+.h2hWait[hidden],.h2hGo[hidden],.h2hPick[hidden],.h2hRec[hidden]{display:none!important}
+.h2hWait .dot{width:10px;height:10px;border-radius:50%;background:rgba(236,229,221,.35);flex:none}
+.h2hWait.live .dot{background:var(--sol);animation:h2hPulse 1.4s ease-out infinite}
+.h2hWait::after{content:"\2192";margin-left:auto;color:var(--sea)}
+@keyframes h2hPulse{0%{box-shadow:0 0 0 0 rgba(229,218,26,.7)}100%{box-shadow:0 0 0 10px rgba(229,218,26,0)}}
+.h2hGo{background:transparent!important;color:var(--navy)!important;border:2px solid var(--navy)!important;text-align:center!important;font:italic 900 20px var(--disp)!important;text-transform:uppercase!important}
+.h2hGo:active,.h2hGo[aria-expanded="true"]{background:var(--navy)!important;color:var(--sol)!important}
+.h2hPick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;animation:pickIn .22s cubic-bezier(.2,.9,.3,1)}
+.h2hPick button{background:var(--navy)!important;color:var(--sand)!important;text-align:center!important;padding:0 4px!important;font:italic 900 17px var(--disp)!important;text-transform:uppercase!important}
+.h2hPick button:active{background:var(--deep)!important;color:var(--sol)!important}
+@keyframes pickIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.h2hWait.live .dot,.h2hPick{animation:none}}
+
 </style><script defer src="/_vercel/insights/script.js"></script>
 </head><body>
 <div id="stage"><canvas id="arrow"></canvas></div>
@@ -263,12 +294,26 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
     <div><span class="kick">Sol SC</span><h1>Shootout</h1></div>
   </div>
   <div class="rec recline" id="mrBox"><div><b id="mrT">0W – 0L</b><small>vs CPU</small></div><div><b id="mrS">0</b><small>streak</small></div><div><b id="mrB">0</b><small>best</small></div></div>
+  <h2 class="msec">Play solo</h2>
   <div class="modes">
     <button class="tile hero" id="goPen"><span class="t">Penalties</span><span class="s">Vs CPU · 2 players</span><svg class="art" viewBox="0 0 80 60" aria-hidden="true"><path d="M8 54V10h64v44" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="52" cy="26" r="7" fill="currentColor"/></svg></button>
     <button class="tile" id="goTp"><svg class="art" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="22" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="30" cy="30" r="11" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="30" cy="30" r="3" fill="currentColor"/></svg><span class="t">Target</span><span class="s" id="tpSub">30 seconds</span></button>
     <button class="tile" id="goWood"><svg class="art" viewBox="0 0 60 60" aria-hidden="true"><path d="M10 52V12h40v40" fill="none" stroke="currentColor" stroke-width="5"/><path d="M10 12h40" stroke="#E5DA1A" stroke-width="5"/></svg><span class="t">Woodwork</span><span class="s" id="wdSub">3 lives · wind</span></button>
   </div>
-  <div class="mlinks"><button class="link" id="howBtn">How to play</button><button class="link" id="matchesBtn">Head 2 Head <span id="mBadge" class="mbadge" hidden></span></button></div>
+  <h2 class="msec h2hsec">Head 2 Head <span>vs your friends</span></h2>
+  <section class="h2h" id="h2hPanel" aria-label="Head 2 Head">
+    <div class="h2hTop">
+      <div class="h2hWho"><b id="h2hName"></b><small id="h2hSub">Make your player to play your friends</small></div>
+      <div class="h2hRec" id="h2hRec" hidden><div><b id="h2hW">0</b><small>W</small></div><div><b id="h2hL">0</b><small>L</small></div><div><b id="h2hD">0</b><small>D</small></div></div>
+    </div>
+    <button class="h2hWait" id="h2hWait" hidden><i class="dot" aria-hidden="true"></i><span id="h2hWaitT"></span></button>
+    <button class="h2hGo" id="h2hMake">Make my player</button>
+    <button class="h2hGo" id="h2hGo" hidden aria-expanded="false" aria-controls="h2hPick">Challenge a friend</button>
+    <div class="h2hPick" id="h2hPick" hidden>
+      <button data-mode="pen">Penalties</button><button data-mode="target">Target</button><button data-mode="wood">Woodwork</button>
+    </div>
+  </section>
+  <button class="link" id="howBtn">How to play</button>
 </div></div>
 
 <div class="pow" id="pow"><div class="track"><i class="bar-line"></i><div class="fill" id="powF"></div></div></div>
@@ -283,13 +328,11 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
   <p class="tags"><span>5 kicks</span><span>Sudden death</span></p>
   <button id="goCpu" disabled>Loading players…</button>
   <button class="ghost" id="goPvp" disabled>Two Players - One Phone Mode</button>
-  <button class="ghost onH2H" id="onPen">Head 2 Head · send a link</button>
   <button class="link" id="penBack">Back</button>
 </div></div>
 <div class="ov" id="tpSel"><div class="card">
   <span class="kick">Mode</span><h2>Target</h2>
   <p class="tags"><span>30 sec</span><span>Pick your coach</span></p>
-  <button class="ghost onChip" id="onTp" aria-pressed="false">Head 2 Head · send a link</button>
   <div class="coaches" id="coaches"></div>
   <button class="link" id="tpBack">Back</button>
 </div></div>
@@ -298,7 +341,6 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
   <p class="tags"><span>Left · bar · right</span><span>3 lives</span><span>8 sec</span><span>Wind</span></p>
   <button id="wdSolo">Solo · fewest shots</button>
   <button class="ghost" id="wdDuo">Two Players · race</button>
-  <button class="ghost onH2H" id="onWood">Head 2 Head · send a link</button>
   <button class="link" id="wdBack">Back</button>
 </div></div>
 <div class="ov" id="pause"><div class="card">

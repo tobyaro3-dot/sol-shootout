@@ -42,7 +42,7 @@ def test_penalties_head2head(browser, dev_url):
     B.click('#omMenu')
 
     A.click('#omMenu'); A.evaluate("OnlineUI.refreshBadge(true)")
-    A.wait_for_function("document.getElementById('mBadge').textContent === '1'")
+    A.wait_for_function("document.getElementById('h2hWait').textContent.includes('1 match waiting')")
 
     def a_turn():
         A.evaluate(f"OnlineUI.openMatch('{mid}')"); keep(A, 'ArrowLeft')

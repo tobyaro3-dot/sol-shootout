@@ -25,16 +25,8 @@ def test_waits_for_players_to_load(browser, dev_url):
     A.wait_for_function("G.S.mode==='wood' && G.S.phase==='aimDir'", timeout=30000)
     assert errs == []
 
-def test_target_toggle_resets(browser, dev_url):
-    A = open_game(browser, dev_url)
-    A.click('#goTp'); A.wait_for_selector('#tpSel.on')
-    A.click('#onTp'); assert A.get_attribute('#onTp', 'aria-pressed') == 'true'
-    A.click('#tpBack'); A.click('#goTp'); A.wait_for_selector('#tpSel.on')
-    assert A.get_attribute('#onTp', 'aria-pressed') == 'false'
-
 def test_setup_covers_the_menu_and_badge_hides_at_zero(browser, dev_url):
     A = open_game(browser, dev_url)
-    assert A.is_hidden('#mBadge')
     A.evaluate("void OnlineUI.ensurePlayer()"); A.wait_for_selector('#onName.on')
     assert A.is_hidden('#menu')
     A.click('#onName .onBack')
