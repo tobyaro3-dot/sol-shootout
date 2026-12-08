@@ -125,10 +125,6 @@ window.OnlineUI={ensurePlayer,toast,serverDown,DOWN,esc};
 
 /* ---------- Head 2 Head list, match card, links ---------- */
 document.head.insertAdjacentHTML('beforeend',`<style>
-.mlinks{display:flex;gap:22px;flex-wrap:wrap}
-.mbadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:4px;background:var(--sol);color:var(--navy);font:800 12px var(--body);border-radius:10px;vertical-align:1px}
-.mbadge[hidden]{display:none}
-.onChip[aria-pressed="true"]{background:var(--sol);color:var(--navy)}
 .onList{display:grid;gap:8px;max-height:46vh;overflow-y:auto}
 .onRow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:var(--panel);padding:12px 14px;text-align:left;cursor:pointer;border:0;color:var(--sand);font:600 14px var(--body);clip-path:none;min-height:0;text-transform:none;letter-spacing:0}
 .onRow b{font:italic 900 20px/1 var(--disp);text-transform:uppercase}
@@ -243,7 +239,7 @@ async function openList(){
   const r=await Online.list();
   if(!r.ok){serverDown();return backHome()}
   hideAll();
-  const p=r.body.player;window.__h2hName=p.name;
+  const p=r.body.player;window.__h2hName=p.name;lastPlayer=p;
   const best=[p.best.target?`Target best ${p.best.target} hits`:'',p.best.wood?`Woodwork best ${p.best.wood} shots`:''].filter(Boolean).join(' · ');
   $('onCard').innerHTML=`<b>${esc(p.name)}</b><small>${p.w}–${p.l}–${p.d} (W–L–D)${best?' · '+esc(best):''}</small>`;
   const ms=r.body.matches;
@@ -253,13 +249,26 @@ async function openList(){
   $('onMatches').classList.add('on');
   setBadge(ms.filter(v=>v.yourTurn&&v.status!=='done').length);
 }
-function setBadge(n){const b=$('mBadge');b.textContent=String(n);b.hidden=!n}
+/* home screen Head 2 Head panel */
+function renderPanel(p,waiting){
+  const has=!!p;
+  $('h2hName').textContent=has?p.name:'';
+  $('h2hSub').textContent=has?'':'Make your player to play your friends';$('h2hSub').hidden=has;
+  $('h2hRec').hidden=!has;$('h2hMake').hidden=has;$('h2hGo').hidden=!has;$('h2hWait').hidden=!has;
+  if(!has){closePick();return}
+  $('h2hW').textContent=p.w;$('h2hL').textContent=p.l;$('h2hD').textContent=p.d;
+  $('h2hWaitT').textContent=waiting?`${waiting} match${waiting===1?'':'es'} waiting for you`:'No matches waiting · Your matches';
+  $('h2hWait').classList.toggle('live',waiting>0);
+}
+function setBadge(n){if(lastPlayer)renderPanel(lastPlayer,n)}
+let lastPlayer=null;
+function closePick(){$('h2hPick').hidden=true;$('h2hGo').setAttribute('aria-expanded','false')}
 let badgeAt=0;
 async function refreshBadge(force){
-  if(!Online.hasPlayer())return setBadge(0);
+  if(!Online.hasPlayer()){lastPlayer=null;return renderPanel(null,0)}
   if(!force&&Date.now()-badgeAt<30000)return;badgeAt=Date.now();
   const r=await Online.list();if(!r.ok)return;
-  window.__h2hName=r.body.player.name;
+  window.__h2hName=r.body.player.name;lastPlayer=r.body.player;
   setBadge(r.body.matches.filter(v=>v.yourTurn&&v.status!=='done').length);
 }
 
@@ -275,16 +284,23 @@ async function createAndPlay(mode,coach){
   }finally{creating=false}
 }
 
-/* entry points */
-$('matchesBtn').onclick=e=>{e.stopPropagation();openList()};
-$('onPen').onclick=()=>{$('penSel').classList.remove('on');createAndPlay('pen')};
-$('onWood').onclick=()=>{$('woodSel').classList.remove('on');createAndPlay('wood')};
-$('onTp').onclick=()=>{const on=$('onTp').getAttribute('aria-pressed')!=='true';$('onTp').setAttribute('aria-pressed',String(on));toast(on?'Now pick a coach to send a Head 2 Head':'Solo mode')};
-for(const id of ['tpBack','goTp'])$(id).addEventListener('click',()=>$('onTp').setAttribute('aria-pressed','false'));
+/* entry points: everything Head 2 Head starts from the home screen panel */
+let h2hTarget=false;
+$('h2hWait').onclick=()=>openList();
+$('h2hMake').onclick=async()=>{if(await ensurePlayer()){refreshBadge(true);$('menu').classList.add('on')}else backHome()};
+$('h2hGo').onclick=()=>{const open=$('h2hPick').hidden;$('h2hPick').hidden=!open;$('h2hGo').setAttribute('aria-expanded',String(open))};
+$('h2hPick').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;const m=b.dataset.mode;closePick();
+  if(m!=='target'){$('menu').classList.remove('on');return createAndPlay(m)}
+  h2hTarget=true;$('menu').classList.remove('on');$('tpSel').querySelector('.kick').textContent='Head 2 Head';
+  for(const cb of $('coaches').querySelectorAll('.cb'))cb.textContent='Send challenge';
+  $('tpSel').classList.add('on');
+});
+function leaveH2HTarget(){h2hTarget=false;$('tpSel').querySelector('.kick').textContent='Mode'}
+for(const id of ['tpBack','goTp'])$(id).addEventListener('click',leaveH2HTarget,true);
 $('coaches').addEventListener('click',e=>{
-  if($('onTp').getAttribute('aria-pressed')!=='true')return;
+  if(!h2hTarget)return;
   const b=e.target.closest('[data-coach]');if(!b)return;
-  e.stopPropagation();e.preventDefault();$('onTp').setAttribute('aria-pressed','false');$('tpSel').classList.remove('on');
+  e.stopPropagation();e.preventDefault();leaveH2HTarget();$('tpSel').classList.remove('on');
   createAndPlay('target',b.dataset.coach);
 },true);
 new MutationObserver(()=>{if($('menu').classList.contains('on'))refreshBadge()}).observe($('menu'),{attributes:true,attributeFilter:['class']});
@@ -345,6 +361,10 @@ window.OnlinePlay={
   },
 };
 
+/* in-game scoreboard shows opponents as initials + number: "Swift Hat Trick 9" -> "SH9" */
+const shortName=n=>{const w=String(n).split(' ');return w.length<3?n:w[0][0]+w[1][0]+w[w.length-1]};
+OnlineUI.shortName=shortName;
+
 /* penalties: one move per visit — save the incoming shot, then take yours */
 const penScore=v=>`${v.players[0]?v.players[0].name:'?'} ${v.kicks[0].filter(Boolean).length} – ${v.kicks[1].filter(Boolean).length} ${v.players[1]?v.players[1].name:'?'}`;
 function failMove(again){retryFn=again;showMsg(DOWN);$('omRetry').hidden=false}
@@ -352,7 +372,7 @@ async function afterConflict(id){const g=await Online.getMatch(id);if(g.ok)showC
 Object.assign(window.OnlinePlay,{
   startPen(v){
     hideAll();
-    const me=v.you??1,names=[0,1].map(i=>i===me?'You':v.players[i]?v.players[i].name:'Your friend');
+    const me=v.you??1,names=[0,1].map(i=>i===me?'You':v.players[i]?shortName(v.players[i].name):'Your friend');
     G.start('online',{id:v.id,mode:'pen',me,names,kicks:v.kicks,turn:v.incoming?1-me:me,view:v});
   },
   async shot(x,p){

@@ -33,6 +33,8 @@ def test_penalties_head2head(browser, dev_url):
     B.goto(f"{dev_url}/m/{mid}"); B.wait_for_function('window.READY===1', timeout=60000)
     B.wait_for_function("G.S.mode==='online' && G.S.phase==='keep'", timeout=30000)
     assert "in goal" in B.text_content('#hint')
+    words = a_name.split(); short = words[0][0] + words[1][0] + words[-1]
+    assert B.text_content('#n0') == short and B.text_content('#n1') == 'You'
     for r in seen:
         assert '-2.3' not in r.text()
     keep(B, 'ArrowRight')           # wrong way: A scores
@@ -40,7 +42,7 @@ def test_penalties_head2head(browser, dev_url):
     B.click('#omMenu')
 
     A.click('#omMenu'); A.evaluate("OnlineUI.refreshBadge(true)")
-    A.wait_for_function("document.getElementById('mBadge').textContent === '1'")
+    A.wait_for_function("document.getElementById('h2hWait').textContent.includes('1 match waiting')")
 
     def a_turn():
         A.evaluate(f"OnlineUI.openMatch('{mid}')"); keep(A, 'ArrowLeft')
