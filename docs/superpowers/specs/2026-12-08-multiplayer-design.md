@@ -56,7 +56,12 @@ Sol's CEO asked whether players can compete against each other, whether there is
 - Setup screens and copy as mocked up on 2026-12-08: "Pick your name" (3 options + reroll), "Pick your number" (scroll wheel, "Like your jersey. Any number 1–99.", taken message "… is taken. Try another number."), "You're in" (player card, recovery code, "Screenshot it or ask a parent to save it").
 
 ### Challenge links
-- **Target and Woodwork:** the challenger plays a round; the round's random seed (target movement path, wind values) is saved with their score. The link opens the same seeded round for the opponent. Higher score wins (Woodwork: fewer shots wins; a run that ends on lives lost counts as not finishing and loses to any finished run).
+- **Target and Woodwork:** the challenger plays a round; the round's random seed (target movement path, wind values) is saved with their score. The link opens the same seeded round for the opponent. Target: more hits wins; equal hits is a draw. Woodwork results, in order (approved 2026-12-08):
+  1. Finished beats not finished (ran out of lives), regardless of shots.
+  2. Both finished: fewer shots wins.
+  3. Both ran out of lives: further progress wins (2 of 3 targets beats 1 of 3).
+  4. Same progress: fewer shots used wins.
+  5. Still identical: draw (counts as neither a win nor a loss).
 - **Penalties, turn by turn:** one match link holds the whole game. Each turn the player whose move it is opens the link, saves the incoming shot (their dive is compared against the stored shot) and takes their own shot. Standard rules: 5 kicks each, then sudden death. A shot is stored as the same direction/power/height values the game already uses; the server decides goals using the existing outcome rules so the result can't be faked from the phone.
 - Sending uses the phone's share sheet (iMessage etc.) with a link like `sol-shootout.vercel.app/m/ABC123`.
 - A match nobody has touched for 7 days expires.
