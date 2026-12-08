@@ -149,6 +149,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <p id="omS"></p>
   <div class="onVs" id="omVs"></div>
   <button id="omPlay" hidden>Play your turn</button>
+  <button id="omRetry" hidden>Try again</button>
   <button class="ghost" id="omShare" hidden>Send to a friend</button>
   <button class="link" id="omList">Head 2 Head</button>
   <button class="link" id="omMenu">Home</button>
@@ -190,11 +191,12 @@ function showCard(v,msg){
     return`<div><b>${esc(name)}${me}</b><span>${esc(right)}</span></div>`}).join('');
   $('omPlay').hidden=!(v.yourTurn&&window.OnlinePlay);
   $('omShare').hidden=!(v.you!==null&&v.status!=='done'&&!v.players[1-v.you]);
+  $('omRetry').hidden=true;
   $('onMatch').classList.add('on');
 }
 function showMsg(msg){
   hideAll();cur=null;$('omKick').textContent='Head 2 Head';$('omT').textContent=msg;$('omS').textContent='';$('omVs').innerHTML='';
-  $('omPlay').hidden=true;$('omShare').hidden=true;$('onMatch').classList.add('on');
+  $('omPlay').hidden=true;$('omShare').hidden=true;$('omRetry').hidden=true;$('onMatch').classList.add('on');
 }
 let cur=null;
 $('omPlay').onclick=()=>cur&&play(cur);
@@ -285,6 +287,47 @@ if(linkId){
   try{const u=new URL(location.href);u.searchParams.delete('m');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}
   const go=()=>{if(window.READY===1)openMatch(linkId.toUpperCase());else setTimeout(go,150)};go();
 }else refreshBadge();
+
+
+/* ---------- playing a Head 2 Head round in the game ---------- */
+let pendingResult=null;
+const verdict=v=>v.winner===-1?'Draw':v.winner===v.you?'You win!':'You lose';
+function resultSummary(v){
+  const me=v.results[v.you],opp=v.players[1-v.you],or=v.results[1-v.you];
+  const mine=`You: ${resLine(v,me)}`;
+  return or?`${mine} · ${opp.name}: ${resLine(v,or)}`:mine;
+}
+async function sendResult(){
+  const {id,result}=pendingResult;
+  $('omRetry').disabled=true;
+  const r=await Online.act(id,{action:'result',result});
+  $('omRetry').disabled=false;
+  if(!r.ok&&(Online.down(r)||r.status===409&&r.body.error==='busy')){
+    showMsg("Can't send your score. Check your connection.");$('omRetry').hidden=false;return;
+  }
+  pendingResult=null;
+  if(!r.ok){const g=await Online.getMatch(id);if(g.ok)return showCard(g.body.match);return showMsg("This match expired or doesn't exist.")}
+  const v=r.body.match;
+  if(v.status==='done'){showCard(v,verdict(v));$('omS').textContent=resultSummary(v);return}
+  showCard(v,'Score sent');
+  $('omS').textContent=v.players[1-v.you]?`Now ${v.players[1-v.you].name} has to beat it. ${resultSummary(v)}`:`${resultSummary(v)}. Send the link so a friend can try to beat it.`;
+  $('omShare').hidden=!!v.players[1-v.you];
+}
+$('omRetry').onclick=()=>pendingResult&&sendResult();
+
+window.OnlinePlay={
+  startSeeded(v){
+    hideAll();
+    if(v.mode==='target'){const c=G.COACHES.find(c=>c.id===v.coach)||G.COACHES[0];G.TP.coach=c;G.setTargetImage(c.img);try{G.TP.best=+localStorage.getItem(c.key)||0}catch(e){G.TP.best=0}}
+    else G.WD.pvp=false;
+    G.start(v.mode,{id:v.id,mode:v.mode,seed:v.seed});
+  },
+  finish(result){
+    const o=G.S.online;if(!o)return;
+    pendingResult={id:o.id,result};
+    sendResult();
+  },
+};
 
 Object.assign(OnlineUI,{openMatch,openList,createAndPlay,refreshBadge,showCard,backHome,status});
 

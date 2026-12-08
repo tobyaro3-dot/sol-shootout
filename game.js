@@ -274,7 +274,7 @@ function celebTick(dt){
 }
 
 /* ---------- game state ---------- */
-const S={mode:'cpu',names:['You','CPU'],k:[[],[]],turn:0,shot:null,hist:[],hhist:[],phase:'menu',aimT0:0,powT0:0,x:0,p:.5,ready:false,
+const S={mode:'cpu',names:['You','CPU'],k:[[],[]],turn:0,shot:null,hist:[],hhist:[],phase:'menu',aimT0:0,powT0:0,x:0,p:.5,ready:false,rand:Math.random,online:null,
   kp:null};
 const human=t=>S.mode==='pvp'||t===0;
 const goals=t=>S.k[t].filter(Boolean).length;
@@ -608,6 +608,7 @@ function tpArrive(sh){
   tpHud();
 }
 function tpEnd(){
+  if(S.online){S.phase='over';SFX.roar();return window.OnlinePlay.finish({hits:TP.hits,shots:TP.shots,score:TP.score})}
   S.phase='over';const newBest=TP.score>TP.best;if(newBest){TP.best=TP.score;try{localStorage.setItem(TP.coach.key,TP.score)}catch(e){}}
   $('erBox').style.display='none';$('newBest').textContent=newBest&&TP.score>0?'New high score!':'';
   $('enT').textContent=`Coach ${TP.coach.name}`;$('enS').textContent=TP.score;
@@ -616,14 +617,14 @@ function tpEnd(){
 }
 function tpMenuBest(){const m=Math.max(...COACHES.map(coachBest));$('tpSub').textContent=m?`Best ${m}`:'30 seconds';
   for(const c of COACHES){const e=document.querySelector(`[data-coach="${c.id}"] .cb`);if(e){const b=coachBest(c);e.textContent=b?`Best ${b}`:'No score yet'}}}
-function tpStart(){for(let i=0;i<50;i++){const t=Math.random()*60,x=Math.sin(t*0.9)*2.6+Math.sin(t*2.1)*0.35;if(Math.abs(x)>1.3&&Math.abs(x)<2.9)return t}return 1.4}
+function tpStart(){for(let i=0;i<50;i++){const t=S.rand()*60,x=Math.sin(t*0.9)*2.6+Math.sin(t*2.1)*0.35;if(Math.abs(x)>1.3&&Math.abs(x)<2.9)return t}return 1.4}
 function tpBegin(){Object.assign(TP,{time:30,score:0,streak:0,hits:0,shots:0,t:tpStart(),running:false,endAfter:false,flying:false});S.turn=0;S.k=[[],[]];document.body.classList.add("tpm");startKick()}
 /* ---------- Woodwork Challenge: left post, crossbar, right post ---------- */
 const WDT=8,ORDER=['L','B','R'],PARTNAME={L:'the left post',B:'the crossbar',R:'the right post'};
 const WD={wind:0,pvp:false,prog:[0,0],shots:[0,0],lives:[3,3],sd:false,sdHit:[null,null],best:0,flash:{},shake:{},clock:5,clockOn:false,lastTick:6};
 try{WD.best=+localStorage.getItem('solShootWood')||0}catch(e){}
 const POSTX=GW+PR,BARY=GH+PR,TOL=0.24,WINDK=POSTX/8,WINDKV=0.25;
-function newWind(){const r=Math.random();WD.wind=r<0.15?0:(Math.random()<.5?-1:1)*(r<0.5?1:r<0.8?2:3);WD.windV=wdNext(S.turn)==='B'}
+function newWind(){const r=S.rand();WD.wind=r<0.15?0:(S.rand()<.5?-1:1)*(r<0.5?1:r<0.8?2:3);WD.windV=wdNext(S.turn)==='B'}
 function wdWindUI(){const w=WD.wind,a=Math.abs(w),el=$('windTag');$('wdWindV').textContent=a?a:'Calm';el.classList.toggle('calm',!a);
   const sv=$('wdWindA');sv.style.display=a?'':'none';sv.style.width=(30+a*14)+'px';sv.style.transform=WD.windV?`rotate(${w<0?90:-90}deg)`:`scaleX(${w<0?-1:1})`;el.classList.toggle('vert',!!WD.windV);{const L=30+a*14,m=WD.windV?(L-20)/2:0;sv.style.margin=WD.windV?`${m+6}px ${-m}px ${m}px`:'';}el.style.setProperty('--wx',WD.windV?0:(w<0?-1:1));el.style.setProperty('--wy',WD.windV?(w<0?1:-1):0);el.style.setProperty('--wk',a?(1.4-a*0.25):1.4)}
 const wdNext=t=>WD.sd?'B':ORDER[Math.min(WD.prog[t],2)];
@@ -726,12 +727,14 @@ function wdAfter(){
   S.turn=1-t;startKick();
 }
 function wdOut(){
+  if(S.online){S.phase='over';wdGlow(null);hint('');SFX.ooh();return window.OnlinePlay.finish({finished:false,prog:WD.prog[0],shots:WD.shots[0]})}
   S.phase='over';wdGlow(null);hint('');$('erBox').style.display='none';$('newBest').textContent='';
   const got=WD.prog[0];$('enT').textContent='Out of lives';$('enS').textContent=`${got} of 3`;
   $('enP').textContent=got===0?'Didn\'t get off the mark. Run it back.':`Made it past ${['','the left post','the crossbar'][got]}. ${WD.best?'Best '+WD.best+' shots':'No finished run yet'}.`;
   SFX.ooh();$('end').classList.add('on');
 }
 function wdEnd(w,knock){
+  if(S.online){S.phase='over';wdGlow(null);hint('');SFX.roar();return window.OnlinePlay.finish({finished:true,prog:3,shots:WD.shots[0]})}
   S.phase='over';wdGlow(null);hint('');$('erBox').style.display='none';$('newBest').textContent='';
   if(!WD.pvp){const n=WD.shots[0],nb=!WD.best||n<WD.best;if(nb){WD.best=n;try{localStorage.setItem('solShootWood',n)}catch(e){}$('newBest').textContent='New best!'}
     $('enT').textContent='Circuit complete!';$('enS').textContent=`${n} shots`;$('enP').textContent=`Left post, crossbar, right post · Best ${WD.best}`;if(nb)setTimeout(()=>confetti(0),150)}
@@ -773,8 +776,9 @@ function attractSpecial(r){
 function attractKick(){if(!S.attract)return;const r=REEL[ATT.i%REEL.length];S.turn=ATT.i%2;wdGlow(null);if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}resetScene();
   if(r.kind)return attractSpecial(r);ATT.slow=true;ATT.cuts=!r.fix?[[0,r.cam]]:ATT.style==='b'?[[0,4],[0.785,5]]:[[0,3]];ATT.c=ATT.cuts[0][1];ATT.t=0;S.shot=r.sh();playKick(r.k)}
 function attractStop(){if(!S.attract)return;S.attract=false;wdGlow(null);for(const k in WD.flash)WD.flash[k]=0;for(const k in WD.shake)WD.shake[k]=0;tgt.visible=false;if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}tl.on=false;document.body.classList.remove('attract');SFX.setQuiet&&SFX.setQuiet(false);CEL.on=false;SR.on=false}
-function start(mode){
+function start(mode,online){
   if(!S.ready)return;attractStop();
+  S.online=online||null;S.rand=online&&online.seed!=null?SolRules.rng(online.seed):Math.random;
   S.mode=mode||S.mode;S.names=S.mode==='pvp'||(S.mode==='wood'&&WD.pvp)?['Player 1','Player 2']:['You','CPU'];
   for(const id of ['menu','end','cov'])$(id).classList.remove('on');
   begin();
@@ -986,5 +990,5 @@ fetch('vendor/xbot.json').then(r=>r.text()).then(t=>{const buf=toGLB(t);
 requestAnimationFrame(tick);
 
 /* test hooks */
-window.G={COACHES,goMenu:()=>{for(const id of ['end','cov','penSel','tpSel','woodSel'])$(id).classList.remove('on');document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';$('menu').classList.add('on')},HERO,SK,SM,celTest:(ty)=>{startCeleb();CEL.type=ty;CEL.clip=false},S0,TP0,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
+window.G={newWind,COACHES,goMenu:()=>{for(const id of ['end','cov','penSel','tpSel','woodSel'])$(id).classList.remove('on');document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';$('menu').classList.add('on')},HERO,SK,SM,celTest:(ty)=>{startCeleb();CEL.type=ty;CEL.clip=false},S0,TP0,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
 }
