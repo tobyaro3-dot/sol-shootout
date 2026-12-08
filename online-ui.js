@@ -345,6 +345,10 @@ window.OnlinePlay={
   },
 };
 
+/* in-game scoreboard shows opponents as initials + number: "Swift Hat Trick 9" -> "SH9" */
+const shortName=n=>{const w=String(n).split(' ');return w.length<3?n:w[0][0]+w[1][0]+w[w.length-1]};
+OnlineUI.shortName=shortName;
+
 /* penalties: one move per visit — save the incoming shot, then take yours */
 const penScore=v=>`${v.players[0]?v.players[0].name:'?'} ${v.kicks[0].filter(Boolean).length} – ${v.kicks[1].filter(Boolean).length} ${v.players[1]?v.players[1].name:'?'}`;
 function failMove(again){retryFn=again;showMsg(DOWN);$('omRetry').hidden=false}
@@ -352,7 +356,7 @@ async function afterConflict(id){const g=await Online.getMatch(id);if(g.ok)showC
 Object.assign(window.OnlinePlay,{
   startPen(v){
     hideAll();
-    const me=v.you??1,names=[0,1].map(i=>i===me?'You':v.players[i]?v.players[i].name:'Your friend');
+    const me=v.you??1,names=[0,1].map(i=>i===me?'You':v.players[i]?shortName(v.players[i].name):'Your friend');
     G.start('online',{id:v.id,mode:'pen',me,names,kicks:v.kicks,turn:v.incoming?1-me:me,view:v});
   },
   async shot(x,p){
