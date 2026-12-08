@@ -47,7 +47,7 @@ Sol's CEO asked whether players can compete against each other, whether there is
 
 ### Player identity (no accounts)
 - First time a player goes online, the game offers 3 random nicknames built from preset word lists (adjective + soccer word), and the player picks their own number 1–99 (required, like a jersey number), e.g. "Super Striker 77".
-- A short list of joke numbers (e.g. 69) is blocked. Name + number must be unique; if taken, the player is asked to pick another number.
+- Any number 1–99 is allowed (owner's call: no blocked numbers). Name + number must be unique; if taken, the player is asked to pick another number.
 - The server creates the player and returns a long secret key, saved on the phone (localStorage). Every request sends it.
 - The player is shown a short recovery code once (e.g. `K7P-29Q`) to restore the player on another device or after clearing the browser.
 - Nickname word lists are curated by the owner; no free text anywhere.
