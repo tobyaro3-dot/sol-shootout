@@ -49,8 +49,14 @@ def test_penalties_head2head(browser, dev_url):
     def b_turn():
         B.evaluate(f"OnlineUI.openMatch('{mid}')"); keep(B, 'ArrowRight')
 
-    for _ in range(2):
+    A.evaluate("window.__shared = []; navigator.share = d => { window.__shared.push(d); return Promise.resolve(); }; 0")
+    for i in range(2):
         a_turn(); shoot(A, GOAL)
+        if i == 0:
+            A.wait_for_function('window.__shared.length === 1')
+            assert "It's your turn" in A.evaluate('window.__shared[0].text')
+            assert A.text_content('#omShare') == f"Tell {b_name} it's their turn"
+            assert A.evaluate("!document.getElementById('omShare').classList.contains('ghost')")
         b_turn(); shoot(B, MISS)
     a_turn()                        # resolves B's 3rd miss: 3-0 after three each, A wins
     A.wait_for_selector('#onMatch.on', timeout=30000)
