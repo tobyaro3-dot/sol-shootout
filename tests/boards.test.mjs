@@ -41,11 +41,11 @@ test('woodwork counts only finished rounds and keeps the fewest shots', async ()
   assert.deepEqual(r.body.rows.map(x => [x.name, x.value]), [['Bold Boot 11', 5], ['Bold Boot 10', 7]]);
 });
 test('wins: no farming one opponent, new players, or yourself', async () => {
-  const { w, ps: [A, B] } = await setup(2);
-  for (let i = 0; i < 4; i++) await recordWin(w.db, A.id, B.id, T0 + i * 1000);
+  const { w, ps: [A, B] } = await setup(2), now = Date.now();   // player ages are real time, so wins use real time too
+  for (let i = 0; i < 4; i++) await recordWin(w.db, A.id, B.id, now + i * 1000);
   const fresh = await w.player('Neon', 'Golazo', 50); fresh.id = await w.id(fresh);
-  await recordWin(w.db, A.id, fresh.id, T0 + 9000);
-  await recordWin(w.db, A.id, A.id, T0 + 9500);
+  await recordWin(w.db, A.id, fresh.id, now + 9000);
+  await recordWin(w.db, A.id, A.id, now + 9500);
   assert.deepEqual((await board(w, A, { b: 'h2h', p: 'week', v: 'everyone' })).body.me, { rank: 1, value: 3 });
   assert.deepEqual((await board(w, A, { b: 'h2h', p: 'all', v: 'everyone' })).body.me, { rank: 1, value: 3 });
 });
