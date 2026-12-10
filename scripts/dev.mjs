@@ -9,11 +9,13 @@ import { runRoute, toReq } from '../lib/http.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
-const ROUTES = { player: ['players.mjs', 'playerRoute'], recover: ['players.mjs', 'recoverRoute'], match: ['matches.mjs', 'matchRoute'], matches: ['matches.mjs', 'listRoute'], board: ['boards.mjs', 'boardRoute'], round: ['rounds.mjs', 'roundRoute'] };
+const ROUTES = { player: ['players.mjs', 'playerRoute'], recover: ['players.mjs', 'recoverRoute'], match: ['matches.mjs', 'matchRoute'], matches: ['matches.mjs', 'listRoute'], board: ['boards.mjs', 'boardRoute'], round: ['rounds.mjs', 'roundRoute'], friends: ['friends.mjs', 'friendsRoute'] };
 const db = fakeDb();
 
 http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
+  const f = u.pathname.match(/^\/f\/([A-Za-z0-9]+)$/);
+  if (f) { res.writeHead(302, { Location: `/?f=${f[1]}` }); return res.end(); }
   const m = u.pathname.match(/^\/m\/([A-Za-z0-9]+)$/);
   if (m) { res.writeHead(302, { Location: `/?m=${m[1]}` }); return res.end(); }
   const api = u.pathname.match(/^\/api\/(\w+)$/);
