@@ -46,3 +46,29 @@ test('needs a player', async () => {
   const w = world();
   assert.equal((await list(w, null)).status, 401);
 });
+
+test('a finished match can be removed from your list only', async () => {
+  const w = world(); const A = await w.player('Swift', 'Striker', 7), B = await w.player('Neon', 'Golazo', 9);
+  const id = (await w.create(A, { mode: 'wood' })).body.match.id;
+  await w.act(B, id, { action: 'join' });
+  assert.deepEqual(await w.act(A, id, { action: 'hide' }), { status: 409, body: { error: 'not_allowed' } });   // still being played
+  await w.play(A, id, { finished: true, prog: 3, shots: 4 });
+  await w.play(B, id, { finished: true, prog: 3, shots: 6 });
+  assert.equal((await w.act(A, id, { action: 'hide' })).status, 200);
+  assert.deepEqual((await list(w, A)).body.matches.map(m => m.id), []);
+  assert.deepEqual((await list(w, B)).body.matches.map(m => m.id), [id]);     // the friend still has it
+  assert.equal((await w.get(A, id)).status, 200);                             // and the link still opens
+});
+
+test('a match nobody joined can be cancelled by the player who made it', async () => {
+  const w = world(); const A = await w.player('Swift', 'Striker', 7), B = await w.player('Neon', 'Golazo', 9);
+  const id = (await w.create(A, { mode: 'pen' })).body.match.id;
+  await w.act(A, id, { action: 'shot', x: -2.3, p: .36 });
+  assert.deepEqual(await w.act(B, id, { action: 'cancel' }), { status: 409, body: { error: 'not_allowed' } });
+  assert.equal((await w.act(A, id, { action: 'cancel' })).status, 200);
+  assert.deepEqual((await list(w, A)).body.matches, []);
+  assert.equal((await w.get(B, id)).status, 404);                             // the invite link is dead
+  const j = (await w.create(A, { mode: 'wood' })).body.match.id;
+  await w.act(B, j, { action: 'join' });
+  assert.deepEqual(await w.act(A, j, { action: 'cancel' }), { status: 409, body: { error: 'not_allowed' } });   // someone joined
+});
