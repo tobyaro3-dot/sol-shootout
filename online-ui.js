@@ -146,10 +146,10 @@ document.body.insertAdjacentHTML('beforeend',`
 <div class="ov" id="onMatch"><div class="card">
   <span class="kick" id="omKick">Head 2 Head</span><h2 id="omT"></h2>
   <p id="omS"></p>
+  <button id="omShare" hidden>Send to a friend</button>
   <div class="onVs" id="omVs"></div>
   <button id="omPlay" hidden>Play your turn</button>
   <button id="omRetry" hidden>Try again</button>
-  <button class="ghost" id="omShare" hidden>Send to a friend</button>
   <button class="link" id="omList">Head 2 Head</button>
   <button class="link" id="omMenu">Home</button>
 </div></div>`);
@@ -178,6 +178,8 @@ const shareText=v=>{const opp=v&&v.you!==null&&v.players[1-v.you];
 const shareUrl=v=>location.origin+v.link;
 async function shareMatch(v){const r=await Online.share(shareUrl(v),shareText(v));if(r==='copied')toast('Link copied. Paste it in a text to your friend.');else if(r==='failed')toast('Copy this link: '+shareUrl(v))}
 OnlineUI.shareMatch=shareMatch;
+/* right after your go, open the share sheet by itself; if the phone blocks it, the yellow button is right there */
+function autoShare(v){if(navigator.share)navigator.share({text:shareText(v),url:shareUrl(v)}).catch(()=>{})}
 
 function hideAll(){for(const id of ['onMatches','onMatch','menu','penSel','tpSel','woodSel','end'])$(id)&&$(id).classList.remove('on')}
 function showCard(v,msg){
@@ -192,7 +194,8 @@ function showCard(v,msg){
     return`<div><b>${esc(name)}${me}</b><span>${esc(right)}</span></div>`}).join('');
   $('omPlay').hidden=!(v.yourTurn&&window.OnlinePlay);
   $('omShare').hidden=!(v.you!==null&&v.status!=='done'&&(!v.players[1-v.you]||!v.yourTurn));
-  $('omShare').textContent=v.you!==null&&v.players[1-v.you]?'Remind your friend':'Send to a friend';
+  const opp=v.you!==null&&v.players[1-v.you];
+  $('omShare').textContent=opp?`Tell ${opp.name} it's their turn`:'Send to a friend';
   $('omRetry').hidden=true;
   $('onMatch').classList.add('on');
 }
@@ -352,7 +355,7 @@ async function sendResult(){
   if(!r.ok){const g=await Online.getMatch(id);if(g.ok)return showCard(g.body.match);return showMsg("This match expired or doesn't exist.")}
   const v=r.body.match;
   if(v.status==='done'){showCard(v,verdict(v));$('omS').textContent=resultSummary(v);return}
-  showCard(v,'Score sent');
+  showCard(v,'Score sent');autoShare(v);
   $('omS').textContent=v.players[1-v.you]?`Now ${v.players[1-v.you].name} has to beat it. ${resultSummary(v)}`:`${resultSummary(v)}. Send the link so a friend can try to beat it.`;
 }
 let retryFn=null;
@@ -399,7 +402,7 @@ Object.assign(window.OnlinePlay,{
     if(!r.ok){if(Online.down(r)||r.body.error==='busy')return failMove(()=>OnlinePlay.shot(x,p));return afterConflict(o.id)}
     retryFn=null;const v=r.body.match;o.view=v;
     G.S.phase='over';
-    showCard(v,'Shot sent');
+    showCard(v,'Shot sent');autoShare(v);
     const opp=v.players[1-v.you];
     $('omS').textContent=opp?`${opp.name} is in goal next. You'll see if it went in when they dive.`:"Send the link. You'll see if it went in when your friend dives.";
   },

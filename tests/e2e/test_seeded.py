@@ -28,9 +28,14 @@ def test_target_head2head_end_to_end(browser, dev_url):
     A.evaluate("OnlineUI.createAndPlay('target', 'ethan')")
     play_target_round(A)
     A.wait_for_selector('#onMatch.on'); assert 'Score sent' in A.text_content('#onMatch')
+    # the share sheet opens by itself after your go, and the big yellow button is right under the message
+    A.wait_for_function('(window.__shared || []).length === 1')
+    assert A.evaluate("!document.getElementById('omShare').classList.contains('ghost')")
+    assert A.evaluate("document.getElementById('omShare').compareDocumentPosition(document.getElementById('omVs')) & Node.DOCUMENT_POSITION_FOLLOWING")
+    assert A.text_content('#omShare') == 'Send to a friend'
     A.click('#omShare')
     shared = A.evaluate('window.__shared')
-    assert len(shared) == 1 and "I bet you can't beat me Head 2 Head in Sol SC Shootout" in shared[0]['text'] and '/m/' in shared[0]['url']
+    assert len(shared) == 2 and "I bet you can't beat me Head 2 Head in Sol SC Shootout" in shared[0]['text'] and '/m/' in shared[0]['url']
     link = shared[0]['url'].replace('http://127.0.0.1:8124', '')
 
     B = open_game(browser, dev_url, errs); make_player(B)

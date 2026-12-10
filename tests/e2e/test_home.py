@@ -64,6 +64,6 @@ def test_share_text_dare_then_nudge(browser, dev_url):
     assert dare.startswith("I bet you can't beat me Head 2 Head")
     v2 = dict(v); v2['players'] = [v['players'][0], {'name': 'Swift Hat Trick 9'}]; v2['yourTurn'] = False
     A.evaluate("v => OnlineUI.showCard(v)", v2)
-    assert A.is_visible('#omShare') and A.text_content('#omShare') == 'Remind your friend'
+    assert A.is_visible('#omShare') and A.text_content('#omShare') == "Tell Swift Hat Trick 9 it's their turn"
     nudge = A.evaluate("v => { let t; Online.share = (u, x) => { t = x; return 'shared' }; return OnlineUI.shareMatch(v).then(() => t) }", v2)
     assert nudge.startswith("It's your turn in our H2H")
