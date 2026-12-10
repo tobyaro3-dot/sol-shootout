@@ -168,8 +168,26 @@ window.OnlineUI={ensurePlayer,toast,serverDown,DOWN,esc,sawPlayer,openTag};
 
 /* ---------- Head 2 Head list, match card, links ---------- */
 document.head.insertAdjacentHTML('beforeend',`<style>
-.onList{display:grid;gap:8px;max-height:46vh;overflow-y:auto}
+.onList{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto;overscroll-behavior:contain}
+.onList>*{flex:none}
 .onRow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:var(--panel);padding:12px 14px;text-align:left;cursor:pointer;border:0;color:var(--sand);font:600 14px var(--body);clip-path:none;min-height:0;text-transform:none;letter-spacing:0}
+.onRow:focus-visible{outline:3px solid var(--sol);outline-offset:-3px}
+.onRow.go{border-left:4px solid var(--sol);padding:14px 14px 14px 12px}
+.onRow.go b{font-size:23px}
+.onRow.quiet{background:rgba(18,50,71,.55);padding:9px 12px}
+.onRow.quiet b{font-size:16px}
+.onRow.quiet small{font-size:12px}
+.onRow .onRm{grid-row:1/3;grid-column:3;clip-path:none;min-height:36px;padding:0 10px!important;background:none!important;color:var(--sea)!important;font:700 12px var(--body);text-transform:none;letter-spacing:0;border:1px solid rgba(126,202,201,.35)!important}
+.onRow .onRm.sure{background:#F2A7A0!important;color:var(--navy)!important;border-color:transparent!important}
+.onRow:has(.onRm){grid-template-columns:1fr auto auto}
+.onSec{font:800 12px var(--disp);letter-spacing:1.4px;text-transform:uppercase;color:var(--sea);margin:6px 0 -2px}
+.onSec:first-child{margin-top:0}
+#onFinBtn{clip-path:none;min-height:40px;padding:0 12px!important;background:none!important;color:var(--sea)!important;border:1px dashed rgba(126,202,201,.4)!important;font:700 13px var(--body);text-transform:none;letter-spacing:0;text-align:left;display:flex;justify-content:space-between;align-items:center}
+#onFin{display:grid;gap:6px}#onFin[hidden]{display:none}
+.onMe{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;width:100%;clip-path:none;min-height:0;padding:10px 14px!important;background:var(--panel)!important;color:var(--sand)!important;text-align:left;text-transform:none;letter-spacing:0;border:0!important}
+.onMe b{font:italic 900 20px/1 var(--disp);text-transform:uppercase}
+.onMe small{grid-column:1;font:600 13px var(--body);color:rgba(236,229,221,.7)}
+.onMe span.go{grid-row:1/3;grid-column:2;font:700 13px var(--body);color:var(--sea)}
 .onRow b{font:italic 900 20px/1 var(--disp);text-transform:uppercase}
 .onRow small{grid-column:1;color:rgba(236,229,221,.7);font:500 13px var(--body)}
 .onRow .tag{grid-row:1/3;grid-column:2;font:800 12px var(--disp);letter-spacing:1px;text-transform:uppercase;padding:6px 8px;background:rgba(236,229,221,.12)}
@@ -181,7 +199,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 document.body.insertAdjacentHTML('beforeend',`
 <div class="ov" id="onMatches"><div class="card">
   <span class="kick">Your matches</span><h2>Head 2 Head</h2>
-  <div class="onPCard" id="onCard"></div>
+  <div id="onCard"></div>
   <div class="onList" id="onList"></div>
   <p id="onEmpty" hidden>No matches yet. Tap Challenge a friend on the home screen to send a friend a link.</p>
   <button class="link" id="onListBack">Back</button>
@@ -299,21 +317,46 @@ async function openMatch(id){
   showCard(v);
 }
 
+/* your turn first and loud, their turn quieter, finished tucked away behind one button */
+let finOpen=false;
+function renderList(ms){
+  $('onEmpty').hidden=ms.length>0;
+  const mine=v=>v.you===0&&!v.players[1]&&v.status!=='done';   // nobody joined yet: you can cancel it
+  const row=(v,kind)=>{const st=status(v),vs=v.you!==null&&v.players[1-v.you]?`vs ${esc(others(v))}${othersTag(v)}`:"Nobody's joined yet";
+    const rm=kind==='fin'?'<button class="onRm" data-rm="hide">Remove</button>':mine(v)?'<button class="onRm" data-rm="cancel">Cancel</button>':'';
+    return`<div class="onRow ${kind==='go'?'go':'quiet'}" role="button" tabindex="0" data-id="${esc(v.id)}"><b>${esc(modeLabel(v))}</b><span class="tag ${st.go?'go':''}">${st.tag}</span><small>${vs}</small>${rm}</div>`};
+  const go=ms.filter(v=>v.yourTurn&&v.status!=='done'),wait=ms.filter(v=>!v.yourTurn&&v.status!=='done'),fin=ms.filter(v=>v.status==='done');
+  let h='';
+  if(go.length)h+=`<p class="onSec">Your turn · ${go.length}</p>`+go.map(v=>row(v,'go')).join('');
+  if(wait.length)h+=`<p class="onSec">Their turn · ${wait.length}</p>`+wait.map(v=>row(v,'wait')).join('');
+  if(fin.length)h+=`<button id="onFinBtn" aria-expanded="${finOpen}">Finished (${fin.length})<span aria-hidden="true">${finOpen?'▴':'▾'}</span></button><div id="onFin"${finOpen?'':' hidden'}>${fin.map(v=>row(v,'fin')).join('')}</div>`;
+  $('onList').innerHTML=h;
+  const byId=id=>ms.find(v=>v.id===id);
+  const openRow=v=>{if((v.yourTurn&&v.status!=='done')||replayDue(v))play(v);else showCard(v)};
+  $('onList').onclick=async e=>{
+    if(e.target.closest('#onFinBtn')){finOpen=!finOpen;return renderList(ms)}
+    const rm=e.target.closest('.onRm'),r=e.target.closest('.onRow');if(!r)return;const v=byId(r.dataset.id);if(!v)return;
+    if(!rm)return openRow(v);
+    if(rm.dataset.rm==='cancel'&&!rm.classList.contains('sure')){rm.classList.add('sure');rm.textContent='Sure?';setTimeout(()=>{if(rm.isConnected){rm.classList.remove('sure');rm.textContent='Cancel'}},3000);return}
+    rm.disabled=true;
+    const res=await Online.act(v.id,{action:rm.dataset.rm});
+    if(!res.ok&&res.status!==404){rm.disabled=false;return Online.down(res)?serverDown():toast("Couldn't change that match. Try again.")}
+    toast(rm.dataset.rm==='hide'?'Removed from your list':'Match cancelled');
+    renderList(ms.filter(x=>x.id!==v.id));
+  };
+  $('onList').onkeydown=e=>{const r=e.target.classList&&e.target.classList.contains('onRow')&&e.target;if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const v=byId(r.dataset.id);if(v)openRow(v)}};
+}
 async function openList(){
   if(!await ensurePlayer())return backHome();
   const r=await Online.list();
   if(!r.ok){serverDown();return backHome()}
   hideAll();
   const p=r.body.player;window.__h2hName=p.name;lastPlayer=p;sawPlayer(p);
-  const best=[p.best.target?`Target best ${p.best.target} hits`:'',p.best.wood?`Woodwork best ${p.best.wood} shots`:''].filter(Boolean).join(' · ');
-  $('onCard').innerHTML=`<b>${esc(p.name)}${p.tag?`<span class="ntag">${esc(p.tag)}</span>`:''}</b><small>${p.w}–${p.l}–${p.d} (W–L–D)${best?' · '+esc(best):''}</small><button class="link" id="onTagEdit">${p.tag?'Change name tag':'Add a name tag'}</button>`;
-  $('onTagEdit').onclick=()=>{$('onMatches').classList.remove('on');openTag('edit')};
-  const ms=r.body.matches;
-  $('onEmpty').hidden=ms.length>0;
-  $('onList').innerHTML=ms.map((v,i)=>{const st=status(v);return`<button class="onRow" data-i="${i}"><b>${esc(modeLabel(v))}</b><span class="tag ${st.go?'go':''}">${st.tag}</span><small>vs ${esc(others(v))}${othersTag(v)}</small></button>`}).join('');
-  $('onList').onclick=e=>{const b=e.target.closest('.onRow');if(!b)return;const v=ms[+b.dataset.i];if((v.yourTurn&&v.status!=='done')||replayDue(v))play(v);else showCard(v)};
+  $('onCard').innerHTML=`<button class="onMe" id="onMeBtn"><b>${esc(p.name)}${p.tag?`<span class="ntag">${esc(p.tag)}</span>`:''}</b><small>${p.w}–${p.l}–${p.d} (W–L–D)</small><span class="go">Profile ›</span></button>`;
+  $('onMeBtn').onclick=()=>{$('onMatches').classList.remove('on');Profile.open()};
+  renderList(r.body.matches);
   $('onMatches').classList.add('on');
-  setBadge(ms.filter(v=>v.yourTurn&&v.status!=='done').length);
+  setBadge(r.body.matches.filter(v=>v.yourTurn&&v.status!=='done').length);
 }
 /* home screen Head 2 Head panel */
 function renderPanel(p,waiting){
