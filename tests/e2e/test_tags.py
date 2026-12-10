@@ -40,3 +40,29 @@ def test_tag_step_in_setup_and_label_in_matches(browser, dev_url):
     A.evaluate("OnlineUI.openList()"); A.wait_for_selector('#onMatches.on')
     assert 'Ava R.' in A.eval_on_selector_all('#onList .ntag', 'els => els.map(e => e.textContent)')
     assert errs == []
+
+
+def test_home_add_tag_button(browser, dev_url):
+    """No tag yet: '+ Add name tag' sits under your name on the home Head 2 Head card."""
+    errs = []
+    P = open_game(browser, dev_url, errs); setup_to_tag(P, 63)
+    P.click('#onTagSkip'); P.wait_for_selector('#onIn.on')
+    P.click('#onInGo'); P.wait_for_function('window.__done === true')
+    P.evaluate("G.goMenu()"); P.wait_for_selector('#menu.on')
+    P.evaluate("OnlineUI.openDrawer('openH2H')")
+    P.wait_for_selector('#h2hAddTag:not([hidden])')
+    assert P.text_content('#h2hAddTag').strip() == '+ Add name tag'
+    # Not now closes without changes, back on the home menu
+    P.click('#h2hAddTag'); P.wait_for_selector('#onTag.on')
+    assert P.text_content('#onTagSkip').strip() == 'Not now'
+    P.click('#onTagSkip'); P.wait_for_selector('#menu.on')
+    assert P.query_selector('#onTag.on') is None
+    # add it: tag shows next to the name, button goes away, still on home
+    P.click('#h2hAddTag'); P.wait_for_selector('#onTag.on')
+    P.fill('#onFirst', 'jo'); P.fill('#onInit', 'k'); P.click('#onTagGo')
+    P.wait_for_selector('#h2hName .ntag')
+    assert P.text_content('#h2hName .ntag') == 'Jo K.'
+    assert P.is_hidden('#h2hAddTag')
+    assert P.query_selector('#menu.on') is not None
+    assert P.query_selector('#onMatches.on') is None
+    assert errs == []

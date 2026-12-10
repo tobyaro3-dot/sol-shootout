@@ -118,17 +118,19 @@ $('onInGo').onclick=()=>finish(true);
 const ntag=t=>t?`<span class="ntag">${esc(t)}</span>`:'';
 let newPlayer=null,tagFrom=null;
 function openTag(from){tagFrom=from;$('onTagMsg').textContent='';$('onFirst').value='';$('onInit').value='';
-  $('onTagSkip').textContent=from==='setup'?'Skip for now':'Remove my tag';show('onTag');setTimeout(()=>$('onFirst').focus(),50)}
+  $('onTagSkip').textContent=from==='setup'?'Skip for now':from==='home'?'Not now':'Remove my tag';show('onTag');setTimeout(()=>$('onFirst').focus(),50)}
 function showIn(tag){$('onInName').innerHTML=esc(newPlayer.player.name)+ntag(tag);$('onInCode').textContent=newPlayer.recovery;show('onIn')}
 async function saveTag(first,initial){
   if(busy)return;busy=true;$('onTagMsg').textContent='';
   const r=await Online.api('POST','/api/player',{action:'tag',first,initial});busy=false;
-  if(r.ok){const t=r.body.player.tag;if(tagFrom==='setup')return showIn(t);show(null);return openList()}
+  if(r.ok){const t=r.body.player.tag;if(tagFrom==='setup')return showIn(t);if(tagFrom==='home')return tagHome(r.body.player);show(null);return openList()}
   if(r.status===400)$('onTagMsg').textContent=first==null?"Couldn't remove your tag. Try again.":(/^[A-Za-z][A-Za-z'-]{1,11}$/.test(first.trim())&&/^[A-Za-z]$/.test(initial.trim())?'Pick a different first name.':'Use letters only: your first name and one letter for your last name.');
   else serverDown();
 }
 $('onTagGo').onclick=()=>saveTag($('onFirst').value,$('onInit').value);
-$('onTagSkip').onclick=()=>{if(tagFrom==='setup')return showIn(null);saveTag(null,null)};
+$('onTagSkip').onclick=()=>{if(tagFrom==='setup')return showIn(null);if(tagFrom==='home')return tagHome(null);saveTag(null,null)};
+/* back to the home menu after the + Add name tag button */
+function tagHome(p){show(null);if(menuWasOn)$('menu').classList.add('on');menuWasOn=false;if(p&&window.OnlineUI.tagged)OnlineUI.tagged(p)}
 $('onCodeGo').onclick=async()=>{
   if(busy)return;busy=true;$('onCodeMsg').textContent='';
   const r=await Online.recover($('onCode').value);busy=false;
@@ -297,7 +299,7 @@ function renderPanel(p,waiting){
   const has=!!p;
   $('h2hName').innerHTML=has?esc(p.name)+(p.tag?`<span class="ntag">${esc(p.tag)}</span>`:''):'';
   $('h2hSub').textContent=has?'':'Make your player to play your friends';$('h2hSub').hidden=has;
-  $('h2hRec').hidden=!has;$('h2hMake').hidden=has;$('h2hGo').hidden=!has;$('h2hWait').hidden=!has;$('h2hMore').hidden=!has;
+  $('h2hAddTag').hidden=!has||!!p.tag;$('h2hRec').hidden=!has;$('h2hMake').hidden=has;$('h2hGo').hidden=!has;$('h2hWait').hidden=!has;$('h2hMore').hidden=!has;
   if(!has){closePick();renderHints(null,0);return}
   $('h2hW').textContent=p.w;$('h2hL').textContent=p.l;$('h2hD').textContent=p.d;
   $('h2hWaitT').textContent=waiting?`${waiting} match${waiting===1?'':'es'} waiting for you`:'No matches waiting · Your matches';
@@ -319,6 +321,8 @@ function openDrawer(id){
 }
 for(const [b] of DRAWERS)$(b).onclick=()=>openDrawer($(b).getAttribute('aria-expanded')==='true'?null:b);
 OnlineUI.openDrawer=openDrawer;
+$('h2hAddTag').onclick=()=>openTag('home');
+OnlineUI.tagged=p=>{lastPlayer=Object.assign({},lastPlayer||{},p);refreshBadge(true)};
 function setBadge(n){if(lastPlayer)renderPanel(lastPlayer,n)}
 let lastPlayer=null;
 function closePick(){$('h2hPick').hidden=true;$('h2hGo').setAttribute('aria-expanded','false')}
