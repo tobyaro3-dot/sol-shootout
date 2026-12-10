@@ -100,8 +100,9 @@ addEventListener('keydown',e=>{if(!$('onNum').classList.contains('on'))return;
   if(/^[0-9]$/.test(e.key))$('onPad').querySelector(`[data-k="${e.key}"]`).click();else if(e.key==='Backspace')setDigits(digits.slice(0,-1));else if(e.key==='Enter'&&digits)$('onNumGo').click()});
 $('onOpts').addEventListener('click',e=>{const b=e.target.closest('.onOpt');if(!b)return;pick=shown[+b.dataset.i];$('onNumPrev').textContent=`${pick.adj} ${pick.noun}`;setDigits('');show('onNum')});
 $('onMore').onclick=rollNames;
-$('onHave').onclick=()=>{$('onCodeMsg').textContent='';$('onCode').value='';show('onRecover');setTimeout(()=>$('onCode').focus(),50)};
-for(const b of document.querySelectorAll('.onBack'))b.onclick=()=>{const cur=b.closest('.ov').id;if(cur==='onName')finish(false);else show('onName')};
+$('onHave').onclick=()=>{codeOnly=false;$('onCodeMsg').textContent='';$('onCode').value='';show('onRecover');setTimeout(()=>$('onCode').focus(),50)};
+let codeOnly=false;   // the code screen opened from a full match: Back leaves instead of going to the name picker
+for(const b of document.querySelectorAll('.onBack'))b.onclick=()=>{const cur=b.closest('.ov').id;if(cur==='onName'||(cur==='onRecover'&&codeOnly)){codeOnly=false;finish(false)}else show('onName')};
 
 let busy=false;
 $('onNumGo').onclick=async()=>{
@@ -118,17 +119,18 @@ $('onInGo').onclick=()=>finish(true);
 const ntag=t=>t?`<span class="ntag">${esc(t)}</span>`:'';
 let newPlayer=null,tagFrom=null;
 function openTag(from){tagFrom=from;$('onTagMsg').textContent='';$('onFirst').value='';$('onInit').value='';
-  $('onTagSkip').textContent=from==='setup'?'Skip for now':from==='home'?'Not now':'Remove my tag';show('onTag');setTimeout(()=>$('onFirst').focus(),50)}
+  const hasTag=!!(lastPlayer&&lastPlayer.tag);
+  $('onTagSkip').textContent=from==='setup'?'Skip for now':from==='home'||(from==='profile'&&!hasTag)?'Not now':'Remove my tag';show('onTag');setTimeout(()=>$('onFirst').focus(),50)}
 function showIn(tag){$('onInName').innerHTML=esc(newPlayer.player.name)+ntag(tag);$('onInCode').textContent=newPlayer.recovery;show('onIn')}
 async function saveTag(first,initial){
   if(busy)return;busy=true;$('onTagMsg').textContent='';
   const r=await Online.api('POST','/api/player',{action:'tag',first,initial});busy=false;
-  if(r.ok){const t=r.body.player.tag;if(tagFrom==='setup')return showIn(t);if(tagFrom==='home')return tagHome(r.body.player);show(null);return openList()}
+  if(r.ok){const t=r.body.player.tag;if(tagFrom==='setup')return showIn(t);if(tagFrom==='home')return tagHome(r.body.player);if(tagFrom==='profile'){lastPlayer=r.body.player;show(null);return Profile.open()}show(null);return openList()}
   if(r.status===400)$('onTagMsg').textContent=first==null?"Couldn't remove your tag. Try again.":(/^[A-Za-z][A-Za-z'-]{1,11}$/.test(first.trim())&&/^[A-Za-z]$/.test(initial.trim())?'Pick a different first name.':'Use letters only: your first name and one letter for your last name.');
   else serverDown();
 }
 $('onTagGo').onclick=()=>saveTag($('onFirst').value,$('onInit').value);
-$('onTagSkip').onclick=()=>{if(tagFrom==='setup')return showIn(null);if(tagFrom==='home')return tagHome(null);saveTag(null,null)};
+$('onTagSkip').onclick=()=>{if(tagFrom==='setup')return showIn(null);if(tagFrom==='home')return tagHome(null);if(tagFrom==='profile'&&!(lastPlayer&&lastPlayer.tag)){show(null);return Profile.open()}saveTag(null,null)};
 /* back to the home menu after the + Add name tag button */
 function tagHome(p){show(null);if(menuWasOn)$('menu').classList.add('on');menuWasOn=false;if(p&&window.OnlineUI.tagged)OnlineUI.tagged(p)}
 $('onCodeGo').onclick=async()=>{
@@ -154,7 +156,7 @@ async function ensurePlayer(){
 
 /* a player with games on their account has played before: no first-time hints, even on a new phone */
 function sawPlayer(p){if(p&&(p.w+p.l+p.d>0||(p.best&&(p.best.target||p.best.wood)))&&window.G&&G.tipsDone)G.tipsDone()}
-window.OnlineUI={ensurePlayer,toast,serverDown,DOWN,esc,sawPlayer};
+window.OnlineUI={ensurePlayer,toast,serverDown,DOWN,esc,sawPlayer,openTag};
 
 /* ---------- Head 2 Head list, match card, links ---------- */
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -184,6 +186,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <div class="onVs" id="omVs"></div>
   <button id="omPlay" hidden>Play your turn</button>
   <button id="omRetry" hidden>Try again</button>
+  <button class="ghost" id="omCode" hidden>Use my player code</button>
   <button class="link" id="omList">Head 2 Head</button>
   <button class="link" id="omMenu">Home</button>
 </div></div>`);
@@ -218,7 +221,7 @@ function autoShare(v){if(navigator.share)navigator.share({text:shareText(v),url:
 
 function hideAll(){for(const id of ['onMatches','onMatch','menu','penSel','tpSel','woodSel','end'])$(id)&&$(id).classList.remove('on')}
 function showCard(v,msg){
-  hideAll();cur=v;
+  hideAll();cur=v;$('omCode').hidden=true;
   const st=status(v);
   $('omKick').textContent=modeLabel(v);
   $('omT').textContent=msg||(v.status==='done'?verdict(v):v.yourTurn?'Your turn':v.you===0&&!v.players[1]?'Waiting for a friend':'Their turn');
@@ -241,9 +244,17 @@ function showCard(v,msg){
 }
 function showMsg(msg){
   hideAll();cur=null;$('omKick').textContent='Head 2 Head';$('omT').textContent=msg;$('omS').textContent='';$('omVs').innerHTML='';
-  $('omPlay').hidden=true;$('omShare').hidden=true;$('omRetry').hidden=true;$('omFriend').hidden=true;$('onMatch').classList.add('on');
+  $('omPlay').hidden=true;$('omShare').hidden=true;$('omRetry').hidden=true;$('omFriend').hidden=true;$('omCode').hidden=true;$('onMatch').classList.add('on');
 }
 let cur=null;
+/* someone else is in your seat: usually it's you, signed in on another device (like the Home Screen app) */
+function showFull(id){
+  showMsg('This match is full.');
+  $('omS').textContent='Already in this match on another device or your Home Screen app? Open it there, or use your player code here.';
+  $('omCode').hidden=false;
+  $('omCode').onclick=()=>{$('onMatch').classList.remove('on');$('onCodeMsg').textContent='';$('onCode').value='';codeOnly=true;show('onRecover');
+    done=v=>{codeOnly=false;if(v)openMatch(id);else backHome()};setTimeout(()=>$('onCode').focus(),50)};
+}
 $('omPlay').onclick=()=>cur&&play(cur);
 $('omShare').onclick=()=>cur&&shareMatch(cur);
 $('omList').onclick=()=>openList();
@@ -268,12 +279,12 @@ async function openMatch(id){
   let v=r.body.match;
   if(v.you===null){
     if(v.mode!=='pen'){
-      if(v.players[1])return showMsg('This match is full.');
+      if(v.players[1])return showFull(id);
       r=await Online.act(id,{action:'join'});
-      if(r.status===409&&r.body.error==='full')return showMsg('This match is full.');
+      if(r.status===409&&r.body.error==='full')return showFull(id);
       if(!r.ok)return showMsg(Online.down(r)?DOWN:"This match expired or doesn't exist.");
       v=r.body.match;
-    }else if(v.players[1])return showMsg('This match is full.');
+    }else if(v.players[1])return showFull(id);
     else if(!v.yourTurn)return showCard(v,`Waiting for ${v.players[0].name} to shoot first`);
   }
   if(v.yourTurn&&v.status!=='done')return play(v);
