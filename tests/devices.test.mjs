@@ -51,7 +51,7 @@ test('players from before this change still sign in and get a code to show', asy
   const { body } = await create(db);
   const id = await db.get(`pk:${sha256(body.key)}`);
   const p = await db.get(`p:${id}`);
-  p.kh = sha256(body.key); delete p.keys; delete p.rc; await db.set(`p:${id}`, p);   // the old shape
+  p.kh = sha256(body.key); await db.set(`p:${id}`, p); await db.del(`pkeys:${id}`); await db.del(`prc:${id}`);   // the old shape
   assert.ok(await ok(db, body.key));
   const r = await me(db, body.key, { profile: '1' });
   assert.equal(r.body.devices, 1);
@@ -79,4 +79,59 @@ test('sign out of this device leaves the others signed in', async () => {
   assert.equal((await act(db, b, { action: 'signout' })).status, 200);
   assert.equal(await ok(db, b), false); assert.ok(await ok(db, body.key));
   assert.equal((await act(db, b, { action: 'signout' })).status, 401);
+});
+
+/* review fixes: signed-in devices live in their own list, so a stale copy of the player can't hide one */
+const live = async (db, keys) => (await Promise.all(keys.map(k => ok(db, k)))).filter(Boolean).length;
+
+test('two sign-ins at the same moment are both listed and both can be signed out', async () => {
+  const db = fakeDb();
+  const { body } = await create(db);
+  const [r1, r2] = await Promise.all([recover(db, body.recovery), recover(db, body.recovery)]);
+  const keys = [body.key, r1.body.key, r2.body.key];
+  assert.equal((await me(db, body.key, { profile: '1' })).body.devices, await live(db, keys));
+  await act(db, body.key, { action: 'signout_others' });
+  assert.equal(await live(db, keys), 1);
+});
+
+test('a stale copy of the player saved after a sign-in does not hide the new device', async () => {
+  const db = fakeDb();
+  const { body } = await create(db);
+  const id = await db.get(`pk:${sha256(body.key)}`), stale = await db.get(`p:${id}`);
+  const b = (await recover(db, body.recovery)).body.key;
+  await db.set(`p:${id}`, stale);                       // e.g. a round save that loaded the player earlier
+  assert.equal((await me(db, b, { profile: '1' })).body.devices, 2);
+  await act(db, body.key, { action: 'signout_others' });
+  assert.equal(await ok(db, b), false);
+});
+
+test('an old-shape player stays signed in, and signing out really signs out', async () => {
+  const db = fakeDb();
+  const { body } = await create(db);
+  const id = await db.get(`pk:${sha256(body.key)}`), p = await db.get(`p:${id}`);
+  await db.del(`pkeys:${id}`); p.kh = sha256(body.key); await db.set(`p:${id}`, p);   // as saved before this change
+  assert.ok(await ok(db, body.key));
+  const b = (await recover(db, body.recovery)).body.key;
+  await db.set(`p:${id}`, p);                           // stale old-shape write after the move
+  assert.equal((await act(db, b, { action: 'signout' })).status, 200);
+  assert.equal(await ok(db, b), false);
+  assert.ok(await ok(db, body.key));
+});
+
+test('a key that is not on the player list does not sign in', async () => {
+  const db = fakeDb();
+  const { body } = await create(db);
+  const id = await db.get(`pk:${sha256(body.key)}`);
+  await db.set(`pk:${sha256('forged-or-orphaned')}`, id);
+  assert.equal(await ok(db, 'forged-or-orphaned'), false);
+});
+
+test('showing the code twice at once still gives one code', async () => {
+  const db = fakeDb();
+  const { body } = await create(db);
+  const id = await db.get(`pk:${sha256(body.key)}`);
+  await db.del(`prc:${id}`);                            // a player from before codes were kept
+  const [a, b] = await Promise.all([me(db, body.key, { profile: '1' }), me(db, body.key, { profile: '1' })]);
+  assert.equal(a.body.code, b.body.code);
+  assert.equal((await me(db, body.key, { profile: '1' })).body.code, a.body.code);
 });
