@@ -147,10 +147,17 @@ button.ghost{background:var(--panel);color:var(--sand);border:0}
 button:active{transform:translateX(3px)}
 button.link{clip-path:none;background:none;color:var(--sea);font:600 14px var(--body);text-transform:none;letter-spacing:0;min-height:44px;padding:0;text-decoration:none}
 button.link::after{content:"  \2192"}
-.homeFoot{display:flex;justify-content:space-between;align-items:center;gap:12px}
-button.link.hf{display:inline-flex;align-items:center;gap:8px;font-size:15px}
-button.link.hf::after{content:none}
-.hfI{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;flex:none}
+.homeFoot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px}
+.homeFoot button.hf{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:clamp(8px,2.4vw,10px);align-items:center;text-align:left;min-height:66px;padding:10px 12px;background:var(--panel)!important;color:var(--sand)!important;border:0!important;border-left:3px solid var(--sea)!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);text-transform:none;letter-spacing:0;font-style:normal;cursor:pointer;transition:background .15s,color .15s}
+.homeFoot button.hf .hfB{grid-row:1/3;width:clamp(34px,10vw,40px);height:clamp(34px,10vw,40px);border-radius:50%;display:grid;place-items:center;background:rgba(126,202,201,.14);color:var(--sea);transition:transform .15s}
+.homeFoot button.hf .hfT{font:italic 900 clamp(15px,4.7vw,19px)/1 var(--disp);white-space:nowrap;text-transform:uppercase;align-self:end}
+.homeFoot button.hf .hfS{font:700 11px/1.2 var(--disp);letter-spacing:1px;text-transform:uppercase;color:var(--sea);opacity:.9;align-self:start;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#profBtn{border-left-color:var(--sol)!important}#profBtn .hfB{background:rgba(229,218,26,.16);color:var(--sol)}
+.homeFoot button.hf:active,.homeFoot button.hf.pressed{background:var(--sol)!important;color:var(--navy)!important}
+.homeFoot button.hf:active .hfS,.homeFoot button.hf:active .hfB{color:var(--navy);background:rgba(9,32,45,.12)}
+.homeFoot button.hf:active .hfB{transform:scale(.92)}
+.homeFoot button.hf:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
+.hfI{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
 .hfI .dot{fill:currentColor;stroke:none}
 #penBack::after,#wdBack::after,#tpBack::after{content:none}#penBack::before,#wdBack::before,#tpBack::before{content:"\2190  "}
 .kick{display:block;font:700 13px var(--disp);letter-spacing:3px;text-transform:uppercase;color:var(--sol)}
@@ -371,7 +378,10 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
     </section>
     </div>
   </section>
-  <div class="homeFoot"><button class="link hf" id="howBtn"><svg class="hfI" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4"/><circle class="dot" cx="12" cy="17.4" r=".6"/></svg>How to play</button><button class="link hf" id="profBtn"><svg class="hfI" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3.4"/><path d="M5.6 18.7a7.4 7.4 0 0 1 12.8 0"/></svg>Profile</button></div>
+  <div class="homeFoot">
+    <button class="hf" id="howBtn"><span class="hfB"><svg class="hfI" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4"/><circle class="dot" cx="12" cy="17.4" r=".6"/></svg></span><span class="hfT">How to play</span><span class="hfS">The basics</span></button>
+    <button class="hf" id="profBtn"><span class="hfB"><svg class="hfI" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3.4"/><path d="M5.6 18.7a7.4 7.4 0 0 1 12.8 0"/></svg></span><span class="hfT">Profile</span><span class="hfS" id="profSub">Your stats</span></button>
+  </div>
 </div></div>
 
 <div class="pow" id="pow"><div class="track"><i class="bar-line"></i><div class="fill" id="powF"></div></div></div>
