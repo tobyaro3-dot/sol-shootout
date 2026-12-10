@@ -869,6 +869,9 @@ const musicLevel=()=>SFX.music&&SFX.music($('menu').classList.contains('on')||S.
 new MutationObserver(musicLevel).observe($('menu'),{attributes:true,attributeFilter:['class']});
 function muteLabel(){$('mute').setAttribute('aria-label',SFX.muted?'Sound off':'Sound on');$('mute').classList.toggle('off',SFX.muted)}
 $('mute').onclick=e=>{e.stopPropagation();SFX.init();SFX.toggleMute();muteLabel()};muteLabel();
+function musicLabel(){const off=SFX.musicOff;$('musicBtn').classList.toggle('off',off);$('musicBtn').setAttribute('aria-pressed',off?'false':'true');$('musicBtn').setAttribute('aria-label',off?'Music off':'Music on');$('pMusic').textContent=off?'Music: Off':'Music: On'}
+const flipMusic=e=>{e.stopPropagation();SFX.init();SFX.toggleMusic();musicLabel()};
+$('musicBtn').onclick=flipMusic;$('pMusic').onclick=flipMusic;$('musicBtn').addEventListener('pointerdown',e=>e.stopPropagation());musicLabel();
 $('mute').addEventListener('pointerdown',e=>e.stopPropagation());
 $('toMenu').onclick=()=>{$('end').classList.remove('on');document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;$('menu').classList.add('on');S.phase='menu'};
 

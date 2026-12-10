@@ -3,11 +3,13 @@ window.SFX=(()=>{
 let ctx=null,master=null,crowdGain=null,muted=false,quiet=false;
 /* background music: its own path to the speakers, so the quiet home-screen demo doesn't silence it */
 const MUSIC='music/stadium-energy.m4a',LEVEL={menu:0.5,play:0.2};
-let musicOut=null,musicGain=null,musicOn=false,level='menu',ducked=false,duckT=null;
+let musicOut=null,musicGain=null,musicOn=false,level='menu',ducked=false,duckT=null,musicOff=false;
+try{musicOff=localStorage.getItem('solShootMusic')==='0'}catch(e){}
+const musicVol=()=>(muted||musicOff)?0:1;
 function musicTarget(){return LEVEL[level]*(ducked?0.4:1)}
 function setMusic(){if(musicGain)musicGain.gain.setTargetAtTime(musicTarget(),ctx.currentTime,0.25)}
 function loadMusic(){
-  musicOut=ctx.createGain();musicOut.gain.value=muted?0:1;musicOut.connect(ctx.destination);
+  musicOut=ctx.createGain();musicOut.gain.value=musicVol();musicOut.connect(ctx.destination);
   musicGain=ctx.createGain();musicGain.gain.value=0;musicGain.connect(musicOut);
   fetch(MUSIC).then(r=>{if(!r.ok)throw new Error('music');return r.arrayBuffer()})
     .then(b=>new Promise((ok,no)=>{const p=ctx.decodeAudioData(b,ok,no);if(p&&p.then)p.then(ok,no)}))
@@ -59,9 +61,12 @@ return{
   get muted(){return muted},
   /* 'menu' (home screen) or 'play' (in a game) */
   music(l){if(!LEVEL[l]||l===level)return;level=l;if(ctx)setMusic()},
-  musicState(){return{playing:musicOn&&!!ctx&&ctx.state==='running',level,gain:musicTarget(),muted}},
+  musicState(){return{playing:musicOn&&!!ctx&&ctx.state==='running',level,gain:musicTarget(),muted,musicOff}},
+  get musicOff(){return musicOff},
+  /* music on/off on its own; the sound button still silences everything */
+  toggleMusic(){musicOff=!musicOff;try{localStorage.setItem('solShootMusic',musicOff?'0':'1')}catch(e){}if(musicOut)musicOut.gain.setTargetAtTime(musicVol(),now(),0.1);return musicOff},
   setQuiet(q){quiet=q;if(master)master.gain.setTargetAtTime((muted||quiet)?0:0.9,now(),0.08)},
-  toggleMute(){muted=!muted;try{localStorage.setItem('solShootMute',muted?'1':'0')}catch(e){}if(master)master.gain.setTargetAtTime((muted||quiet)?0:0.9,now(),0.05);if(musicOut)musicOut.gain.setTargetAtTime(muted?0:1,now(),0.1);return muted},
+  toggleMute(){muted=!muted;try{localStorage.setItem('solShootMute',muted?'1':'0')}catch(e){}if(master)master.gain.setTargetAtTime((muted||quiet)?0:0.9,now(),0.05);if(musicOut)musicOut.gain.setTargetAtTime(musicVol(),now(),0.1);return muted},
   whistle(){if(!ctx)return;const t=now();[0,0.18].forEach((dl,i)=>{const o=ctx.createOscillator(),lfo=ctx.createOscillator(),lg=ctx.createGain(),g=ctx.createGain();
     o.type='sine';o.frequency.value=2950;lfo.frequency.value=32;lg.gain.value=160;lfo.connect(lg).connect(o.frequency);
     const len=i?0.42:0.14;g.gain.setValueAtTime(0.0001,t+dl);g.gain.exponentialRampToValueAtTime(0.22,t+dl+0.02);g.gain.setValueAtTime(0.22,t+dl+len-0.04);g.gain.exponentialRampToValueAtTime(0.0001,t+dl+len);
