@@ -39,7 +39,7 @@ document.body.insertAdjacentHTML('beforeend',`<div class="ov" id="pfScreen"><div
   <div class="pfDevs">
     <p id="pfDev" aria-live="polite"></p>
     <button class="ghost" id="pfShow">Show my code</button>
-    <div id="pfCode" hidden><p>Your player code. Use it to sign in on another phone, tablet or browser.</p><div class="onCodeBig" id="pfCodeBig"></div><p>Screenshot it or ask a parent to save it.</p></div>
+    <div id="pfCode" hidden><p>Your player code. Use it to sign in on another phone, tablet or browser.</p><div class="onCodeBig" id="pfCodeBig"></div><p>Screenshot it or ask a parent to save it.</p><button class="link" id="pfNewCode">Get a new code</button></div>
     <button class="ghost" id="pfOthers" hidden>Sign out other devices</button>
     <div id="pfAsk" hidden role="alertdialog" aria-labelledby="pfAskT"><p id="pfAskT"></p><div class="pfBtns"><button id="pfYes"></button><button class="ghost" id="pfNo">Cancel</button></div></div>
     <button class="link" id="pfOut">Sign out of this device</button>
@@ -68,8 +68,9 @@ function render(){
 }
 function closeAsk(){ask=null;$('pfAsk').hidden=true}
 function openAsk(kind){
-  ask=kind;$('pfAsk').hidden=false;$('pfCode').hidden=true;$('pfShow').textContent='Show my code';
-  if(kind==='others'){const n=data.devices-1;
+  ask=kind;$('pfAsk').hidden=false;if(kind!=='code'){$('pfCode').hidden=true;$('pfShow').textContent='Show my code'}
+  if(kind==='code'){$('pfAskT').textContent='Get a new code? Your old code will stop working. Devices already signed in stay signed in.';$('pfYes').textContent='Get new code'}
+  else if(kind==='others'){const n=data.devices-1;
     $('pfAskT').textContent=`Sign out your ${n===1?'other device':`${n} other devices`}? They'll need your player code to get back in.`;
     $('pfYes').textContent='Sign them out';}
   else{$('pfAskT').innerHTML=`Save your player code first: <b class="onCodeBig" style="display:block;margin:6px 0">${esc(data.code)}</b>You'll need it to get back in on this device.`;
@@ -98,10 +99,12 @@ $('pfBack').onclick=()=>{close();OnlineUI.backHome()};
 $('pfShow').onclick=()=>{if(!data)return;const show=$('pfCode').hidden;closeAsk();$('pfCode').hidden=!show;$('pfShow').textContent=show?'Hide my code':'Show my code'};
 $('pfOthers').onclick=()=>data&&openAsk('others');
 $('pfOut').onclick=()=>data&&openAsk('me');
+$('pfNewCode').onclick=()=>data&&openAsk('code');
 $('pfNo').onclick=closeAsk;
 $('pfYes').onclick=async()=>{
   if(busy||!ask)return;busy=true;const kind=ask;
-  const r=await Online.api('POST','/api/player',{action:kind==='others'?'signout_others':'signout'});busy=false;
+  const r=await Online.api('POST','/api/player',{action:kind==='others'?'signout_others':kind==='code'?'newcode':'signout'});busy=false;
+  if(kind==='code'&&r.ok){closeAsk();data.code=r.body.code;render();$('pfCode').hidden=false;$('pfShow').textContent='Hide my code';return OnlineUI.toast('New code ready. Save it!')}
   if(kind==='me'&&(r.ok||r.status===401)){Online.forget();close();OnlineUI.backHome();return OnlineUI.toast('Signed out of this device')}
   if(r.status===401)return lostSignIn();
   if(!r.ok){$('pfMsg').textContent=r.status===429?'Too many tries. Wait a minute and try again.':OnlineUI.DOWN;return}

@@ -135,3 +135,26 @@ test('showing the code twice at once still gives one code', async () => {
   assert.equal(a.body.code, b.body.code);
   assert.equal((await me(db, body.key, { profile: '1' })).body.code, a.body.code);
 });
+
+test('get a new code: the new one works, every old one stops working, devices stay signed in', async () => {
+  const db = fakeDb();
+  const { body } = await create(db);
+  const id = await db.get(`pk:${sha256(body.key)}`);
+  await db.del(`prc:${id}`);                                    // a player from before codes were kept...
+  const second = (await me(db, body.key, { profile: '1' })).body.code;   // ...so they got a second code
+  const r = await act(db, body.key, { action: 'newcode' });
+  assert.equal(r.status, 200);
+  assert.match(r.body.code, /^[A-HJKMNP-Z2-9]{3}-[A-HJKMNP-Z2-9]{3}$/);
+  assert.equal((await me(db, body.key, { profile: '1' })).body.code, r.body.code);
+  assert.equal((await recover(db, body.recovery)).status, 404);   // the original
+  assert.equal((await recover(db, second)).status, 404);          // and the one shown before
+  assert.equal((await recover(db, r.body.code)).status, 200);
+  assert.ok(await ok(db, body.key));
+});
+
+test('get a new code is limited to a few times an hour', async () => {
+  const db = fakeDb();
+  const { body } = await create(db);
+  for (let i = 0; i < 5; i++) assert.equal((await act(db, body.key, { action: 'newcode' })).status, 200);
+  assert.equal((await act(db, body.key, { action: 'newcode' })).status, 429);
+});

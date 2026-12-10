@@ -141,3 +141,16 @@ def test_profile_button_on_home_screen(browser, dev_url):
     assert A.query_selector('#profBtn svg') and A.query_selector('#howBtn svg')
     A.click('#profBtn'); A.wait_for_selector('#pfScreen.on'); A.wait_for_selector('#pfDev:not(:empty)')
     assert errs == []
+
+def test_get_a_new_code(browser, dev_url):
+    errs = []; A = open_game(browser, dev_url, errs); B = open_game(browser, dev_url, errs)
+    _, code = new_player(A); open_profile(A)
+    A.click('#pfShow'); A.wait_for_selector('#pfCode:not([hidden])')
+    A.click('#pfNewCode'); A.wait_for_selector('#pfAsk:not([hidden])')
+    assert 'stop working' in A.text_content('#pfAskT')
+    A.click('#pfYes'); A.wait_for_function("t => document.getElementById('pfCodeBig').textContent.trim() !== t", arg=code)
+    new = A.text_content('#pfCodeBig').strip()
+    assert A.is_visible('#pfCode')
+    assert B.evaluate("c => Online.recover(c).then(r => r.status)", code) == 404
+    assert B.evaluate("c => Online.recover(c).then(r => r.status)", new) == 200
+    assert errs == []
