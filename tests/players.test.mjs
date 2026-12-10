@@ -38,15 +38,13 @@ test('GET me needs the key', async () => {
   assert.equal((await me(db, 'wrong')).status, 401);
   const r = await me(db, body.key); assert.equal(r.status, 200); assert.equal(r.body.player.name, 'Neon Golazo 9');
 });
-test('recovery gives a new key and kills the old one', async () => {
+test('recovery gives a new key and signs in one more device', async () => {
   const db = fakeDb();
   const { body } = await create(db, { adj: 'Neon', noun: 'Golazo', num: 9 });
   const r = await recover(db, body.recovery);
   assert.equal(r.status, 200); assert.equal(r.body.player.name, 'Neon Golazo 9'); assert.notEqual(r.body.key, body.key);
-  assert.equal((await me(db, body.key)).status, 401);
+  assert.equal((await me(db, body.key)).status, 200);
   assert.equal((await me(db, r.body.key)).status, 200);
-  const again = await recover(db, body.recovery); assert.equal(again.status, 200);
-  assert.equal((await me(db, r.body.key)).status, 401);
 });
 test('recovery code is case and dash tolerant; unknown code is 404', async () => {
   const db = fakeDb();

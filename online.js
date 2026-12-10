@@ -18,7 +18,12 @@ async function api(method,path,body){
 const down=r=>r.status===0||r.status>=500;
 
 async function createPlayer(adj,noun,num){const r=await api('POST','/api/player',{adj,noun,num});if(r.ok)setKey(r.body.key);return r}
-async function recover(code){const r=await api('POST','/api/recover',{code});if(r.ok)setKey(r.body.key);return r}
+async function recover(code){
+  const old=getKey(),r=await api('POST','/api/recover',{code});
+  if(r.ok){setKey(r.body.key);
+    // switching players on this device: sign the old one out here so its key doesn't linger
+    if(old&&old!==r.body.key)fetch('/api/player',{method:'POST',headers:{'content-type':'application/json','x-player-key':old},body:JSON.stringify({action:'signout'})}).catch(()=>{});}
+  return r}
 
 async function share(url,text){
   try{if(navigator.share){await navigator.share({text,url});return'shared'}}catch(e){if(e&&e.name==='AbortError')return'cancelled'}
