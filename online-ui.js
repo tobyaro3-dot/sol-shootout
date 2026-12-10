@@ -295,7 +295,7 @@ async function openMatch(id){
     }else if(v.players[1])return showFull(id);
     else if(!v.yourTurn)return showCard(v,`Waiting for ${v.players[0].name} to shoot first`);
   }
-  if(v.yourTurn&&v.status!=='done')return play(v);
+  if((v.yourTurn&&v.status!=='done')||replayDue(v))return play(v);
   showCard(v);
 }
 
@@ -311,7 +311,7 @@ async function openList(){
   const ms=r.body.matches;
   $('onEmpty').hidden=ms.length>0;
   $('onList').innerHTML=ms.map((v,i)=>{const st=status(v);return`<button class="onRow" data-i="${i}"><b>${esc(modeLabel(v))}</b><span class="tag ${st.go?'go':''}">${st.tag}</span><small>vs ${esc(others(v))}${othersTag(v)}</small></button>`}).join('');
-  $('onList').onclick=e=>{const b=e.target.closest('.onRow');if(!b)return;const v=ms[+b.dataset.i];if(v.yourTurn&&v.status!=='done')play(v);else showCard(v)};
+  $('onList').onclick=e=>{const b=e.target.closest('.onRow');if(!b)return;const v=ms[+b.dataset.i];if((v.yourTurn&&v.status!=='done')||replayDue(v))play(v);else showCard(v)};
   $('onMatches').classList.add('on');
   setBadge(ms.filter(v=>v.yourTurn&&v.status!=='done').length);
 }
@@ -447,6 +447,24 @@ window.OnlinePlay={
   },
 };
 
+/* replays: each finished kick of yours is shown once per device */
+const SEEN='solShootSeen';
+function seenMap(){try{return JSON.parse(localStorage.getItem(SEEN)||'{}')||{}}catch(e){return{}}}
+function replayDue(v){const l=v&&v.mode==='pen'&&v.last;if(!l||v.you===null||l.by!==v.you)return null;return seenMap()[v.id]===l.n?null:l}
+function markSeen(v){const m=seenMap();delete m[v.id];m[v.id]=v.last.n;const ks=Object.keys(m);while(ks.length>40)delete m[ks.shift()];try{localStorage.setItem(SEEN,JSON.stringify(m))}catch(e){}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+#rpBar{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(12px);z-index:40;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 14px;background:rgba(9,32,45,.92);border:2px solid var(--sol);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,transform .2s,visibility .2s;white-space:nowrap}
+#rpBar.on{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(-50%)}
+#rpBar .rpL{display:flex;align-items:center;gap:8px;font:italic 900 17px/1 var(--disp);text-transform:uppercase;color:var(--sand)}
+#rpBar .rpL i{width:9px;height:9px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 0 0 rgba(255,77,77,.6);animation:rpRec 1.2s infinite}
+#rpBar .rpL small{font:700 12px var(--body);text-transform:none;font-style:normal;color:var(--sea)}
+#rpSkip{clip-path:none;min-height:40px;padding:0 14px!important;background:var(--sol)!important;color:var(--navy)!important;font:italic 900 16px var(--disp);text-transform:uppercase}
+@keyframes rpRec{70%{box-shadow:0 0 0 8px rgba(255,77,77,0)}100%{box-shadow:0 0 0 0 rgba(255,77,77,0)}}
+@media (prefers-reduced-motion:reduce){#rpBar .rpL i{animation:none}}
+</style>`);
+document.body.insertAdjacentHTML('beforeend',`<div id="rpBar" role="status"><span class="rpL"><i aria-hidden="true"></i>Replay <small>your last shot</small></span><button id="rpSkip">Skip ›</button></div>`);
+$('rpSkip').onclick=()=>G.skipReplay();
+
 /* in-game scoreboard shows opponents as initials + number: "Swift Hat Trick 9" -> "SH9" */
 const shortName=n=>{const w=String(n).split(' ');return w.length<3?n:w[0][0]+w[1][0]+w[w.length-1]};
 OnlineUI.shortName=shortName;
@@ -459,7 +477,16 @@ Object.assign(window.OnlinePlay,{
   startPen(v){
     hideAll();
     const me=v.you??1,names=[0,1].map(i=>i===me?'You':v.players[i]?shortName(v.players[i].name):'Your friend');
-    G.start('online',{id:v.id,mode:'pen',me,names,kicks:v.kicks,turn:v.incoming?1-me:me,view:v});
+    const replay=replayDue(v);if(replay)markSeen(v);
+    G.start('online',{id:v.id,mode:'pen',me,names,kicks:v.kicks,turn:v.incoming?1-me:me,view:v,replay});
+  },
+  replayStarted(){$('rpBar').classList.add('on')},
+  afterReplay(){
+    $('rpBar').classList.remove('on');
+    const o=G.S.online,v=o.view;G.S.k=v.kicks.map(a=>a.slice());
+    if(v.status==='done'){G.S.phase='over';showCard(v,verdict(v));$('omS').textContent=penScore(v);return}
+    if(!v.yourTurn){G.S.phase='over';return showCard(v)}
+    G.S.turn=v.incoming?1-o.me:o.me;G.startKick();
   },
   async shot(x,p){
     const o=G.S.online;

@@ -76,3 +76,19 @@ test('creator cannot dive on their own shot to join', async () => {
   await w.act(A, id, { action: 'shot', ...GOAL });
   assert.equal((await w.act(A, id, { action: 'dive', ...DIVE })).status, 409);
 });
+
+test('the last finished kick is kept for a replay, for the two players only', async () => {
+  const { w, A, B, id } = await setup();
+  assert.equal((await w.get(A, id)).body.match.last, null);
+  await w.act(A, id, { action: 'shot', ...GOAL });
+  assert.equal((await w.get(A, id)).body.match.last, null);            // nothing finished yet
+  await w.act(B, id, { action: 'dive', ...DIVE });
+  const last = { by: 0, x: -2.3, p: .36, k: { x: 2.2, y: 1.2 }, goal: true, n: 1 };
+  assert.deepEqual((await w.get(A, id)).body.match.last, last);
+  assert.deepEqual((await w.get(B, id)).body.match.last, last);
+  const C = await w.player('Bold', 'Boot', 3);
+  assert.equal((await w.get(C, id)).body.match.last, null);
+  await w.act(B, id, { action: 'shot', ...MISS });
+  const raw = JSON.stringify((await w.get(A, id)).body);
+  assert.equal(raw.includes('4.2'), false);                            // the new shot stays hidden
+});

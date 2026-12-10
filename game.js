@@ -274,7 +274,7 @@ function celebTick(dt){
 }
 
 /* ---------- game state ---------- */
-const S={mode:'cpu',names:['You','CPU'],k:[[],[]],turn:0,shot:null,hist:[],hhist:[],phase:'menu',aimT0:0,powT0:0,x:0,p:.5,ready:false,rand:Math.random,online:null,
+const S={replays:0,replayOn:false,mode:'cpu',names:['You','CPU'],k:[[],[]],turn:0,shot:null,hist:[],hhist:[],phase:'menu',aimT0:0,powT0:0,x:0,p:.5,ready:false,rand:Math.random,online:null,
   kp:null};
 const human=t=>S.mode==='pvp'||(S.mode==='online'?t===S.online.me:t===0);
 const goals=t=>S.k[t].filter(Boolean).length;
@@ -542,7 +542,7 @@ function result(out){
   if(out.goal)SFX.roar();else if(out.save)SFX.cheer();else SFX.ooh();
   try{navigator.vibrate&&navigator.vibrate(out.goal?[40,40,90]:70)}catch(e){}
 }
-function next(){if(S.attract){ATT.i++;return attractKick()}if(S.mode==='online')return window.OnlinePlay.next();const w=winner();if(w>=0)return end(w);S.turn=1-S.turn;startKick()}
+function next(){if(S.attract){ATT.i++;return attractKick()}if(S.replayOn){S.replayOn=false;S.srvGoal=null;return window.OnlinePlay.afterReplay()}if(S.mode==='online')return window.OnlinePlay.next();const w=winner();if(w>=0)return end(w);S.turn=1-S.turn;startKick()}
 /* record vs the computer, kept on this device */
 function loadRec(){try{return JSON.parse(localStorage.getItem('solShootRec'))||{w:0,l:0,streak:0,best:0}}catch(e){return{w:0,l:0,streak:0,best:0}}}
 function saveRec(r){try{localStorage.setItem('solShootRec',JSON.stringify(r))}catch(e){}}
@@ -809,7 +809,13 @@ function start(mode,online){
   for(const id of ['menu','end','cov'])$(id).classList.remove('on');
   begin();
 }
-function begin(){document.body.classList.toggle('tpm',S.mode==='target');document.body.classList.toggle('wdm',S.mode==='wood');if(S.mode==='target')return tpBegin();if(S.mode==='wood')return wdBegin();S.k=S.online&&S.online.kicks?S.online.kicks.map(a=>a.slice()):[[],[]];S.turn=S.online&&S.online.turn!=null?S.online.turn:0;S.hist=[];S.hhist=[];startKick()}
+function begin(){document.body.classList.toggle('tpm',S.mode==='target');document.body.classList.toggle('wdm',S.mode==='wood');if(S.mode==='target')return tpBegin();if(S.mode==='wood')return wdBegin();S.k=S.online&&S.online.kicks?S.online.kicks.map(a=>a.slice()):[[],[]];S.turn=S.online&&S.online.turn!=null?S.online.turn:0;S.hist=[];S.hhist=[];
+  if(S.online&&S.online.replay){const r=S.online.replay;S.online.replay=null;S.k[r.by].pop();return replayKick(r)}
+  startKick()}
+/* Head 2 Head penalties: watch your last shot against your friend's real dive before your turn */
+function replayKick(r){S.replays++;S.replayOn=true;S.turn=r.by;resetScene();render();if(window.OnlinePlay&&OnlinePlay.replayStarted)OnlinePlay.replayStarted();
+  S.shot=makeShot(r.x,r.p);S.srvGoal=r.goal;playKick(r.k)}
+function skipReplay(){if(!S.replayOn)return;tl.on=false;next()}
 /* ---------- how to play, one card per mode ---------- */
 const IC={
  arrow:'<path d="M24 40 L24 12" stroke="#E5DA1A" stroke-width="4" stroke-linecap="round"/><path d="M14 20 L24 9 L34 20" fill="none" stroke="#E5DA1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -1028,5 +1034,5 @@ fetch('vendor/xbot.json').then(r=>r.text()).then(t=>{const buf=toGLB(t);
 requestAnimationFrame(tick);
 
 /* test hooks */
-window.G={tipsDone,quality:()=>({lv:Q.lv,pr:R.getPixelRatio()}),qFeed:(ms,n)=>{Q.start=-1e9;for(let i=0;i<n;i++)qFeed(ms,performance.now())},ghostDemo:()=>demoOn,newWind,COACHES,goMenu:()=>{for(const id of ['end','cov','penSel','tpSel','woodSel'])$(id).classList.remove('on');document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';$('menu').classList.add('on')},HERO,SK,SM,celTest:(ty)=>{startCeleb();CEL.type=ty;CEL.clip=false},S0,TP0,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
+window.G={tipsDone,skipReplay,quality:()=>({lv:Q.lv,pr:R.getPixelRatio()}),qFeed:(ms,n)=>{Q.start=-1e9;for(let i=0;i<n;i++)qFeed(ms,performance.now())},ghostDemo:()=>demoOn,newWind,COACHES,goMenu:()=>{for(const id of ['end','cov','penSel','tpSel','woodSel'])$(id).classList.remove('on');document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';$('menu').classList.add('on')},HERO,SK,SM,celTest:(ty)=>{startCeleb();CEL.type=ty;CEL.clip=false},S0,TP0,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
 }
