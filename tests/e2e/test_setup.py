@@ -37,7 +37,7 @@ def test_full_setup(browser, dev_url):
     page.click('#onNum [data-k="0"]'); assert page.text_content('#onJersey') == '10'
     assert not page.is_disabled('#onNumGo')
     finish_number(page, 77)
-    page.wait_for_selector('#onIn.on')
+    page.wait_for_selector('#onTag.on'); page.click('#onTagSkip'); page.wait_for_selector('#onIn.on')
     txt = page.text_content('#onIn')
     assert "You're in" in txt and 'Screenshot it or ask a parent to save it' in txt
     assert f'{second[0]} 77' in txt
@@ -57,7 +57,7 @@ def test_full_setup(browser, dev_url):
     finish_number(p2, 77)
     p2.wait_for_selector(f'text={n0} 77 is taken. Try another number.')
     finish_number(p2, 78)
-    p2.wait_for_selector('#onIn.on')
+    p2.wait_for_selector('#onTag.on'); p2.click('#onTagSkip'); p2.wait_for_selector('#onIn.on')
 
     # restore on a new phone with the code
     p3 = open_game(browser, dev_url)
@@ -74,7 +74,7 @@ def test_works_with_storage_blocked(browser, dev_url):
     start_setup(page)
     page.click('#onName .onOpt >> nth=0')
     finish_number(page, 31)
-    page.wait_for_selector('#onIn.on'); page.click('#onInGo')
+    page.wait_for_selector('#onTag.on'); page.click('#onTagSkip'); page.wait_for_selector('#onIn.on'); page.click('#onInGo')
     page.wait_for_function('window.__done === true')
     assert page.evaluate("Online.me().then(r => r.status)") == 200
     assert errs == []

@@ -267,6 +267,8 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
 .h2h button{clip-path:none;min-height:48px;text-transform:none}
 .h2hWait{display:flex!important;align-items:center;gap:10px;background:var(--navy)!important;color:var(--sand)!important;font:700 16px var(--body)!important;padding:0 14px!important;letter-spacing:0!important;font-style:normal!important}
 .h2hWait[hidden],.h2hGo[hidden],.h2hPick[hidden],.h2hRec[hidden]{display:none!important}
+.h2hMore{display:grid;grid-template-columns:1fr 1fr;gap:6px}.h2hMore[hidden]{display:none!important}
+.h2hMore button{background:rgba(9,32,45,.12)!important;color:var(--navy)!important;text-align:center!important;padding:0 4px!important;font:italic 900 16px var(--disp)!important;text-transform:uppercase!important;min-height:44px}
 .h2hWait .dot{width:10px;height:10px;border-radius:50%;background:rgba(236,229,221,.35);flex:none}
 .h2hWait.live .dot{background:var(--sol);animation:h2hPulse 1.4s ease-out infinite}
 .h2hWait::after{content:"\2192";margin-left:auto;color:var(--sea)}
@@ -356,6 +358,7 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
       <div class="h2hPick" id="h2hPick" hidden>
         <button data-mode="pen">Penalties</button><button data-mode="target">Target</button><button data-mode="wood">Woodwork</button>
       </div>
+      <div class="h2hMore" id="h2hMore" hidden><button id="h2hBoards">Leaderboards</button><button id="h2hFriends">Friends</button></div>
     </section>
     </div>
   </section>
@@ -412,4 +415,5 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
 <script src="game.js"></script>
 <script src="online.js"></script>
 <script src="online-ui.js"></script>
+<script src="boards-ui.js"></script>
 </body></html>

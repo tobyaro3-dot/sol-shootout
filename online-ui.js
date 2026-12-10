@@ -20,6 +20,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .onPCard{background:var(--panel);padding:14px 16px;display:grid;gap:4px}
 .onPCard b{font:italic 900 30px/1 var(--disp);text-transform:uppercase;color:var(--sand)}
 .onPCard small{font:600 14px var(--body);color:rgba(236,229,221,.7)}
+/* stitched-on name tag: cream twill patch, navy letters, dashed stitching */
+.ntag{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 7px 2px;background:#ECE5DD;color:#09202D;font:800 12px/1.1 var(--body);font-style:normal;letter-spacing:.3px;text-transform:none;border-radius:3px;outline:1px dashed rgba(9,32,45,.55);outline-offset:-3px;box-shadow:0 1px 0 rgba(0,0,0,.35);transform:rotate(-2deg);white-space:nowrap}
+.onTagRow{display:grid;grid-template-columns:1fr 74px;gap:8px}
+.onTagRow input{font:italic 900 26px var(--disp);text-transform:uppercase;text-align:center;background:var(--panel);color:var(--sand);border:2px solid rgba(126,202,201,.4);padding:10px 6px;min-height:56px;width:100%;box-sizing:border-box}
+.onTagRow label{display:grid;gap:4px;font:600 13px var(--body);color:var(--sea)}
 #onCode{font:italic 900 32px var(--disp);letter-spacing:3px;text-transform:uppercase;text-align:center;background:var(--panel);color:var(--sand);border:2px solid rgba(126,202,201,.4);padding:10px;min-height:56px;width:100%;box-sizing:border-box}
 #onToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--sand);color:var(--navy);font:700 15px var(--body);padding:12px 16px;max-width:88vw;opacity:0;pointer-events:none;transition:.25s;z-index:50;text-align:center}
 #onToast.on{opacity:1;transform:translateX(-50%)}
@@ -41,6 +46,14 @@ document.body.insertAdjacentHTML('beforeend',`
   <p class="onMsg" id="onNumMsg"></p>
   <button id="onNumGo">Continue</button>
   <button class="link onBack">Back</button>
+</div></div>
+<div class="ov" id="onTag"><div class="card">
+  <span class="kick">Head 2 Head</span><h2>Add your name tag</h2>
+  <p>Your first name and last initial, like Marcus L. Only people you play with see it, so they know it's you.</p>
+  <div class="onTagRow"><label>First name<input id="onFirst" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Marcus"></label><label>Last initial<input id="onInit" maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="L"></label></div>
+  <p class="onMsg" id="onTagMsg"></p>
+  <button id="onTagGo">Add tag</button>
+  <button class="link" id="onTagSkip">Skip for now</button>
 </div></div>
 <div class="ov" id="onIn"><div class="card">
   <span class="kick">Head 2 Head</span><h2>You're in</h2>
@@ -64,7 +77,7 @@ let toastT;
 function toast(msg){const t=$('onToast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3200)}
 const serverDown=()=>toast(DOWN);
 let menuWasOn=false;
-const show=id=>{if(id&&$('menu').classList.contains('on')){menuWasOn=true;$('menu').classList.remove('on')}for(const o of ['onName','onNum','onIn','onRecover'])$(o).classList.toggle('on',o===id)};
+const show=id=>{if(id&&$('menu').classList.contains('on')){menuWasOn=true;$('menu').classList.remove('on')}for(const o of ['onName','onNum','onTag','onIn','onRecover'])$(o).classList.toggle('on',o===id)};
 
 /* ---------- setup ---------- */
 let pick=null,shown=[],num=0,done=null;
@@ -94,12 +107,28 @@ let busy=false;
 $('onNumGo').onclick=async()=>{
   if(busy||!digits)return;busy=true;$('onNumGo').disabled=true;$('onNumMsg').textContent='';
   const r=await Online.createPlayer(pick.adj,pick.noun,num);busy=false;$('onNumGo').disabled=!digits;
-  if(r.ok){$('onInName').textContent=r.body.player.name;$('onInCode').textContent=r.body.recovery;show('onIn');return}
+  if(r.ok){newPlayer=r.body;openTag('setup');return}
   if(r.status===409)$('onNumMsg').textContent=`${pick.adj} ${pick.noun} ${num} is taken. Try another number.`;
   else if(r.status===429)$('onNumMsg').textContent='Too many new players from here. Try again later.';
   else serverDown();
 };
 $('onInGo').onclick=()=>finish(true);
+
+/* name tag ("Marcus L."): optional during setup, editable from the Head 2 Head screen */
+const ntag=t=>t?`<span class="ntag">${esc(t)}</span>`:'';
+let newPlayer=null,tagFrom=null;
+function openTag(from){tagFrom=from;$('onTagMsg').textContent='';$('onFirst').value='';$('onInit').value='';
+  $('onTagSkip').textContent=from==='setup'?'Skip for now':'Remove my tag';show('onTag');setTimeout(()=>$('onFirst').focus(),50)}
+function showIn(tag){$('onInName').innerHTML=esc(newPlayer.player.name)+ntag(tag);$('onInCode').textContent=newPlayer.recovery;show('onIn')}
+async function saveTag(first,initial){
+  if(busy)return;busy=true;$('onTagMsg').textContent='';
+  const r=await Online.api('POST','/api/player',{action:'tag',first,initial});busy=false;
+  if(r.ok){const t=r.body.player.tag;if(tagFrom==='setup')return showIn(t);show(null);return openList()}
+  if(r.status===400)$('onTagMsg').textContent=first==null?"Couldn't remove your tag. Try again.":(/^[A-Za-z][A-Za-z'-]{1,11}$/.test(first.trim())&&/^[A-Za-z]$/.test(initial.trim())?'Pick a different first name.':'Use letters only: your first name and one letter for your last name.');
+  else serverDown();
+}
+$('onTagGo').onclick=()=>saveTag($('onFirst').value,$('onInit').value);
+$('onTagSkip').onclick=()=>{if(tagFrom==='setup')return showIn(null);saveTag(null,null)};
 $('onCodeGo').onclick=async()=>{
   if(busy)return;busy=true;$('onCodeMsg').textContent='';
   const r=await Online.recover($('onCode').value);busy=false;
@@ -147,6 +176,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <span class="kick" id="omKick">Head 2 Head</span><h2 id="omT"></h2>
   <p id="omS"></p>
   <button id="omShare" hidden>Send to a friend</button>
+  <button class="ghost" id="omFriend" hidden></button>
   <div class="onVs" id="omVs"></div>
   <button id="omPlay" hidden>Play your turn</button>
   <button id="omRetry" hidden>Try again</button>
@@ -172,6 +202,7 @@ function status(v){
   return{tag:'Their turn'};
 }
 const others=v=>{const o=v.you===null?null:v.players[1-v.you];return o?o.name:'Waiting for a friend'};
+const othersTag=v=>{const o=v.you===null?null:v.players[1-v.you];return o&&o.tag?`<span class="ntag">${esc(o.tag)}</span>`:''};
 /* first send: a dare; once a friend has joined and it's their go: a nudge */
 const shareText=v=>{const opp=v&&v.you!==null&&v.players[1-v.you];
   return opp&&!v.yourTurn&&v.status!=='done'?"It's your turn in our H2H on Sol SC Shootout:":"I bet you can't beat me Head 2 Head in Sol SC Shootout:"};
@@ -191,17 +222,22 @@ function showCard(v,msg){
   $('omS').textContent=sub;
   $('omVs').innerHTML=[0,1].map(i=>{const p=v.players[i];if(!p&&v.mode==='pen'&&i===1)return'';const name=p?p.name:'Waiting for a friend',me=v.you===i?' (you)':'';
     const right=v.mode==='pen'?String(v.kicks[i].filter(Boolean).length):resLine(v,v.results[i]);
-    return`<div><b>${esc(name)}${me}</b><span>${esc(right)}</span></div>`}).join('');
+    const tg=p&&p.tag?`<span class="ntag">${esc(p.tag)}</span>`:'';
+    return`<div><b>${esc(name)}${me}${tg}</b><span>${esc(right)}</span></div>`}).join('');
   $('omPlay').hidden=!(v.yourTurn&&window.OnlinePlay);
   $('omShare').hidden=!(v.you!==null&&v.status!=='done'&&(!v.players[1-v.you]||!v.yourTurn));
   const opp=v.you!==null&&v.players[1-v.you];
   $('omShare').textContent=opp?`Tell ${opp.name} it's their turn`:'Send to a friend';
   $('omRetry').hidden=true;
+  const fo=v.you!==null&&v.status==='done'&&v.players[1-v.you];
+  $('omFriend').hidden=!fo;$('omFriend').disabled=!!v.oppFriend;
+  if(fo)$('omFriend').textContent=v.oppFriend?"You're friends":v.youAsked?`Waiting for ${fo.name} to add you too`:v.oppAsked?`${fo.name} added you. Add them back`:`Add ${fo.name} as a friend`;
+  $('omFriend').disabled=!!(v.oppFriend||v.youAsked);
   $('onMatch').classList.add('on');
 }
 function showMsg(msg){
   hideAll();cur=null;$('omKick').textContent='Head 2 Head';$('omT').textContent=msg;$('omS').textContent='';$('omVs').innerHTML='';
-  $('omPlay').hidden=true;$('omShare').hidden=true;$('omRetry').hidden=true;$('onMatch').classList.add('on');
+  $('omPlay').hidden=true;$('omShare').hidden=true;$('omRetry').hidden=true;$('omFriend').hidden=true;$('onMatch').classList.add('on');
 }
 let cur=null;
 $('omPlay').onclick=()=>cur&&play(cur);
@@ -247,10 +283,11 @@ async function openList(){
   hideAll();
   const p=r.body.player;window.__h2hName=p.name;lastPlayer=p;
   const best=[p.best.target?`Target best ${p.best.target} hits`:'',p.best.wood?`Woodwork best ${p.best.wood} shots`:''].filter(Boolean).join(' · ');
-  $('onCard').innerHTML=`<b>${esc(p.name)}</b><small>${p.w}–${p.l}–${p.d} (W–L–D)${best?' · '+esc(best):''}</small>`;
+  $('onCard').innerHTML=`<b>${esc(p.name)}${p.tag?`<span class="ntag">${esc(p.tag)}</span>`:''}</b><small>${p.w}–${p.l}–${p.d} (W–L–D)${best?' · '+esc(best):''}</small><button class="link" id="onTagEdit">${p.tag?'Change name tag':'Add a name tag'}</button>`;
+  $('onTagEdit').onclick=()=>{$('onMatches').classList.remove('on');openTag('edit')};
   const ms=r.body.matches;
   $('onEmpty').hidden=ms.length>0;
-  $('onList').innerHTML=ms.map((v,i)=>{const st=status(v);return`<button class="onRow" data-i="${i}"><b>${esc(modeLabel(v))}</b><span class="tag ${st.go?'go':''}">${st.tag}</span><small>vs ${esc(others(v))}</small></button>`}).join('');
+  $('onList').innerHTML=ms.map((v,i)=>{const st=status(v);return`<button class="onRow" data-i="${i}"><b>${esc(modeLabel(v))}</b><span class="tag ${st.go?'go':''}">${st.tag}</span><small>vs ${esc(others(v))}${othersTag(v)}</small></button>`}).join('');
   $('onList').onclick=e=>{const b=e.target.closest('.onRow');if(!b)return;const v=ms[+b.dataset.i];if(v.yourTurn&&v.status!=='done')play(v);else showCard(v)};
   $('onMatches').classList.add('on');
   setBadge(ms.filter(v=>v.yourTurn&&v.status!=='done').length);
@@ -258,9 +295,9 @@ async function openList(){
 /* home screen Head 2 Head panel */
 function renderPanel(p,waiting){
   const has=!!p;
-  $('h2hName').textContent=has?p.name:'';
+  $('h2hName').innerHTML=has?esc(p.name)+(p.tag?`<span class="ntag">${esc(p.tag)}</span>`:''):'';
   $('h2hSub').textContent=has?'':'Make your player to play your friends';$('h2hSub').hidden=has;
-  $('h2hRec').hidden=!has;$('h2hMake').hidden=has;$('h2hGo').hidden=!has;$('h2hWait').hidden=!has;
+  $('h2hRec').hidden=!has;$('h2hMake').hidden=has;$('h2hGo').hidden=!has;$('h2hWait').hidden=!has;$('h2hMore').hidden=!has;
   if(!has){closePick();renderHints(null,0);return}
   $('h2hW').textContent=p.w;$('h2hL').textContent=p.l;$('h2hD').textContent=p.d;
   $('h2hWaitT').textContent=waiting?`${waiting} match${waiting===1?'':'es'} waiting for you`:'No matches waiting · Your matches';
@@ -295,11 +332,11 @@ async function refreshBadge(force){
 }
 
 let creating=false;
-async function createAndPlay(mode,coach){
+async function createAndPlay(mode,coach,to){
   if(creating)return;creating=true;
   try{
     if(!await ensurePlayer())return backHome();
-    const r=await Online.createMatch(mode,coach);
+    const r=await Online.createMatch(mode,coach,to);
     if(!r.ok){backHome();return Online.down(r)?serverDown():toast('Something went wrong. Try again.')}
     if(!window.__h2hName){const m=await Online.me();if(m.ok)window.__h2hName=m.body.player.name}
     play(r.body.match);
@@ -311,19 +348,22 @@ let h2hTarget=false;
 $('h2hWait').onclick=()=>openList();
 $('h2hMake').onclick=async()=>{if(await ensurePlayer()){refreshBadge(true);$('menu').classList.add('on')}else backHome()};
 $('h2hGo').onclick=()=>{const open=$('h2hPick').hidden;$('h2hPick').hidden=!open;$('h2hGo').setAttribute('aria-expanded',String(open))};
+let h2hTo=null;
+function pickTarget(to){h2hTo=to||null;h2hTarget=true;$('menu').classList.remove('on');$('tpSel').querySelector('.kick').textContent='Head 2 Head';
+  for(const cb of $('coaches').querySelectorAll('.cb'))cb.textContent='Send challenge';$('tpSel').classList.add('on')}
 $('h2hPick').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;const m=b.dataset.mode;closePick();
   if(m!=='target'){$('menu').classList.remove('on');return createAndPlay(m)}
-  h2hTarget=true;$('menu').classList.remove('on');$('tpSel').querySelector('.kick').textContent='Head 2 Head';
+  h2hTo=null;h2hTarget=true;$('menu').classList.remove('on');$('tpSel').querySelector('.kick').textContent='Head 2 Head';
   for(const cb of $('coaches').querySelectorAll('.cb'))cb.textContent='Send challenge';
   $('tpSel').classList.add('on');
 });
-function leaveH2HTarget(){h2hTarget=false;$('tpSel').querySelector('.kick').textContent='Mode'}
+function leaveH2HTarget(){h2hTarget=false;h2hTo=null;$('tpSel').querySelector('.kick').textContent='Mode'}
 for(const id of ['tpBack','goTp'])$(id).addEventListener('click',leaveH2HTarget,true);
 $('coaches').addEventListener('click',e=>{
   if(!h2hTarget)return;
   const b=e.target.closest('[data-coach]');if(!b)return;
   e.stopPropagation();e.preventDefault();leaveH2HTarget();$('tpSel').classList.remove('on');
-  createAndPlay('target',b.dataset.coach);
+  const to=h2hTo;h2hTo=null;createAndPlay('target',b.dataset.coach,to);
 },true);
 new MutationObserver(()=>{if($('menu').classList.contains('on')){soloHint();refreshBadge()}}).observe($('menu'),{attributes:true,attributeFilter:['class']});
 
@@ -421,6 +461,13 @@ Object.assign(window.OnlinePlay,{
   },
 });
 
-Object.assign(OnlineUI,{openMatch,openList,createAndPlay,refreshBadge,showCard,backHome,status});
+$('omFriend').onclick=async()=>{
+  if(!cur||cur.oppFriend||cur.youAsked)return;$('omFriend').disabled=true;
+  const r=await Online.friendAct({action:'match',matchId:cur.id});
+  if(r.ok&&r.body.pending){cur.youAsked=true;$('omFriend').textContent=`Waiting for ${others(cur)} to add you too`;return}
+  if(r.ok){cur.oppFriend=true;$('omFriend').textContent="You're friends";return}
+  $('omFriend').disabled=false;if(Online.down(r))serverDown();else toast("Couldn't add this friend.");
+};
+Object.assign(OnlineUI,{pickTarget,openMatch,openList,createAndPlay,refreshBadge,showCard,backHome,status});
 
 })();

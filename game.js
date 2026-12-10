@@ -620,7 +620,8 @@ function tpArrive(sh){
   tpHud();
 }
 function tpEnd(){
-  if(S.online){S.phase='over';SFX.roar();return window.OnlinePlay.finish({hits:TP.hits,shots:TP.shots,score:TP.score})}
+  if(S.online&&!S.online.solo){S.phase='over';SFX.roar();return window.OnlinePlay.finish({hits:TP.hits,shots:TP.shots,score:TP.score})}
+  if(S.online&&S.online.solo)window.OnlineRound.finish({hits:TP.hits,shots:TP.shots,score:TP.score});
   S.phase='over';const newBest=TP.score>TP.best;if(newBest){TP.best=TP.score;try{localStorage.setItem(TP.coach.key,TP.score)}catch(e){}}
   $('erBox').style.display='none';$('newBest').textContent=newBest&&TP.score>0?'New high score!':'';
   $('enT').textContent=`Coach ${TP.coach.name}`;$('enS').textContent=TP.score;
@@ -739,14 +740,16 @@ function wdAfter(){
   S.turn=1-t;startKick();
 }
 function wdOut(){
-  if(S.online){S.phase='over';wdGlow(null);hint('');SFX.ooh();return window.OnlinePlay.finish({finished:false,prog:WD.prog[0],shots:WD.shots[0]})}
+  if(S.online&&!S.online.solo){S.phase='over';wdGlow(null);hint('');SFX.ooh();return window.OnlinePlay.finish({finished:false,prog:WD.prog[0],shots:WD.shots[0]})}
+  if(S.online&&S.online.solo)window.OnlineRound.finish({finished:false,prog:WD.prog[0],shots:WD.shots[0]});
   S.phase='over';wdGlow(null);hint('');$('erBox').style.display='none';$('newBest').textContent='';
   const got=WD.prog[0];$('enT').textContent='Out of lives';$('enS').textContent=`${got} of 3`;
   $('enP').textContent=got===0?'Didn\'t get off the mark. Run it back.':`Made it past ${['','the left post','the crossbar'][got]}. ${WD.best?'Best '+WD.best+' shots':'No finished run yet'}.`;
   SFX.ooh();$('end').classList.add('on');
 }
 function wdEnd(w,knock){
-  if(S.online){S.phase='over';wdGlow(null);hint('');SFX.roar();return window.OnlinePlay.finish({finished:true,prog:3,shots:WD.shots[0]})}
+  if(S.online&&!S.online.solo){S.phase='over';wdGlow(null);hint('');SFX.roar();return window.OnlinePlay.finish({finished:true,prog:3,shots:WD.shots[0]})}
+  if(S.online&&S.online.solo&&!WD.pvp)window.OnlineRound.finish({finished:true,prog:3,shots:WD.shots[0]});
   S.phase='over';wdGlow(null);hint('');$('erBox').style.display='none';$('newBest').textContent='';
   if(!WD.pvp){const n=WD.shots[0],nb=!WD.best||n<WD.best;if(nb){WD.best=n;try{localStorage.setItem('solShootWood',n)}catch(e){}$('newBest').textContent='New best!'}
     $('enT').textContent='Circuit complete!';$('enS').textContent=`${n} shots`;$('enP').textContent=`Left post, crossbar, right post · Best ${WD.best}`;if(nb)setTimeout(()=>confetti(0),150)}
@@ -788,9 +791,15 @@ function attractSpecial(r){
 function attractKick(){if(!S.attract)return;const r=REEL[ATT.i%REEL.length];S.turn=ATT.i%2;wdGlow(null);if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}resetScene();
   if(r.kind)return attractSpecial(r);ATT.slow=true;ATT.cuts=!r.fix?[[0,r.cam]]:ATT.style==='b'?[[0,4],[0.785,5]]:[[0,3]];ATT.c=ATT.cuts[0][1];ATT.t=0;S.shot=r.sh();playKick(r.k)}
 function attractStop(){if(!S.attract)return;S.attract=false;wdGlow(null);for(const k in WD.flash)WD.flash[k]=0;for(const k in WD.shake)WD.shake[k]=0;tgt.visible=false;if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}tl.on=false;document.body.classList.remove('attract');SFX.setQuiet&&SFX.setQuiet(false);CEL.on=false;SR.on=false}
+let roundAsk=false;
 function start(mode,online){
-  if(!S.ready)return;attractStop();tipHide();
-  S.online=online||null;S.rand=online&&online.seed!=null?SolRules.rng(online.seed):Math.random;$('pRestart').hidden=!!S.online;
+  if(!S.ready)return;
+  /* solo Target/Woodwork go through the server when you have a player, so they count on the boards */
+  if(online===undefined&&(mode==='target'||(mode==='wood'&&!WD.pvp))&&window.OnlineRound&&OnlineRound.enabled()){
+    if(roundAsk)return;roundAsk=true;
+    OnlineRound.begin(mode,mode==='target'&&TP.coach?TP.coach.id:null).then(o=>{roundAsk=false;start(mode,o||false)});return}
+  attractStop();tipHide();
+  S.online=online||null;S.rand=online&&online.seed!=null?SolRules.rng(online.seed):Math.random;$('pRestart').hidden=!!S.online&&!S.online.solo;
   S.mode=mode||S.mode;S.names=S.mode==='pvp'||(S.mode==='wood'&&WD.pvp)?['Player 1','Player 2']:['You','CPU'];if(online&&online.names)S.names=online.names;S.srvGoal=null;
   for(const id of ['menu','end','cov'])$(id).classList.remove('on');
   begin();
@@ -841,9 +850,9 @@ function setPaused(v){S.paused=v;$('pause').classList.toggle('on',v)}
 $('pauseBtn').onclick=e=>{e.stopPropagation();if(S.phase!=='menu'&&S.phase!=='over')setPaused(true)};
 $('pauseBtn').addEventListener('pointerdown',e=>e.stopPropagation());
 $('pResume').onclick=()=>setPaused(false);
-$('pRestart').onclick=()=>{setPaused(false);tl.on=false;$('cov').classList.remove('on');begin()};
+$('pRestart').onclick=()=>{setPaused(false);tl.on=false;$('cov').classList.remove('on');if(S.online&&S.online.solo)return start(S.mode);begin()};
 $('pMenu').onclick=()=>{setPaused(false);tl.on=false;TP.running=false;document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';hint('');$('cov').classList.remove('on');$('banner').classList.remove('on');$('pow').classList.remove('on');ghost.root.visible=false;$('menu').classList.add('on')};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!S.attract&&['aimDir','aimPow','keep','play','wait'].includes(S.phase))setPaused(true)});$('again').onclick=()=>{SFX.init();$('end').classList.remove('on');begin()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!S.attract&&['aimDir','aimPow','keep','play','wait'].includes(S.phase))setPaused(true)});$('again').onclick=()=>{SFX.init();$('end').classList.remove('on');if(S.online&&S.online.solo)return start(S.mode);begin()};
 function muteLabel(){$('mute').setAttribute('aria-label',SFX.muted?'Sound off':'Sound on');$('mute').classList.toggle('off',SFX.muted)}
 $('mute').onclick=e=>{e.stopPropagation();SFX.init();SFX.toggleMute();muteLabel()};muteLabel();
 $('mute').addEventListener('pointerdown',e=>e.stopPropagation());

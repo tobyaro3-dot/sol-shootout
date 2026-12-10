@@ -15,6 +15,11 @@
       "source": "/m/:id",
       "destination": "/?m=:id",
       "permanent": false
+    },
+    {
+      "source": "/f/:code",
+      "destination": "/?f=:code",
+      "permanent": false
     }
   ],
   "functions": {
