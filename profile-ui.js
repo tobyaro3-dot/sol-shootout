@@ -80,7 +80,7 @@ function openAsk(kind){
 async function load(){
   $('pfMsg').textContent='';$('pfDev').textContent='';
   const r=await Online.api('GET','/api/player?profile=1');
-  if(r.status===401){Online.forget();close();return OnlineUI.backHome()}
+  if(r.status===401)return lostSignIn();
   if(!r.ok){$('pfMsg').textContent=OnlineUI.DOWN;return}
   data=r.body;render();
 }
@@ -91,6 +91,8 @@ async function open(){
   $('pfScreen').classList.add('on');await load();
 }
 function close(){$('pfScreen').classList.remove('on')}
+/* this device was signed out elsewhere: the setup flow explains and offers the code */
+async function lostSignIn(){close();if(await OnlineUI.ensurePlayer())open();else OnlineUI.backHome()}
 
 $('pfBack').onclick=()=>{close();OnlineUI.backHome()};
 $('pfShow').onclick=()=>{if(!data)return;const show=$('pfCode').hidden;closeAsk();$('pfCode').hidden=!show;$('pfShow').textContent=show?'Hide my code':'Show my code'};
@@ -101,10 +103,11 @@ $('pfYes').onclick=async()=>{
   if(busy||!ask)return;busy=true;const kind=ask;
   const r=await Online.api('POST','/api/player',{action:kind==='others'?'signout_others':'signout'});busy=false;
   if(kind==='me'&&(r.ok||r.status===401)){Online.forget();close();OnlineUI.backHome();return OnlineUI.toast('Signed out of this device')}
-  if(!r.ok){$('pfMsg').textContent=OnlineUI.DOWN;return}
+  if(r.status===401)return lostSignIn();
+  if(!r.ok){$('pfMsg').textContent=r.status===429?'Too many tries. Wait a minute and try again.':OnlineUI.DOWN;return}
   closeAsk();data.devices=r.body.devices;render();OnlineUI.toast('Other devices signed out');
 };
-$('pfTagBtn').onclick=()=>{close();OnlineUI.openTag('profile')};
+$('pfTagBtn').onclick=()=>{if(!data)return;close();OnlineUI.openTag('profile',!!data.player.tag)};
 const nm=$('h2hName');nm.setAttribute('role','button');nm.tabIndex=0;nm.title='Open your profile';
 nm.onclick=()=>{if(nm.textContent)open()};
 nm.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();nm.onclick()}};

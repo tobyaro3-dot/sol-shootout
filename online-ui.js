@@ -54,6 +54,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <p class="onMsg" id="onTagMsg"></p>
   <button id="onTagGo">Add tag</button>
   <button class="link" id="onTagSkip">Skip for now</button>
+  <button class="link" id="onTagCancel" hidden>Cancel</button>
 </div></div>
 <div class="ov" id="onIn"><div class="card">
   <span class="kick">Head 2 Head</span><h2>You're in</h2>
@@ -65,7 +66,8 @@ document.body.insertAdjacentHTML('beforeend',`
 </div></div>
 <div class="ov" id="onRecover"><div class="card">
   <span class="kick">Head 2 Head</span><h2>Got a player code?</h2>
-  <p>Type the code you saved when you made your player.</p>
+  <p id="onCodeHelp">Type the code you saved when you made your player.</p>
+  <p class="onMsg" id="onCodeNote" hidden></p>
   <input id="onCode" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-123">
   <p class="onMsg" id="onCodeMsg"></p>
   <button id="onCodeGo">Restore</button>
@@ -100,8 +102,11 @@ addEventListener('keydown',e=>{if(!$('onNum').classList.contains('on'))return;
   if(/^[0-9]$/.test(e.key))$('onPad').querySelector(`[data-k="${e.key}"]`).click();else if(e.key==='Backspace')setDigits(digits.slice(0,-1));else if(e.key==='Enter'&&digits)$('onNumGo').click()});
 $('onOpts').addEventListener('click',e=>{const b=e.target.closest('.onOpt');if(!b)return;pick=shown[+b.dataset.i];$('onNumPrev').textContent=`${pick.adj} ${pick.noun}`;setDigits('');show('onNum')});
 $('onMore').onclick=rollNames;
-$('onHave').onclick=()=>{codeOnly=false;$('onCodeMsg').textContent='';$('onCode').value='';show('onRecover');setTimeout(()=>$('onCode').focus(),50)};
-let codeOnly=false;   // the code screen opened from a full match: Back leaves instead of going to the name picker
+function openCode(note){$('onCodeMsg').textContent='';$('onCode').value='';
+  const sw=Online.hasPlayer()&&window.__h2hName?`This switches this device from ${window.__h2hName} to the player with this code.`:'';
+  $('onCodeNote').textContent=note||sw;$('onCodeNote').hidden=!(note||sw);show('onRecover');setTimeout(()=>$('onCode').focus(),50)}
+$('onHave').onclick=()=>{codeOnly=false;openCode()};
+let codeOnly=false,signedOut=false;   // the code screen opened from a full match: Back leaves instead of going to the name picker
 for(const b of document.querySelectorAll('.onBack'))b.onclick=()=>{const cur=b.closest('.ov').id;if(cur==='onName'||(cur==='onRecover'&&codeOnly)){codeOnly=false;finish(false)}else show('onName')};
 
 let busy=false;
@@ -117,9 +122,9 @@ $('onInGo').onclick=()=>finish(true);
 
 /* name tag ("Marcus L."): optional during setup, editable from the Head 2 Head screen */
 const ntag=t=>t?`<span class="ntag">${esc(t)}</span>`:'';
-let newPlayer=null,tagFrom=null;
-function openTag(from){tagFrom=from;$('onTagMsg').textContent='';$('onFirst').value='';$('onInit').value='';
-  const hasTag=!!(lastPlayer&&lastPlayer.tag);
+let newPlayer=null,tagFrom=null,tagHas=false;
+function openTag(from,has){tagFrom=from;$('onTagCancel').hidden=from!=='profile';$('onTagMsg').textContent='';$('onFirst').value='';$('onInit').value='';
+  const hasTag=has!=null?has:!!(lastPlayer&&lastPlayer.tag);tagHas=hasTag;
   $('onTagSkip').textContent=from==='setup'?'Skip for now':from==='home'||(from==='profile'&&!hasTag)?'Not now':'Remove my tag';show('onTag');setTimeout(()=>$('onFirst').focus(),50)}
 function showIn(tag){$('onInName').innerHTML=esc(newPlayer.player.name)+ntag(tag);$('onInCode').textContent=newPlayer.recovery;show('onIn')}
 async function saveTag(first,initial){
@@ -129,8 +134,9 @@ async function saveTag(first,initial){
   if(r.status===400)$('onTagMsg').textContent=first==null?"Couldn't remove your tag. Try again.":(/^[A-Za-z][A-Za-z'-]{1,11}$/.test(first.trim())&&/^[A-Za-z]$/.test(initial.trim())?'Pick a different first name.':'Use letters only: your first name and one letter for your last name.');
   else serverDown();
 }
+$('onTagCancel').onclick=()=>{show(null);Profile.open()};
 $('onTagGo').onclick=()=>saveTag($('onFirst').value,$('onInit').value);
-$('onTagSkip').onclick=()=>{if(tagFrom==='setup')return showIn(null);if(tagFrom==='home')return tagHome(null);if(tagFrom==='profile'&&!(lastPlayer&&lastPlayer.tag)){show(null);return Profile.open()}saveTag(null,null)};
+$('onTagSkip').onclick=()=>{if(tagFrom==='setup')return showIn(null);if(tagFrom==='home')return tagHome(null);if(tagFrom==='profile'&&!tagHas){show(null);return Profile.open()}saveTag(null,null)};
 /* back to the home menu after the + Add name tag button */
 function tagHome(p){show(null);if(menuWasOn)$('menu').classList.add('on');menuWasOn=false;if(p&&window.OnlineUI.tagged)OnlineUI.tagged(p)}
 $('onCodeGo').onclick=async()=>{
@@ -147,10 +153,12 @@ async function ensurePlayer(){
   if(Online.hasPlayer()){
     const r=await Online.me();
     if(r.ok||Online.down(r))return true; // offline: let the next call show the message
-    if(r.status===401)Online.forget();
+    if(r.status===401){Online.forget();window.__h2hName='';signedOut=true}
   }
   if(done)return new Promise(res=>{const prev=done;done=v=>{prev(v);res(v)}});
-  shown=[];rollNames();show('onName');
+  // signed out from another device (or the oldest of 3): offer the code first, not a brand-new player
+  if(signedOut){signedOut=false;codeOnly=false;openCode('You were signed out on this device. Type your player code to get back in, or tap Back to make a new player.')}
+  else{shown=[];rollNames();show('onName')}
   return new Promise(res=>{done=res});
 }
 
@@ -219,7 +227,7 @@ OnlineUI.shareMatch=shareMatch;
 /* right after your go, open the share sheet by itself; if the phone blocks it, the yellow button is right there */
 function autoShare(v){if(navigator.share)navigator.share({text:shareText(v),url:shareUrl(v)}).catch(()=>{})}
 
-function hideAll(){for(const id of ['onMatches','onMatch','menu','penSel','tpSel','woodSel','end'])$(id)&&$(id).classList.remove('on')}
+function hideAll(){if(codeOnly){codeOnly=false;done=null}for(const id of ['onMatches','onMatch','menu','penSel','tpSel','woodSel','end'])$(id)&&$(id).classList.remove('on')}
 function showCard(v,msg){
   hideAll();cur=v;$('omCode').hidden=true;
   const st=status(v);
@@ -252,8 +260,8 @@ function showFull(id){
   showMsg('This match is full.');
   $('omS').textContent='Already in this match on another device or your Home Screen app? Open it there, or use your player code here.';
   $('omCode').hidden=false;
-  $('omCode').onclick=()=>{$('onMatch').classList.remove('on');$('onCodeMsg').textContent='';$('onCode').value='';codeOnly=true;show('onRecover');
-    done=v=>{codeOnly=false;if(v)openMatch(id);else backHome()};setTimeout(()=>$('onCode').focus(),50)};
+  $('omCode').onclick=()=>{$('onMatch').classList.remove('on');codeOnly=true;openCode();
+    done=v=>{codeOnly=false;if(v)openMatch(id);else backHome()}};
 }
 $('omPlay').onclick=()=>cur&&play(cur);
 $('omShare').onclick=()=>cur&&shareMatch(cur);
@@ -341,7 +349,7 @@ let lastPlayer=null;
 function closePick(){$('h2hPick').hidden=true;$('h2hGo').setAttribute('aria-expanded','false')}
 let badgeAt=0;
 async function refreshBadge(force){
-  if(!Online.hasPlayer()){lastPlayer=null;return renderPanel(null,0)}
+  if(!Online.hasPlayer()){lastPlayer=null;window.__h2hName='';return renderPanel(null,0)}
   if(!force&&Date.now()-badgeAt<30000)return;badgeAt=Date.now();
   const r=await Online.list();if(!r.ok)return;
   window.__h2hName=r.body.player.name;lastPlayer=r.body.player;
