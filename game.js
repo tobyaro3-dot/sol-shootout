@@ -926,9 +926,20 @@ function fitCam(){
   camBase.pos.set(0.15,asp<.8?2.45:3.0,d);camBase.look.set(0,asp<.8?0.75:0.55,0);cam.updateProjectionMatrix();
 }
 new ResizeObserver(fitCam).observe(stage);fitCam();
+/* automatic quality: if frames drop, draw at a lower sharpness until it runs smoothly; remembered on this phone */
+const QL=[2,1.5,1.25,1],Q={lv:0,t:[],last:0,start:performance.now()};
+try{Q.lv=Math.min(QL.length-1,Math.max(0,+localStorage.getItem('solShootQ')||0))}catch(e){}
+function qApply(){R.setPixelRatio(Math.min(window.devicePixelRatio||1,QL[Q.lv]));fitCam()}
+function qFeed(ms,now){
+  if(now-Q.start<2500||ms>100)return;Q.t.push(ms);if(Q.t.length<90)return;
+  const avg=Q.t.reduce((a,b)=>a+b,0)/Q.t.length;Q.t=[];
+  if(avg>22&&Q.lv<QL.length-1){Q.lv++;try{localStorage.setItem('solShootQ',String(Q.lv))}catch(e){}qApply()}
+}
+if(Q.lv)qApply();
 function tick(){
   requestAnimationFrame(tick);
   const rawDt=Math.min(clock.getDelta(),0.05),now=performance.now();let dt=S.paused?0:rawDt;
+  if(Q.last&&!document.hidden)qFeed(now-Q.last,now);Q.last=now;
   if(S.attract&&tl.on&&ATT.slow){const t=tl.t,a=0.6,b=0.78,r=0.05;const f=t<a-r||t>b+r?1:t<a?1-(t-(a-r))/r*0.8:t>b?0.2+(t-b)/r*0.8:0.2;dt*=f}
   $('pauseBtn').classList.toggle('hide',S.paused||S.attract||!['aimDir','aimPow','keep','play','wait'].includes(S.phase));
   if(tl.on){tl.t+=dt;while(tl.ev.length&&tl.ev[0][0]<=tl.t)tl.ev.shift()[1]();if(S.stopAt!=null&&tl.t>=S.stopAt){S.paused=true;S.stopAt=null}
@@ -1003,5 +1014,5 @@ fetch('vendor/xbot.json').then(r=>r.text()).then(t=>{const buf=toGLB(t);
 requestAnimationFrame(tick);
 
 /* test hooks */
-window.G={ghostDemo:()=>demoOn,newWind,COACHES,goMenu:()=>{for(const id of ['end','cov','penSel','tpSel','woodSel'])$(id).classList.remove('on');document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';$('menu').classList.add('on')},HERO,SK,SM,celTest:(ty)=>{startCeleb();CEL.type=ty;CEL.clip=false},S0,TP0,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
+window.G={quality:()=>({lv:Q.lv,pr:R.getPixelRatio()}),qFeed:(ms,n)=>{Q.start=-1e9;for(let i=0;i<n;i++)qFeed(ms,performance.now())},ghostDemo:()=>demoOn,newWind,COACHES,goMenu:()=>{for(const id of ['end','cov','penSel','tpSel','woodSel'])$(id).classList.remove('on');document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';$('menu').classList.add('on')},HERO,SK,SM,celTest:(ty)=>{startCeleb();CEL.type=ty;CEL.clip=false},S0,TP0,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
 }
