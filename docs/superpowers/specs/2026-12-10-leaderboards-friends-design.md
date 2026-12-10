@@ -43,7 +43,7 @@ Kids asked "what's the point of a leaderboard if no one knows it's you", and the
 - **Woodwork**: shots in a finished round (`finished:true`). Board value is the fewest shots in the period. Unfinished runs don't count.
 - **Head 2 Head wins**: +1 per Head 2 Head match won (any mode). Draws and losses add nothing.
 - Head 2 Head Target/Woodwork rounds also count toward the Target/Woodwork boards (they are server rounds).
-- Solo rounds: when a player exists and the server is reachable, starting solo Target/Woodwork asks the server for a round (`seed`, `roundId`); the round plays with that seed; the result is sent at the end. One result per round; restarting a round counts as a zero, as in Head 2 Head. If the start request fails or there's no player, the round plays locally exactly as today and simply doesn't count.
+- Solo rounds: when a player exists and the server is reachable, starting solo Target/Woodwork asks the server for a round (`seed`, `roundId`); the round plays with that seed; the result is sent at the end. One result per round. Solo boards keep your best, so restarting just starts a fresh round (unlike Head 2 Head, where a restart counts as your go). If the start request fails or there's no player, the round plays locally exactly as today and simply doesn't count.
 - The same Target board for all three coaches (coaches are cosmetic).
 
 ### Boards
