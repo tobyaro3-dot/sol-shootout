@@ -71,3 +71,78 @@ $('lbBack').onclick=()=>{$('lbScreen').classList.remove('on');OnlineUI.backHome(
 $('h2hBoards').onclick=async()=>{if(await OnlineUI.ensurePlayer())open();else OnlineUI.backHome()};
 window.Boards={open,load};
 })();
+
+/* ---------- friends screen and friend links ---------- */
+(function(){
+const $=id=>document.getElementById(id),esc=s=>OnlineUI.esc(s),toast=m=>OnlineUI.toast(m);
+document.head.insertAdjacentHTML('beforeend',`<style>
+#frList{display:grid;gap:6px;max-height:40vh;overflow-y:auto}
+.frRow{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px;background:var(--panel);padding:10px 12px}
+.frRow b{font:italic 900 17px/1.1 var(--disp);text-transform:uppercase;overflow-wrap:anywhere}
+.frRow button{clip-path:none;min-height:40px;padding:0 12px!important;font:italic 900 14px var(--disp);text-transform:uppercase}
+.frRow .frChal{background:var(--sol)!important;color:var(--navy)!important}
+.frRow .frRm{background:transparent!important;color:var(--sea)!important;border:1px solid rgba(126,202,201,.4)!important}
+#frPick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#frPick[hidden]{display:none}
+#frPick button{clip-path:none;min-height:46px;text-align:center;padding:0 4px!important;font:italic 900 16px var(--disp);text-transform:uppercase}
+.frEmpty{color:rgba(236,229,221,.75);font:500 15px var(--body)}
+</style>`);
+document.body.insertAdjacentHTML('beforeend',`<div class="ov" id="frScreen"><div class="card">
+  <span class="kick">Head 2 Head</span><h2>Friends</h2>
+  <div id="frList"></div>
+  <p id="frWho" hidden></p>
+  <div id="frPick" hidden><button data-mode="pen">Penalties</button><button data-mode="target">Target</button><button data-mode="wood">Woodwork</button></div>
+  <button id="frAdd">Add a friend</button>
+  <button class="link" id="frNew">New friend link</button>
+  <button class="link" id="frBack">Back</button>
+</div></div>`);
+let friends=[],link=null,chal=null;
+async function load(){
+  $('frPick').hidden=true;$('frWho').hidden=true;chal=null;
+  $('frList').innerHTML='<p class="frEmpty">Loading…</p>';
+  const r=await Online.friends();
+  if(!r.ok){$('frList').innerHTML=`<p class="frEmpty">${esc(OnlineUI.DOWN)}</p>`;return}
+  friends=r.body.friends;link=r.body.link;
+  $('frList').innerHTML=friends.length?friends.map((f,i)=>`<div class="frRow" data-i="${i}"><b>${esc(f.name)}${f.tag?`<span class="ntag">${esc(f.tag)}</span>`:''}</b><button class="frChal">Challenge</button><button class="frRm">Remove</button></div>`).join('')
+    :'<p class="frEmpty">No friends yet. Tap Add a friend to text your friend link, or add someone after you play them.</p>';
+}
+$('frList').addEventListener('click',async e=>{
+  const row=e.target.closest('.frRow');if(!row)return;const f=friends[+row.dataset.i];
+  if(e.target.closest('.frChal')){chal=f;$('frWho').textContent=`Challenge ${f.name} to:`;$('frWho').hidden=false;$('frPick').hidden=false;return}
+  if(e.target.closest('.frRm')){const r=await Online.friendAct({action:'remove',id:f.id});if(r.ok){toast(`Removed ${f.name}`);load()}else OnlineUI.serverDown()}
+});
+$('frPick').addEventListener('click',e=>{
+  const b=e.target.closest('[data-mode]');if(!b||!chal)return;const to=chal.id;$('frScreen').classList.remove('on');
+  if(b.dataset.mode==='target')return OnlineUI.pickTarget(to);
+  OnlineUI.createAndPlay(b.dataset.mode,undefined,to);
+});
+$('frAdd').onclick=async()=>{
+  if(!link){const r=await Online.friends();if(!r.ok)return OnlineUI.serverDown();link=r.body.link}
+  const url=location.origin+link,res=await Online.share(url,'Add me on Sol SC Shootout:');
+  if(res==='copied')toast('Friend link copied. Paste it in a text to your friend.');else if(res==='failed')toast('Copy this link: '+url);
+};
+$('frNew').onclick=async()=>{const r=await Online.friendAct({action:'newlink'});if(!r.ok)return OnlineUI.serverDown();link=r.body.link;toast('New friend link made. Old links stop working.')};
+$('frBack').onclick=()=>{$('frScreen').classList.remove('on');OnlineUI.backHome()};
+async function openFriends(){
+  if(!await OnlineUI.ensurePlayer())return OnlineUI.backHome();
+  for(const id of ['menu','onMatches','onMatch','lbScreen'])$(id).classList.remove('on');
+  $('frScreen').classList.add('on');load();
+}
+$('h2hFriends').onclick=openFriends;
+
+/* a friend link like /f/ABCD2345 arrives here as ?f=ABCD2345 */
+const code=new URLSearchParams(location.search).get('f');
+if(code){
+  try{const u=new URL(location.href);u.searchParams.delete('f');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}
+  const go=async()=>{
+    if(window.READY!==1)return setTimeout(go,150);
+    if(!await OnlineUI.ensurePlayer())return OnlineUI.backHome();
+    const r=await Online.friendAct({action:'link',code});
+    OnlineUI.backHome();
+    if(r.ok)toast(`You and ${r.body.friend.name} are friends`);
+    else if(r.body.error==='own_link')toast("That's your own friend link");
+    else if(r.body.error==='link_dead')toast('This link no longer works');
+    else OnlineUI.serverDown();
+  };go();
+}
+Object.assign(window.Boards||(window.Boards={}),{openFriends});
+})();

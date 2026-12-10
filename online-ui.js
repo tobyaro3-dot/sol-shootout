@@ -176,6 +176,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <span class="kick" id="omKick">Head 2 Head</span><h2 id="omT"></h2>
   <p id="omS"></p>
   <button id="omShare" hidden>Send to a friend</button>
+  <button class="ghost" id="omFriend" hidden></button>
   <div class="onVs" id="omVs"></div>
   <button id="omPlay" hidden>Play your turn</button>
   <button id="omRetry" hidden>Try again</button>
@@ -228,11 +229,14 @@ function showCard(v,msg){
   const opp=v.you!==null&&v.players[1-v.you];
   $('omShare').textContent=opp?`Tell ${opp.name} it's their turn`:'Send to a friend';
   $('omRetry').hidden=true;
+  const fo=v.you!==null&&v.status==='done'&&v.players[1-v.you];
+  $('omFriend').hidden=!fo;$('omFriend').disabled=!!v.oppFriend;
+  if(fo)$('omFriend').textContent=v.oppFriend?"You're friends":`Add ${fo.name} as a friend`;
   $('onMatch').classList.add('on');
 }
 function showMsg(msg){
   hideAll();cur=null;$('omKick').textContent='Head 2 Head';$('omT').textContent=msg;$('omS').textContent='';$('omVs').innerHTML='';
-  $('omPlay').hidden=true;$('omShare').hidden=true;$('omRetry').hidden=true;$('onMatch').classList.add('on');
+  $('omPlay').hidden=true;$('omShare').hidden=true;$('omRetry').hidden=true;$('omFriend').hidden=true;$('onMatch').classList.add('on');
 }
 let cur=null;
 $('omPlay').onclick=()=>cur&&play(cur);
@@ -327,11 +331,11 @@ async function refreshBadge(force){
 }
 
 let creating=false;
-async function createAndPlay(mode,coach){
+async function createAndPlay(mode,coach,to){
   if(creating)return;creating=true;
   try{
     if(!await ensurePlayer())return backHome();
-    const r=await Online.createMatch(mode,coach);
+    const r=await Online.createMatch(mode,coach,to);
     if(!r.ok){backHome();return Online.down(r)?serverDown():toast('Something went wrong. Try again.')}
     if(!window.__h2hName){const m=await Online.me();if(m.ok)window.__h2hName=m.body.player.name}
     play(r.body.match);
@@ -343,19 +347,22 @@ let h2hTarget=false;
 $('h2hWait').onclick=()=>openList();
 $('h2hMake').onclick=async()=>{if(await ensurePlayer()){refreshBadge(true);$('menu').classList.add('on')}else backHome()};
 $('h2hGo').onclick=()=>{const open=$('h2hPick').hidden;$('h2hPick').hidden=!open;$('h2hGo').setAttribute('aria-expanded',String(open))};
+let h2hTo=null;
+function pickTarget(to){h2hTo=to||null;h2hTarget=true;$('menu').classList.remove('on');$('tpSel').querySelector('.kick').textContent='Head 2 Head';
+  for(const cb of $('coaches').querySelectorAll('.cb'))cb.textContent='Send challenge';$('tpSel').classList.add('on')}
 $('h2hPick').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;const m=b.dataset.mode;closePick();
   if(m!=='target'){$('menu').classList.remove('on');return createAndPlay(m)}
-  h2hTarget=true;$('menu').classList.remove('on');$('tpSel').querySelector('.kick').textContent='Head 2 Head';
+  h2hTo=null;h2hTarget=true;$('menu').classList.remove('on');$('tpSel').querySelector('.kick').textContent='Head 2 Head';
   for(const cb of $('coaches').querySelectorAll('.cb'))cb.textContent='Send challenge';
   $('tpSel').classList.add('on');
 });
-function leaveH2HTarget(){h2hTarget=false;$('tpSel').querySelector('.kick').textContent='Mode'}
+function leaveH2HTarget(){h2hTarget=false;h2hTo=null;$('tpSel').querySelector('.kick').textContent='Mode'}
 for(const id of ['tpBack','goTp'])$(id).addEventListener('click',leaveH2HTarget,true);
 $('coaches').addEventListener('click',e=>{
   if(!h2hTarget)return;
   const b=e.target.closest('[data-coach]');if(!b)return;
   e.stopPropagation();e.preventDefault();leaveH2HTarget();$('tpSel').classList.remove('on');
-  createAndPlay('target',b.dataset.coach);
+  const to=h2hTo;h2hTo=null;createAndPlay('target',b.dataset.coach,to);
 },true);
 new MutationObserver(()=>{if($('menu').classList.contains('on')){soloHint();refreshBadge()}}).observe($('menu'),{attributes:true,attributeFilter:['class']});
 
@@ -453,6 +460,12 @@ Object.assign(window.OnlinePlay,{
   },
 });
 
-Object.assign(OnlineUI,{openMatch,openList,createAndPlay,refreshBadge,showCard,backHome,status});
+$('omFriend').onclick=async()=>{
+  if(!cur||cur.oppFriend)return;$('omFriend').disabled=true;
+  const r=await Online.friendAct({action:'match',matchId:cur.id});
+  if(r.ok){cur.oppFriend=true;$('omFriend').textContent="You're friends";return}
+  $('omFriend').disabled=false;if(Online.down(r))serverDown();else toast("Couldn't add this friend.");
+};
+Object.assign(OnlineUI,{pickTarget,openMatch,openList,createAndPlay,refreshBadge,showCard,backHome,status});
 
 })();
