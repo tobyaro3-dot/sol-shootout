@@ -9,7 +9,7 @@ import { runRoute, toReq } from '../lib/http.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
-const ROUTES = { player: ['players.mjs', 'playerRoute'], recover: ['players.mjs', 'recoverRoute'], match: ['matches.mjs', 'matchRoute'], matches: ['matches.mjs', 'listRoute'] };
+const ROUTES = { player: ['players.mjs', 'playerRoute'], recover: ['players.mjs', 'recoverRoute'], match: ['matches.mjs', 'matchRoute'], matches: ['matches.mjs', 'listRoute'], board: ['boards.mjs', 'boardRoute'] };
 const db = fakeDb();
 
 http.createServer(async (req, res) => {

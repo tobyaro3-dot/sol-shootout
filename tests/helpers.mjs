@@ -2,6 +2,7 @@ import { fakeDb } from '../lib/fakedb.mjs';
 import { runRoute } from '../lib/http.mjs';
 import { playerRoute } from '../lib/players.mjs';
 import { matchRoute } from '../lib/matches.mjs';
+import { sha256 } from '../lib/util.mjs';
 
 let ipn = 0;
 export function world() {
@@ -14,6 +15,8 @@ export function world() {
       if (r.status !== 201) throw new Error('player ' + JSON.stringify(r));
       return { key: r.body.key, name: r.body.player.name };
     },
+    id: p => db.get(`pk:${sha256(p.key)}`),
+    async age(p, secs) { const id = await w.id(p); const rec = await db.get(`p:${id}`); rec.created -= secs * 1000; await db.set(`p:${id}`, rec); },
     me: async p => (await runRoute(playerRoute, db, { method: 'GET', key: p.key, query: {}, body: {}, ip: 'x' })).body.player,
     create: (p, body) => runRoute(matchRoute, db, { method: 'POST', key: p.key, body, query: {}, ip: 'x' }),
     get: (p, id) => runRoute(matchRoute, db, { method: 'GET', key: p ? p.key : null, body: {}, query: { id }, ip: 'x' }),
