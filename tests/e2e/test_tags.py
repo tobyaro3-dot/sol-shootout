@@ -32,10 +32,11 @@ def test_tag_step_in_setup_and_label_in_matches(browser, dev_url):
     assert 'Marcus L.' in B.eval_on_selector_all('#onList .ntag', 'els => els.map(e => e.textContent)')
 
     # add a tag later from the Head 2 Head screen; the opponent sees it
-    B.click('#onTagEdit'); B.wait_for_selector('#onTag.on')
+    B.click('#onMeBtn'); B.wait_for_selector('#pfScreen.on'); B.wait_for_selector('#pfDev:not(:empty)')
+    B.click('#pfTagBtn'); B.wait_for_selector('#onTag.on')
     B.fill('#onFirst', 'ava'); B.fill('#onInit', 'r'); B.click('#onTagGo')
-    B.wait_for_selector('#onMatches.on')
-    assert B.text_content('#onCard .ntag') == 'Ava R.'
+    B.wait_for_selector('#pfScreen.on'); B.wait_for_selector('#pfName .ntag')
+    assert B.text_content('#pfName .ntag') == 'Ava R.'
     A.evaluate(f"OnlineUI.openMatch('{mid}')"); A.wait_for_function("G.S.mode==='wood' || document.querySelector('#onMatch.on')", timeout=30000)
     A.evaluate("OnlineUI.openList()"); A.wait_for_selector('#onMatches.on')
     assert 'Ava R.' in A.eval_on_selector_all('#onList .ntag', 'els => els.map(e => e.textContent)')
