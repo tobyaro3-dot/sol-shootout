@@ -24,32 +24,36 @@ window.OnlineRound={
 (function(){
 const $=id=>document.getElementById(id),esc=s=>OnlineUI.esc(s);
 document.head.insertAdjacentHTML('beforeend',`<style>
-.lbTabs,.lbSw{display:grid;gap:4px}
-.lbTabs{grid-template-columns:repeat(3,1fr)}
-.lbSw{grid-template-columns:1fr 1fr}
-.lbTabs button,.lbSw button{clip-path:none;min-height:40px;padding:0 6px!important;text-align:center;background:var(--panel)!important;color:var(--sand)!important;font:italic 900 15px var(--disp);text-transform:uppercase;letter-spacing:.3px}
-.lbTabs button[aria-pressed="true"]{background:var(--sol)!important;color:var(--navy)!important}
-.lbSw button{min-height:34px;font:700 13px var(--body);font-style:normal;text-transform:none}
+.lbTabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid rgba(126,202,201,.22)}
+.lbTabs button{clip-path:none;min-height:40px;padding:0 4px!important;background:none!important;color:rgba(236,229,221,.6)!important;font:italic 900 16px var(--disp);text-transform:uppercase;letter-spacing:.3px;border:0!important;border-bottom:3px solid transparent!important;margin-bottom:-1px}
+.lbTabs button[aria-pressed="true"]{color:var(--sol)!important;border-bottom-color:var(--sol)!important}
+.lbFilters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lbSw{display:grid;grid-template-columns:1fr 1fr;border:1px solid rgba(126,202,201,.3);padding:2px;gap:2px}
+.lbSw button{clip-path:none;min-height:30px;text-align:center;justify-content:center;padding:0 4px!important;background:none!important;color:rgba(236,229,221,.75)!important;font:700 12px var(--body);text-transform:none;letter-spacing:0;border:0!important}
 .lbSw button[aria-pressed="true"]{background:var(--sand)!important;color:var(--navy)!important}
-#lbRows{display:grid;gap:4px;max-height:44vh;overflow-y:auto}
-.lbRow{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;background:var(--panel);padding:9px 12px;font:600 14px var(--body)}
-.lbRow .lbN{font:italic 900 20px/1 var(--disp);color:var(--sea)}
-.lbRow .lbP{font:italic 900 17px/1.1 var(--disp);text-transform:uppercase;overflow-wrap:anywhere}
-.lbRow .lbV{font:700 14px var(--body);white-space:nowrap}
+#lbRows{display:flex;flex-direction:column;gap:3px;max-height:50vh;overflow-y:auto;overscroll-behavior:contain}
+#lbRows>*{flex:none}
+.lbRow{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:8px;background:var(--panel);padding:8px 12px;font:600 13px var(--body)}
+.lbRow .lbN{font:italic 900 16px/1 var(--disp);color:var(--sea)}
+.lbRow .lbP{font:italic 900 15px/1.1 var(--disp);text-transform:uppercase;overflow-wrap:anywhere}
+.lbRow .lbP .ntag{font-size:11px;padding:2px 6px 1px}
+.lbRow .lbV{font:700 13px var(--body);white-space:nowrap}
 .lbRow:first-child .lbN{color:var(--sol)}
 .lbRow.me{background:var(--sol);color:var(--navy)}.lbRow.me .lbN{color:var(--navy)}
-.lbGap{text-align:center;color:var(--sea);font:700 14px var(--body);letter-spacing:4px}
-.lbEmpty{color:rgba(236,229,221,.75);font:500 15px var(--body);padding:10px 2px}
+.lbGap{text-align:center;color:var(--sea);font:700 12px var(--body);letter-spacing:4px;line-height:1}
+.lbEmpty{color:rgba(236,229,221,.75);font:500 14px var(--body);padding:6px 2px;margin:0}
 </style>`);
 document.body.insertAdjacentHTML('beforeend',`<div class="ov" id="lbScreen"><div class="card">
   <span class="kick">Head 2 Head</span><h2>Leaderboards</h2>
-  <div class="lbTabs" role="group" aria-label="Board"><button data-b="target" aria-pressed="true">Target</button><button data-b="wood" aria-pressed="false">Woodwork</button><button data-b="h2h" aria-pressed="false">Head 2 Head</button></div>
+  <div class="lbTabs" role="group" aria-label="Board"><button data-b="target" aria-pressed="true">Target</button><button data-b="wood" aria-pressed="false">Woodwork</button><button data-b="pen" aria-pressed="false">Penalties</button></div>
+  <div class="lbFilters">
   <div class="lbSw" role="group" aria-label="Period"><button data-p="week" aria-pressed="true">This week</button><button data-p="all" aria-pressed="false">All time</button></div>
   <div class="lbSw" role="group" aria-label="Who"><button data-v="everyone" aria-pressed="true">Everyone</button><button data-v="friends" aria-pressed="false">Friends</button></div>
+  </div>
   <div id="lbRows" aria-live="polite"></div>
   <button class="link" id="lbBack">Back</button>
 </div></div>`);
-const st={b:'target',p:'week',v:'everyone'},UNIT={target:['hit','hits'],wood:['shot','shots'],h2h:['win','wins']};
+const st={b:'target',p:'week',v:'everyone'},UNIT={target:['hit','hits'],wood:['shot','shots'],pen:['win','wins']};
 const val=n=>`${n} ${UNIT[st.b][n===1?0:1]}`;
 const rowH=r=>`<div class="lbRow${r.me?' me':''}"><span class="lbN">${r.rank}</span><span class="lbP">${esc(r.name)}${r.tag?`<span class="ntag">${esc(r.tag)}</span>`:''}</span><span class="lbV">${val(r.value)}</span></div>`;
 let seq=0;const cache={};   // a board you just looked at is reused for 20 s

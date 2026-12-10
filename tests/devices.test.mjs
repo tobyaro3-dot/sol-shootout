@@ -41,7 +41,7 @@ test('profile shows the code, device count and this week ranks', async () => {
   assert.equal(r.status, 200);
   assert.equal(r.body.code, body.recovery);
   assert.equal(r.body.devices, 1);
-  assert.deepEqual(r.body.week, { target: 1, wood: null, h2h: null });
+  assert.deepEqual(r.body.week, { target: 1, wood: null, pen: null });
   assert.equal(r.body.player.name, 'Neon Golazo 9');
   assert.equal((await me(db, body.key)).body.code, undefined);   // only when asked for the profile
 });

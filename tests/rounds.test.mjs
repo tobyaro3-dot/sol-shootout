@@ -41,8 +41,19 @@ test('Head 2 Head results feed the boards', async () => {
   await w.act(B, id, { action: 'join' });
   await w.play(B, id, { hits: 3, shots: 8, score: 3 });
   assert.equal((await board(w, A, 'target')).body.rows.length, 2);
-  assert.deepEqual((await board(w, A, 'h2h')).body.me, { rank: 1, value: 1 });
-  assert.equal((await board(w, B, 'h2h')).body.me, null);
+  assert.equal((await board(w, A, 'pen')).body.me, null);                  // a Target match win isn't a penalties win
+});
+test('a penalties match win goes on the Penalties board', async () => {
+  const w = world(); const A = await w.player('Swift', 'Striker', 7), B = await w.player('Neon', 'Golazo', 9);
+  await w.age(A, 7200); await w.age(B, 7200);
+  const { id } = (await w.create(A, { mode: 'pen' })).body.match;
+  for (let i = 0; i < 3; i++) {
+    await w.act(A, id, { action: 'shot', x: -2.3, p: .36 }); await w.act(B, id, { action: 'dive', x: 2.2, y: 1.2 });   // A scores
+    await w.act(B, id, { action: 'shot', x: 4.2, p: .3 }); await w.act(A, id, { action: 'dive', x: 2.2, y: 1.2 });     // B misses
+  }
+  assert.equal((await w.get(A, id)).body.match.status, 'done');
+  assert.deepEqual((await board(w, A, 'pen')).body.me, { rank: 1, value: 1 });
+  assert.equal((await board(w, B, 'pen')).body.me, null);
 });
 test('two results sent at the same moment count once', async () => {
   const w = world(); const A = await w.player();

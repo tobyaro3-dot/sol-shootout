@@ -60,7 +60,7 @@ function render(){
   const c=cpuRec();$('pfCpu').innerHTML=`${c.w}W · ${c.l}L<small>this phone</small>`;
   $('pfTarget').textContent=p.best.target?plural(p.best.target,'hit','hits'):'–';
   $('pfWood').textContent=p.best.wood?plural(p.best.wood,'shot','shots'):'–';
-  const w=data.week||{},bits=[['Target',w.target],['Woodwork',w.wood],['H2H',w.h2h]].filter(x=>x[1]);
+  const w=data.week||{},bits=[['Target',w.target],['Woodwork',w.wood],['Penalties',w.pen]].filter(x=>x[1]);
   $('pfWeek').innerHTML=bits.length?bits.map(([k,r])=>`#${r}<small>${k}</small>`).join(' '):'–';
   $('pfDev').textContent=`Signed in on ${plural(data.devices,'device','devices')}`;
   $('pfOthers').hidden=data.devices<2;

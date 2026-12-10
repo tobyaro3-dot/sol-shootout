@@ -46,8 +46,8 @@ test('wins: no farming one opponent, new players, or yourself', async () => {
   const fresh = await w.player('Neon', 'Golazo', 50); fresh.id = await w.id(fresh);
   await recordWin(w.db, A.id, fresh.id, now + 9000);
   await recordWin(w.db, A.id, A.id, now + 9500);
-  assert.deepEqual((await board(w, A, { b: 'h2h', p: 'week', v: 'everyone' })).body.me, { rank: 1, value: 3 });
-  assert.deepEqual((await board(w, A, { b: 'h2h', p: 'all', v: 'everyone' })).body.me, { rank: 1, value: 3 });
+  assert.deepEqual((await board(w, A, { b: 'pen', p: 'week', v: 'everyone' })).body.me, { rank: 1, value: 3 });
+  assert.deepEqual((await board(w, A, { b: 'pen', p: 'all', v: 'everyone' })).body.me, { rank: 1, value: 3 });
 });
 test('a new week is a new board', async () => {
   const { w, ps: [A] } = await setup(1);
@@ -70,13 +70,14 @@ test('no scores yet is fine; bad params and no key are refused', async () => {
   const { w, ps: [A] } = await setup(1);
   assert.deepEqual((await board(w, A, { b: 'target', p: 'week', v: 'everyone' })).body, { rows: [], me: null, above: null });
   assert.equal((await board(w, A, { b: 'golf', p: 'week', v: 'everyone' })).status, 400);
+  assert.equal((await board(w, A, { b: 'h2h', p: 'week', v: 'everyone' })).status, 400);   // replaced by Penalties
   assert.equal((await board(w, null, { b: 'target', p: 'week', v: 'everyone' })).status, 401);
 });
 test('seeding brings existing records onto the all-time boards once', async () => {
   const { w, ps: [A] } = await setup(1);
   const p = await w.db.get(`p:${A.id}`); p.w = 2; p.best = { target: 5, wood: 0 }; p.seeded = false; await w.db.set(`p:${A.id}`, p);
   await seedPlayer(w.db, await w.db.get(`p:${A.id}`)); await seedPlayer(w.db, await w.db.get(`p:${A.id}`));
-  assert.equal((await board(w, A, { b: 'h2h', p: 'all', v: 'everyone' })).body.me.value, 2);
+  assert.equal((await board(w, A, { b: 'pen', p: 'all', v: 'everyone' })).body.me, null);   // old wins mix match types: the Penalties board starts fresh
   assert.equal((await board(w, A, { b: 'target', p: 'all', v: 'everyone' })).body.me.value, 5);
   assert.equal((await board(w, A, { b: 'wood', p: 'all', v: 'everyone' })).body.me, null);
   assert.equal((await board(w, A, { b: 'target', p: 'week', v: 'everyone' })).body.me, null);
