@@ -94,7 +94,7 @@ async function load(){
   const r=await Online.api('GET','/api/player?profile=1');
   if(r.status===401)return lostSignIn();
   if(!r.ok){$('pfMsg').textContent=OnlineUI.DOWN;return}
-  data=r.body;render();
+  data=r.body;render();if(window.Alerts)Alerts.refreshProfile();
 }
 async function open(){
   if(!await OnlineUI.ensurePlayer())return OnlineUI.backHome();

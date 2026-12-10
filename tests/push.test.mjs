@@ -7,7 +7,7 @@ import { pushRoute, setSender } from '../lib/push.mjs';
 process.env.VAPID_PUBLIC_KEY = 'pub-key-for-tests';
 process.env.VAPID_PRIVATE_KEY = 'priv-key-for-tests';
 
-const sub = n => ({ endpoint: `https://push.example.com/send/${n}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } });
+const sub = n => ({ endpoint: `https://web.push.apple.com/send/${n}`, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } });
 const push = (w, p, method, body) => runRoute(pushRoute, w.db, { method, key: p && p.key, body: body || {}, query: {}, ip: 'x' });
 function capture() { const sent = []; setSender(async (s, payload) => { sent.push({ to: s.endpoint, ...JSON.parse(payload) }); }); return sent; }
 
@@ -15,7 +15,7 @@ test('the public key is handed out; turning alerts on needs a player and a real 
   const w = world(); const A = await w.player();
   assert.deepEqual((await push(w, null, 'GET')).body, { key: 'pub-key-for-tests' });
   assert.equal((await push(w, null, 'POST', { sub: sub(1) })).status, 401);
-  for (const bad of [null, {}, { endpoint: 'http://x.com', keys: sub(1).keys }, { endpoint: 'https://x.com/' + 'a'.repeat(900), keys: sub(1).keys }, { endpoint: 'https://x.com/a', keys: {} }])
+  for (const bad of [null, {}, { endpoint: 'http://web.push.apple.com/a', keys: sub(1).keys }, { endpoint: 'https://evil.example.com/a', keys: sub(1).keys }, { endpoint: 'https://web.push.apple.com.evil.com/a', keys: sub(1).keys }, { endpoint: 'https://web.push.apple.com:8443/a', keys: sub(1).keys }, { endpoint: 'https://web.push.apple.com/' + 'a'.repeat(900), keys: sub(1).keys }, { endpoint: 'https://web.push.apple.com/a', keys: {} }])
     assert.equal((await push(w, A, 'POST', { sub: bad })).status, 400);
   assert.equal((await push(w, A, 'POST', { sub: sub(1) })).status, 200);
 });

@@ -9,8 +9,13 @@ import { runRoute, toReq } from '../lib/http.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
-const ROUTES = { player: ['players.mjs', 'playerRoute'], recover: ['players.mjs', 'recoverRoute'], match: ['matches.mjs', 'matchRoute'], matches: ['matches.mjs', 'listRoute'], board: ['boards.mjs', 'boardRoute'], round: ['rounds.mjs', 'roundRoute'], friends: ['friends.mjs', 'friendsRoute'] };
-process.env.SOL_DEV_FAST = '1';   // scripted test rounds finish instantly; the real server checks play time
+const ROUTES = { player: ['players.mjs', 'playerRoute'], recover: ['players.mjs', 'recoverRoute'], match: ['matches.mjs', 'matchRoute'], matches: ['matches.mjs', 'listRoute'], board: ['boards.mjs', 'boardRoute'], round: ['rounds.mjs', 'roundRoute'], friends: ['friends.mjs', 'friendsRoute'], push: ['push.mjs', 'pushRoute'] };
+process.env.SOL_DEV_FAST = '1';
+// alerts: throwaway keys for local tests, and a push service that sends nothing
+import webpush from 'web-push';
+import { setSender } from '../lib/push.mjs';
+if (!process.env.VAPID_PUBLIC_KEY) { const k = webpush.generateVAPIDKeys(); process.env.VAPID_PUBLIC_KEY = k.publicKey; process.env.VAPID_PRIVATE_KEY = k.privateKey; }
+setSender(async () => {});   // scripted test rounds finish instantly; the real server checks play time
 const db = fakeDb();
 
 http.createServer(async (req, res) => {
