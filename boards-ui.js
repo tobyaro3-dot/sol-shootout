@@ -3,10 +3,17 @@
 const $=id=>document.getElementById(id);
 
 /* solo Target/Woodwork rounds: ask the server for a seed so the round counts; fall back to a local round fast */
+document.head.insertAdjacentHTML('beforeend',`<style>
+#grBar{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:40;padding:12px 18px;background:rgba(9,32,45,.92);border:2px solid var(--sea);color:var(--sand);font:italic 900 18px var(--disp);text-transform:uppercase;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;pointer-events:none}
+#grBar.on{opacity:1;visibility:visible}
+</style>`);
+document.body.insertAdjacentHTML('beforeend','<div id="grBar" role="status">Getting your round…</div>');
 window.OnlineRound={
   enabled:()=>Online.hasPlayer(),
   async begin(mode,coach){
+    const note=setTimeout(()=>$('grBar').classList.add('on'),300);   // only if it takes a moment
     const r=await Promise.race([Online.round(mode,coach),new Promise(res=>setTimeout(()=>res({ok:false}),2500))]);
+    clearTimeout(note);$('grBar').classList.remove('on');
     return r.ok&&r.body.round?{id:r.body.round.id,mode,seed:r.body.round.seed,solo:true}:false;
   },
   async finish(result){
@@ -65,8 +72,9 @@ async function load(){
   const {rows,me,above}=r.body;
   if(!rows.length){$('lbRows').innerHTML='<p class="lbEmpty">No scores yet. Play a round to get on the board.</p>';return}
   let h=rows.map(rowH).join('');
-  if(me&&!rows.some(x=>x.me)){h+='<div class="lbGap">· · ·</div>'+(above?rowH(above):'')+rowH({rank:me.rank,name:window.__h2hName||'You',value:me.value,me:true})}
-  if(!me)h+='<p class="lbEmpty">Play a round to get on the board.</p>';
+  if(me&&!rows.some(x=>x.me)){const first=above||me;
+    h+=(first.rank>rows.length+1?'<div class="lbGap">· · ·</div>':'')+(above?rowH(above):'')+rowH({rank:me.rank,name:me.name||window.__h2hName||'You',tag:me.tag,value:me.value,me:true})}
+  if(!me)h+=`<p class="lbEmpty">${st.b==='pen'?'Win a penalties match to get on the board.':'Play a round to get on the board.'}</p>`;
   $('lbRows').innerHTML=h;
 }
 for(const g of ['b','p','v'])$('lbScreen').querySelectorAll(`[data-${g}]`).forEach(btn=>btn.onclick=()=>{

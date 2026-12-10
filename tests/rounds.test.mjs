@@ -4,6 +4,7 @@ import { world } from './helpers.mjs';
 import { runRoute } from '../lib/http.mjs';
 import { roundRoute } from '../lib/rounds.mjs';
 import { boardRoute } from '../lib/boards.mjs';
+const rv = m => m && { rank: m.rank, value: m.value };   // your row's place and score
 
 const round = async (w, p, body, id) => { if (id && body.result) await w.rewind(id); return runRoute(roundRoute, w.db, { method: 'POST', key: p && p.key, body, query: id ? { id } : {}, ip: 'x' }); };
 const board = (w, p, b, per = 'week') => runRoute(boardRoute, w.db, { method: 'GET', key: p.key, body: {}, query: { b, p: per, v: 'everyone' }, ip: 'x' });
@@ -52,7 +53,7 @@ test('a penalties match win goes on the Penalties board', async () => {
     await w.act(B, id, { action: 'shot', x: 4.2, p: .3 }); await w.act(A, id, { action: 'dive', x: 2.2, y: 1.2 });     // B misses
   }
   assert.equal((await w.get(A, id)).body.match.status, 'done');
-  assert.deepEqual((await board(w, A, 'pen')).body.me, { rank: 1, value: 1 });
+  assert.deepEqual(rv((await board(w, A, 'pen')).body.me), { rank: 1, value: 1 });
   assert.equal((await board(w, B, 'pen')).body.me, null);
 });
 test('two results sent at the same moment count once', async () => {
