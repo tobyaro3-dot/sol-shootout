@@ -152,7 +152,9 @@ async function ensurePlayer(){
   return new Promise(res=>{done=res});
 }
 
-window.OnlineUI={ensurePlayer,toast,serverDown,DOWN,esc};
+/* a player with games on their account has played before: no first-time hints, even on a new phone */
+function sawPlayer(p){if(p&&(p.w+p.l+p.d>0||(p.best&&(p.best.target||p.best.wood)))&&window.G&&G.tipsDone)G.tipsDone()}
+window.OnlineUI={ensurePlayer,toast,serverDown,DOWN,esc,sawPlayer};
 
 /* ---------- Head 2 Head list, match card, links ---------- */
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -283,7 +285,7 @@ async function openList(){
   const r=await Online.list();
   if(!r.ok){serverDown();return backHome()}
   hideAll();
-  const p=r.body.player;window.__h2hName=p.name;lastPlayer=p;
+  const p=r.body.player;window.__h2hName=p.name;lastPlayer=p;sawPlayer(p);
   const best=[p.best.target?`Target best ${p.best.target} hits`:'',p.best.wood?`Woodwork best ${p.best.wood} shots`:''].filter(Boolean).join(' · ');
   $('onCard').innerHTML=`<b>${esc(p.name)}${p.tag?`<span class="ntag">${esc(p.tag)}</span>`:''}</b><small>${p.w}–${p.l}–${p.d} (W–L–D)${best?' · '+esc(best):''}</small><button class="link" id="onTagEdit">${p.tag?'Change name tag':'Add a name tag'}</button>`;
   $('onTagEdit').onclick=()=>{$('onMatches').classList.remove('on');openTag('edit')};
@@ -296,7 +298,7 @@ async function openList(){
 }
 /* home screen Head 2 Head panel */
 function renderPanel(p,waiting){
-  const has=!!p;
+  const has=!!p;sawPlayer(p);
   $('h2hName').innerHTML=has?esc(p.name)+(p.tag?`<span class="ntag">${esc(p.tag)}</span>`:''):'';
   $('h2hSub').textContent=has?'':'Make your player to play your friends';$('h2hSub').hidden=has;
   $('h2hAddTag').hidden=!has||!!p.tag;$('h2hRec').hidden=!has;$('h2hMake').hidden=has;$('h2hGo').hidden=!has;$('h2hWait').hidden=!has;$('h2hMore').hidden=!has;

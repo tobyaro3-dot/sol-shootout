@@ -292,7 +292,12 @@ function pc(str){return esc(str).replace(/Player ([12])/g,(m,n)=>`<span class="p
 let tipSeen={};try{tipSeen=JSON.parse(localStorage.getItem('solShootTips')||'{}')||{}}catch(e){}
 let demoT=null,demoOn=false;
 function tipShow(text,kind){const t=$('tip');t.querySelector('.tipT').textContent=text;t.className='on '+kind}
-function tipHide(learned){const t=$('tip');if(learned&&t.classList.contains('on')){tipSeen[learned]=true;try{localStorage.setItem('solShootTips',JSON.stringify(tipSeen))}catch(e){}}
+function tipMark(k){if(tipSeen[k])return;tipSeen[k]=true;try{localStorage.setItem('solShootTips',JSON.stringify(tipSeen))}catch(e){}}
+/* hints are for brand-new players: anyone with games already played on this phone skips them */
+function tipsDone(){tipMark('kick');tipMark('keep')}
+try{const r=JSON.parse(localStorage.getItem('solShootRec')||'null'),ks=['solShootWood','solShootTP30','solShootTP30_ethan','solShootTP30_colin'];
+  if((r&&(r.w||r.l))||ks.some(k=>+localStorage.getItem(k)>0))tipSeen.kick=tipSeen.keep=true}catch(e){}
+function tipHide(learned){const t=$('tip');if(learned&&t.classList.contains('on'))tipMark(learned);
   t.className='';if(demoOn){demoOn=false;clearInterval(demoT);ghost.root.visible=false}}
 function startDemo(){demoOn=true;const t0=performance.now();
   demoT=setInterval(()=>{if(S.phase!=='keep')return tipHide();const p=((performance.now()-t0)/1700)%1,e=p<.18?0:p>.72?1:(p-.18)/.54,s=e*e*(3-2*e);showGhost({x:-2.4*s,y:0.45+0.35*s})},33)}
@@ -340,7 +345,7 @@ function startKick(){
   }else if(S.mode==='online')keepPhase();
   else{S.shot=cpuShot();keepPhase()}
 }
-function aimPhase(){if(!tipSeen.kick&&!S.attract)tipShow(S.mode==='target'?'Tap to shoot':'Tap to aim','tap');S.phase='aimDir';S.aimT0=performance.now();if(S.mode==='wood'){WD.clock=WDT;WD.clockOn=true;WD.lastTick=WDT+1;newWind();wdWindUI()}hint(S.mode==='target'?'Tap to shoot':'Tap to pick your side','')}
+function aimPhase(){if(!tipSeen.kick&&!S.attract){tipShow(S.mode==='target'?'Tap to shoot':'Tap to aim','tap');tipMark('kick')}S.phase='aimDir';S.aimT0=performance.now();if(S.mode==='wood'){WD.clock=WDT;WD.clockOn=true;WD.lastTick=WDT+1;newWind();wdWindUI()}hint(S.mode==='target'?'Tap to shoot':'Tap to pick your side','')}
 function tapAim(){
   SFX.click();
   if(S.phase==='aimPow'||(S.phase==='aimDir'&&S.mode==='target'))tipHide('kick');
@@ -358,7 +363,7 @@ function tapAim(){
   if(human(kp)){if(S.mode==='pvp')cover(`Pass to ${S.names[kp]}`,`${S.names[kp]} is in goal. ${S.names[S.turn]}, no peeking.`,`I'm ${S.names[kp]}, in goal`,keepPhase);else keepPhase()}
   else playKick(cpuKeep());
 }
-function keepPhase(){if(!tipSeen.keep&&!S.attract){tipShow('Hold and slide to dive','drag');startDemo()}S.phase='keep';hint(S.mode==='pvp'?`${S.names[1-S.turn]}, you're in goal`:"You're in goal",'Slide left, right or up to aim. Let go to dive.')}
+function keepPhase(){if(!tipSeen.keep&&!S.attract){tipShow('Hold and slide to dive','drag');startDemo();tipMark('keep')}S.phase='keep';hint(S.mode==='pvp'?`${S.names[1-S.turn]}, you're in goal`:"You're in goal",'Slide left, right or up to aim. Let go to dive.')}
 
 const tl={t:0,ev:[],on:false};
 function playKick(kp){tipHide(S.phase==='keep'?'keep':null);
@@ -1023,5 +1028,5 @@ fetch('vendor/xbot.json').then(r=>r.text()).then(t=>{const buf=toGLB(t);
 requestAnimationFrame(tick);
 
 /* test hooks */
-window.G={quality:()=>({lv:Q.lv,pr:R.getPixelRatio()}),qFeed:(ms,n)=>{Q.start=-1e9;for(let i=0;i<n;i++)qFeed(ms,performance.now())},ghostDemo:()=>demoOn,newWind,COACHES,goMenu:()=>{for(const id of ['end','cov','penSel','tpSel','woodSel'])$(id).classList.remove('on');document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';$('menu').classList.add('on')},HERO,SK,SM,celTest:(ty)=>{startCeleb();CEL.type=ty;CEL.clip=false},S0,TP0,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
+window.G={tipsDone,quality:()=>({lv:Q.lv,pr:R.getPixelRatio()}),qFeed:(ms,n)=>{Q.start=-1e9;for(let i=0;i<n;i++)qFeed(ms,performance.now())},ghostDemo:()=>demoOn,newWind,COACHES,goMenu:()=>{for(const id of ['end','cov','penSel','tpSel','woodSel'])$(id).classList.remove('on');document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';$('menu').classList.add('on')},HERO,SK,SM,celTest:(ty)=>{startCeleb();CEL.type=ty;CEL.clip=false},S0,TP0,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
 }
