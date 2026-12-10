@@ -69,3 +69,44 @@ def test_penalties_head2head(browser, dev_url):
     card = A.text_content('#onCard')
     assert a_name in card and '1–0–0' in card
     assert errs == []
+
+
+def test_replay_of_your_last_shot(browser, dev_url):
+    """GamePigeon style: opening your turn first replays your last shot against your friend's real dive."""
+    errs = []
+    A = open_game(browser, dev_url, errs); make_player(A)
+    B = open_game(browser, dev_url, errs); make_player(B)
+    A.evaluate("OnlineUI.createAndPlay('pen')"); shoot(A, GOAL)
+    mid = A.evaluate("G.S.online.id")
+    B.evaluate(f"OnlineUI.openMatch('{mid}')")
+    B.wait_for_function("G.S.mode==='online' && G.S.phase==='keep'", timeout=30000)
+    assert B.evaluate("G.S.replays") == 0                  # B never shot: nothing to replay
+    keep(B, 'ArrowRight'); shoot(B, MISS)                    # A's shot goes in, B shoots wide
+
+    # A opens: watches the replay of the goal, then dives on B's shot
+    A.click('#omMenu')
+    A.evaluate(f"OnlineUI.openMatch('{mid}')")
+    A.wait_for_selector('#rpBar.on', timeout=30000)
+    assert 'Replay' in A.text_content('#rpBar')
+    assert A.evaluate("G.S.turn === G.S.online.me")        # from the shooter's side
+    assert A.evaluate("G.S.k[0].length") == 0              # the score waits for the replay
+    A.wait_for_function("G.S.mode==='online' && G.S.phase==='keep'", timeout=30000)
+    A.wait_for_selector('#rpBar', state='hidden', timeout=2000)
+    assert A.evaluate("G.S.k[0]") == [True]
+    assert A.evaluate("G.S.replays") == 1
+
+    # seen once: opening again goes straight to the dive
+    A.click('#omMenu') if A.is_visible('#omMenu') else None
+    A.evaluate("G.goMenu()"); A.evaluate(f"OnlineUI.openMatch('{mid}')")
+    A.wait_for_function("G.S.mode==='online' && G.S.phase==='keep'", timeout=30000)
+    assert A.evaluate("G.S.replays") == 1
+    keep(A, 'ArrowLeft'); shoot(A, GOAL)
+
+    # B skips the replay of their miss
+    B.click('#omMenu'); B.evaluate(f"OnlineUI.openMatch('{mid}')")
+    B.wait_for_selector('#rpBar.on', timeout=30000)
+    B.click('#rpSkip')
+    B.wait_for_function("G.S.mode==='online' && G.S.phase==='keep'", timeout=5000)
+    B.wait_for_selector('#rpBar', state='hidden', timeout=2000)
+    assert B.evaluate("G.S.k") == [[True], [False]]
+    assert errs == []
