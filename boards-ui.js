@@ -43,13 +43,13 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 document.body.insertAdjacentHTML('beforeend',`<div class="ov" id="lbScreen"><div class="card">
   <span class="kick">Head 2 Head</span><h2>Leaderboards</h2>
-  <div class="lbTabs" role="group" aria-label="Board"><button data-b="target" aria-pressed="true">Target</button><button data-b="wood" aria-pressed="false">Woodwork</button><button data-b="h2h" aria-pressed="false">Head 2 Head</button></div>
+  <div class="lbTabs" role="group" aria-label="Board"><button data-b="target" aria-pressed="true">Target</button><button data-b="wood" aria-pressed="false">Woodwork</button><button data-b="pen" aria-pressed="false">Penalties</button></div>
   <div class="lbSw" role="group" aria-label="Period"><button data-p="week" aria-pressed="true">This week</button><button data-p="all" aria-pressed="false">All time</button></div>
   <div class="lbSw" role="group" aria-label="Who"><button data-v="everyone" aria-pressed="true">Everyone</button><button data-v="friends" aria-pressed="false">Friends</button></div>
   <div id="lbRows" aria-live="polite"></div>
   <button class="link" id="lbBack">Back</button>
 </div></div>`);
-const st={b:'target',p:'week',v:'everyone'},UNIT={target:['hit','hits'],wood:['shot','shots'],h2h:['win','wins']};
+const st={b:'target',p:'week',v:'everyone'},UNIT={target:['hit','hits'],wood:['shot','shots'],pen:['win','wins']};
 const val=n=>`${n} ${UNIT[st.b][n===1?0:1]}`;
 const rowH=r=>`<div class="lbRow${r.me?' me':''}"><span class="lbN">${r.rank}</span><span class="lbP">${esc(r.name)}${r.tag?`<span class="ntag">${esc(r.tag)}</span>`:''}</span><span class="lbV">${val(r.value)}</span></div>`;
 let seq=0;const cache={};   // a board you just looked at is reused for 20 s
