@@ -111,5 +111,6 @@ $('pfTagBtn').onclick=()=>{if(!data)return;close();OnlineUI.openTag('profile',!!
 const nm=$('h2hName');nm.setAttribute('role','button');nm.tabIndex=0;nm.title='Open your profile';
 nm.onclick=()=>{if(nm.textContent)open()};
 nm.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();nm.onclick()}};
+$('profBtn').onclick=()=>open();
 window.Profile={open};
 })();

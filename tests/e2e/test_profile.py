@@ -132,3 +132,12 @@ def test_switching_players_with_a_code_signs_the_old_one_out_here(browser, dev_u
         B.wait_for_timeout(250)
     assert status() == 401                                   # the player this device had before is signed out here
     assert errs == []
+
+def test_profile_button_on_home_screen(browser, dev_url):
+    errs = []; A = open_game(browser, dev_url, errs)
+    new_player(A)
+    A.evaluate("G.goMenu()"); A.wait_for_selector('#menu.on')
+    assert A.is_visible('#profBtn') and A.is_visible('#howBtn')
+    assert A.query_selector('#profBtn svg') and A.query_selector('#howBtn svg')
+    A.click('#profBtn'); A.wait_for_selector('#pfScreen.on'); A.wait_for_selector('#pfDev:not(:empty)')
+    assert errs == []
