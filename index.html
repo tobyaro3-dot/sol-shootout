@@ -202,6 +202,9 @@ button.link::after{content:"  \2192"}
 body:has(#menu.on) .hud{opacity:0;pointer-events:none}
 /* on the home screen the sound button moves to the top right, so the music can be turned off there */
 body:has(#menu.on) .mute{top:max(14px,env(safe-area-inset-top));bottom:auto;left:auto;right:max(14px,env(safe-area-inset-right));z-index:60;background:rgba(9,32,45,.7)!important}
+.mute.musicBtn{display:none}
+body:has(#menu.on) .mute.musicBtn{display:grid;right:calc(max(14px,env(safe-area-inset-right)) + 52px)}
+.musicBtn .x{display:none}.musicBtn.off .x{display:block}.musicBtn.off{color:rgba(236,229,221,.55)}
 .hud{justify-content:flex-start;padding-left:max(10px,env(safe-area-inset-left))}
 .board{max-width:330px;background:var(--deep)!important;border:0!important;border-radius:0!important;padding:0!important;gap:0!important;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);backdrop-filter:none!important}
 .row{grid-template-columns:100px minmax(0,1fr) 40px!important;gap:8px!important;padding:5px 0 5px 0;border-bottom:1px solid rgba(236,229,221,.08)}
@@ -249,6 +252,7 @@ body:has(#menu.on) .mute{top:max(14px,env(safe-area-inset-top));bottom:auto;left
 @media (prefers-reduced-motion:reduce){.ov.on .card>*,#menu.on .mwrap>*{animation:none}}
 /* first-time finger hints */
 #tip{position:fixed;left:50%;bottom:31%;transform:translateX(-50%);z-index:6;pointer-events:none;display:none;flex-direction:column;align-items:center;gap:10px}
+body:has(.ov.on) #tip{display:none!important}   /* never over the pause menu or other screens */
 #tip.on{display:flex}
 #tip .tipF{width:58px;height:78px;fill:var(--sand);stroke:var(--navy);stroke-width:2.5;stroke-linejoin:round;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
 #tip .tipRing{fill:none;stroke:var(--sol);stroke-width:3;opacity:0}
@@ -331,6 +335,7 @@ body:has(#menu.on) .mute{top:max(14px,env(safe-area-inset-top));bottom:auto;left
   <div class="meta"><span id="m1">Kick 1 of 5</span><span id="m2"></span></div>
 </div></div>
 
+<button class="mute musicBtn" id="musicBtn" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="x" d="M3 3l18 18"/></svg></button>
 <button class="mute" id="mute" aria-label="Sound on"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w1" d="M16 9a4 4 0 0 1 0 6"/><path class="w2" d="M19 6a8 8 0 0 1 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg></button>
 <button class="mute pausebtn" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <div class="tphud" id="tpHud"><div><b id="tpT">30</b><small>seconds</small></div><div><b id="tpS">0</b><small>score</small></div><div><b id="tpB">0</b><small>best</small></div></div>
@@ -417,6 +422,7 @@ body:has(#menu.on) .mute{top:max(14px,env(safe-area-inset-top));bottom:auto;left
   <span class="kick">Match</span><h2>Paused</h2>
   <button id="pResume">Resume</button>
   <button class="ghost" id="pRestart">Restart match</button>
+  <button class="ghost" id="pMusic">Music: On</button>
   <button class="ghost" id="pMenu">Main menu</button>
 </div></div>
 <div class="ov" id="cov"><div class="card"><h2 id="cvT"></h2><p id="cvS"></p><button id="cvB"></button></div></div>
