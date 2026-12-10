@@ -864,6 +864,9 @@ $('pResume').onclick=()=>setPaused(false);
 $('pRestart').onclick=()=>{setPaused(false);tl.on=false;$('cov').classList.remove('on');if(S.online&&S.online.solo)return start(S.mode);begin()};
 $('pMenu').onclick=()=>{setPaused(false);tl.on=false;TP.running=false;document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';hint('');$('cov').classList.remove('on');$('banner').classList.remove('on');$('pow').classList.remove('on');ghost.root.visible=false;$('menu').classList.add('on')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!S.attract&&['aimDir','aimPow','keep','play','wait'].includes(S.phase))setPaused(true)});$('again').onclick=()=>{SFX.init();$('end').classList.remove('on');if(S.online&&S.online.solo)return start(S.mode);begin()};
+/* music: louder on the home screen, quieter once a game is on */
+const musicLevel=()=>SFX.music&&SFX.music($('menu').classList.contains('on')||S.phase==='menu'?'menu':'play');
+new MutationObserver(musicLevel).observe($('menu'),{attributes:true,attributeFilter:['class']});
 function muteLabel(){$('mute').setAttribute('aria-label',SFX.muted?'Sound off':'Sound on');$('mute').classList.toggle('off',SFX.muted)}
 $('mute').onclick=e=>{e.stopPropagation();SFX.init();SFX.toggleMute();muteLabel()};muteLabel();
 $('mute').addEventListener('pointerdown',e=>e.stopPropagation());
