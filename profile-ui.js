@@ -4,11 +4,20 @@
 const $=id=>document.getElementById(id),esc=s=>OnlineUI.esc(s);
 document.head.insertAdjacentHTML('beforeend',`<style>
 #h2hName{cursor:pointer}
+#h2hName .av{vertical-align:-7px;margin-right:8px;border-radius:50%}
 #h2hName:not(:empty)::after{content:' ›';font-style:normal;opacity:.6}
 #h2hName:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
 .pfTop{display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center}
-.pfAv{width:72px;height:72px;border-radius:50%;background:var(--navy);border:3px solid var(--sea);display:grid;place-items:center;overflow:hidden}
-.pfAv img{width:56px;height:56px;object-fit:contain}
+.pfAv{position:relative;width:72px;height:72px;border-radius:50%;background:var(--navy)!important;border:3px solid var(--sea)!important;display:grid;place-items:center;overflow:visible;padding:0!important;clip-path:none;min-height:0;cursor:pointer}
+.pfAv .av{width:64px!important;height:64px!important;border-radius:50%}
+.pfAv::after{content:'✎';position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;background:var(--sol);color:var(--navy);font:900 13px/24px var(--body);text-align:center}
+.pfAv:focus-visible{outline:3px solid var(--sol);outline-offset:3px}
+#pfPick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--panel);padding:10px}
+#pfPick[hidden]{display:none}
+#pfPick p{grid-column:1/-1;margin:0;font:700 13px var(--body);color:var(--sea)}
+#pfPick button{display:grid;justify-items:center;gap:4px;padding:6px 2px!important;min-height:0;clip-path:none;background:none!important;color:var(--sand)!important;font:600 11px var(--body);text-transform:none;letter-spacing:0;border:2px solid transparent!important}
+#pfPick button[aria-pressed="true"]{border-color:var(--sol)!important}
+#pfPick .av{width:52px;height:52px}
 #pfName{color:var(--sand);font:italic 900 24px/1 var(--disp);text-transform:uppercase;overflow-wrap:anywhere;margin:0}
 #pfName .ntag{font-size:12px}
 #pfTagBtn{justify-self:start;padding:6px 0;min-height:32px}
@@ -27,8 +36,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 document.body.insertAdjacentHTML('beforeend',`<div class="ov" id="pfScreen"><div class="card">
   <span class="kick">Head 2 Head</span><h2>Your profile</h2>
-  <div class="pfTop"><div class="pfAv"><img src="crest.png" alt="Sol SC crest"></div>
+  <div class="pfTop"><button class="pfAv" id="pfAv" aria-label="Change your avatar"></button>
     <div style="display:grid;gap:2px;min-width:0"><p id="pfName"></p><button class="link" id="pfTagBtn"></button></div></div>
+  <div id="pfPick" hidden role="group" aria-label="Pick an avatar"></div>
   <dl class="pfStats">
     <div class="pfRow"><dt>Head 2 Head</dt><dd id="pfH2H"></dd></div>
     <div class="pfRow"><dt>Vs CPU</dt><dd id="pfCpu"></dd></div>
@@ -54,6 +64,7 @@ let data=null,ask=null,busy=false;
 
 function render(){
   const p=data.player;
+  $('pfAv').innerHTML=Avatars.html(p.av,64);
   $('pfName').innerHTML=esc(p.name)+(p.tag?`<span class="ntag">${esc(p.tag)}</span>`:'');
   $('pfTagBtn').textContent=p.tag?'Change name tag':'+ Add name tag';
   $('pfH2H').textContent=`${p.w}W · ${p.l}L · ${p.d}D`;
@@ -110,6 +121,16 @@ $('pfYes').onclick=async()=>{
   if(!r.ok){$('pfMsg').textContent=r.status===429?'Too many tries. Wait a minute and try again.':OnlineUI.DOWN;return}
   closeAsk();data.devices=r.body.devices;render();OnlineUI.toast('Other devices signed out');
 };
+/* avatar picker: the Sol crest or one of the silhouettes */
+$('pfAv').onclick=()=>{if(!data)return;const pk=$('pfPick');if(!pk.hidden){pk.hidden=true;return}
+  const cur=data.player.av,opts=[null,...Array.from({length:Avatars.count},(_,i)=>i)];
+  pk.innerHTML='<p>Pick your avatar</p>'+opts.map(i=>`<button data-av="${i===null?'':i}" aria-pressed="${i===cur}">${Avatars.html(i,52)}<span>${i===null?'Sol crest':Avatars.names[i]}</span></button>`).join('');
+  pk.hidden=false};
+$('pfPick').onclick=async e=>{const b=e.target.closest('button');if(!b||busy)return;busy=true;
+  const av=b.dataset.av===''?null:+b.dataset.av,r=await Online.api('POST','/api/player',{action:'avatar',av});busy=false;
+  if(r.status===401)return lostSignIn();
+  if(!r.ok){$('pfMsg').textContent=OnlineUI.DOWN;return}
+  data.player=r.body.player;$('pfPick').hidden=true;render();OnlineUI.tagged(r.body.player)};
 $('pfTagBtn').onclick=()=>{if(!data)return;close();OnlineUI.openTag('profile',!!data.player.tag)};
 const nm=$('h2hName');nm.setAttribute('role','button');nm.tabIndex=0;nm.title='Open your profile';
 nm.onclick=()=>{if(nm.textContent)open()};

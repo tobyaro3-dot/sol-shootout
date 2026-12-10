@@ -40,7 +40,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .lbSw button[aria-pressed="true"]{background:var(--sand)!important;color:var(--navy)!important}
 #lbRows{display:flex;flex-direction:column;gap:3px;max-height:50vh;overflow-y:auto;overscroll-behavior:contain}
 #lbRows>*{flex:none}
-.lbRow{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:8px;background:var(--panel);padding:8px 12px;font:600 13px var(--body)}
+.lbRow{display:grid;grid-template-columns:26px 26px 1fr auto;align-items:center;gap:8px;background:var(--panel);padding:8px 12px;font:600 13px var(--body)}
+.lbRow .av{border-radius:50%}
 .lbRow .lbN{font:italic 900 16px/1 var(--disp);color:var(--sea)}
 .lbRow .lbP{font:italic 900 15px/1.1 var(--disp);text-transform:uppercase;overflow-wrap:anywhere}
 .lbRow .lbP .ntag{font-size:11px;padding:2px 6px 1px}
@@ -62,7 +63,7 @@ document.body.insertAdjacentHTML('beforeend',`<div class="ov" id="lbScreen"><div
 </div></div>`);
 const st={b:'target',p:'week',v:'everyone'},UNIT={target:['hit','hits'],wood:['shot','shots'],pen:['win','wins']};
 const val=n=>`${n} ${UNIT[st.b][n===1?0:1]}`;
-const rowH=r=>`<div class="lbRow${r.me?' me':''}"><span class="lbN">${r.rank}</span><span class="lbP">${esc(r.name)}${r.tag?`<span class="ntag">${esc(r.tag)}</span>`:''}</span><span class="lbV">${val(r.value)}</span></div>`;
+const rowH=r=>`<div class="lbRow${r.me?' me':''}"><span class="lbN">${r.rank}</span>${Avatars.html(r.av,26)}<span class="lbP">${esc(r.name)}${r.tag?`<span class="ntag">${esc(r.tag)}</span>`:''}</span><span class="lbV">${val(r.value)}</span></div>`;
 let seq=0;const cache={};   // a board you just looked at is reused for 20 s
 async function load(){
   const my=++seq,k=st.b+st.p+st.v,c=cache[k];$('lbRows').innerHTML='<p class="lbEmpty">Loading…</p>';
@@ -73,7 +74,7 @@ async function load(){
   if(!rows.length){$('lbRows').innerHTML='<p class="lbEmpty">No scores yet. Play a round to get on the board.</p>';return}
   let h=rows.map(rowH).join('');
   if(me&&!rows.some(x=>x.me)){const first=above||me;
-    h+=(first.rank>rows.length+1?'<div class="lbGap">· · ·</div>':'')+(above?rowH(above):'')+rowH({rank:me.rank,name:me.name||window.__h2hName||'You',tag:me.tag,value:me.value,me:true})}
+    h+=(first.rank>rows.length+1?'<div class="lbGap">· · ·</div>':'')+(above?rowH(above):'')+rowH({rank:me.rank,name:me.name||window.__h2hName||'You',tag:me.tag,av:me.av,value:me.value,me:true})}
   if(!me)h+=`<p class="lbEmpty">${st.b==='pen'?'Win a penalties match to get on the board.':'Play a round to get on the board.'}</p>`;
   $('lbRows').innerHTML=h;
 }

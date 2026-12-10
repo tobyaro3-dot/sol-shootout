@@ -154,3 +154,17 @@ def test_get_a_new_code(browser, dev_url):
     assert B.evaluate("c => Online.recover(c).then(r => r.status)", code) == 404
     assert B.evaluate("c => Online.recover(c).then(r => r.status)", new) == 200
     assert errs == []
+
+def test_pick_an_avatar(browser, dev_url):
+    errs = []; A = open_game(browser, dev_url, errs)
+    new_player(A); open_profile(A)
+    assert A.query_selector('#pfAv img')                       # the Sol crest until you pick
+    A.click('#pfAv'); A.wait_for_selector('#pfPick:not([hidden])')
+    assert len(A.query_selector_all('#pfPick button')) == 9    # crest + 8 avatars
+    A.click('#pfPick button[data-av="1"]')
+    A.wait_for_function("Online.me().then(r => r.body.player.av === 1)")
+    A.wait_for_selector('#pfAv svg'); A.wait_for_selector('#pfPick', state='hidden')
+    A.click('#pfBack'); A.wait_for_selector('#menu.on')
+    A.evaluate("OnlineUI.openDrawer('openH2H')"); A.wait_for_selector('#h2hName svg.av')
+    A.evaluate("Boards.open()"); A.wait_for_selector('#lbScreen.on')
+    assert errs == []

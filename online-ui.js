@@ -361,7 +361,7 @@ async function openList(){
 /* home screen Head 2 Head panel */
 function renderPanel(p,waiting){
   const has=!!p;sawPlayer(p);
-  $('h2hName').innerHTML=has?esc(p.name)+(p.tag?`<span class="ntag">${esc(p.tag)}</span>`:''):'';
+  $('h2hName').innerHTML=has?(window.Avatars?Avatars.html(p.av,30):'')+esc(p.name)+(p.tag?`<span class="ntag">${esc(p.tag)}</span>`:''):'';
   $('h2hSub').textContent=has?'':'Make your player to play your friends';$('h2hSub').hidden=has;
   $('h2hAddTag').hidden=!has||!!p.tag;$('h2hRec').hidden=!has;$('h2hMake').hidden=has;$('h2hGo').hidden=!has;$('h2hWait').hidden=!has;$('h2hMore').hidden=!has;
   if(!has){closePick();renderHints(null,0);return}
