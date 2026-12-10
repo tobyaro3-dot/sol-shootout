@@ -90,5 +90,8 @@ def test_friends_flow(browser, dev_url):
     C.evaluate(f"Online.act('{mid}',{{action:'join'}}).then(() => Online.act('{mid}',{{action:'start'}})).then(() => Online.act('{mid}',{{action:'result',result:{{finished:true,prog:3,shots:6}}}}))")
     C.evaluate(f"OnlineUI.openMatch('{mid}')"); C.wait_for_selector('#onMatch.on')
     assert C.text_content('#omFriend') == f'Add {a_name} as a friend'
-    C.click('#omFriend'); C.wait_for_function("document.getElementById('omFriend').textContent === \"You're friends\"")
+    C.click('#omFriend'); C.wait_for_function(f"document.getElementById('omFriend').textContent === 'Waiting for {a_name} to add you too'")
+    A.evaluate(f"OnlineUI.openMatch('{mid}')"); A.wait_for_selector('#onMatch.on')
+    assert 'added you. Add them back' in A.text_content('#omFriend')
+    A.click('#omFriend'); A.wait_for_function("document.getElementById('omFriend').textContent === \"You're friends\"")
     assert errs == []

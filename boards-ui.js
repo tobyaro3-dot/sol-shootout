@@ -52,10 +52,11 @@ document.body.insertAdjacentHTML('beforeend',`<div class="ov" id="lbScreen"><div
 const st={b:'target',p:'week',v:'everyone'},UNIT={target:['hit','hits'],wood:['shot','shots'],h2h:['win','wins']};
 const val=n=>`${n} ${UNIT[st.b][n===1?0:1]}`;
 const rowH=r=>`<div class="lbRow${r.me?' me':''}"><span class="lbN">${r.rank}</span><span class="lbP">${esc(r.name)}${r.tag?`<span class="ntag">${esc(r.tag)}</span>`:''}</span><span class="lbV">${val(r.value)}</span></div>`;
-let seq=0;
+let seq=0;const cache={};   // a board you just looked at is reused for 20 s
 async function load(){
-  const my=++seq;$('lbRows').innerHTML='<p class="lbEmpty">Loading…</p>';
-  const r=await Online.board(st.b,st.p,st.v);if(my!==seq)return;
+  const my=++seq,k=st.b+st.p+st.v,c=cache[k];$('lbRows').innerHTML='<p class="lbEmpty">Loading…</p>';
+  const r=c&&Date.now()-c.t<20000?c.r:await Online.board(st.b,st.p,st.v);if(my!==seq)return;
+  if(r.ok)cache[k]={t:Date.now(),r};
   if(!r.ok){$('lbRows').innerHTML=`<p class="lbEmpty">${esc(OnlineUI.DOWN)}</p>`;return}
   const {rows,me,above}=r.body;
   if(!rows.length){$('lbRows').innerHTML='<p class="lbEmpty">No scores yet. Play a round to get on the board.</p>';return}

@@ -60,7 +60,7 @@ function cmpWood(a,b){
 const int=v=>Number.isInteger(v);
 function validTarget(r){
   if(!r||!int(r.hits)||!int(r.shots)||!int(r.score))return false;
-  return r.hits>=0&&r.hits<=r.shots&&r.shots<=40&&r.score>=0&&r.score<=3*r.hits;
+  return r.hits>=0&&r.hits<=r.shots&&r.shots<=26&&r.score>=0&&r.score<=3*r.hits;
 }
 function validWood(r){
   if(!r||typeof r.finished!=='boolean'||!int(r.prog)||!int(r.shots))return false;
@@ -75,6 +75,8 @@ const ADJ=['Swift','Rapid','Turbo','Lightning','Flash','Rocket','Clever','Silky'
 const NOUN=['Striker','Keeper','Winger','Captain','Playmaker','Defender','Sweeper','Finisher','Panenka','Nutmeg','Rabona','Volley','Header','Chip','Dribbler','Bicycle','Hat Trick','Golazo','Top Bins','Screamer','Banger','Brace','Cleats','Crossbar','Corner','Net Buster','Boot','Free Kick'];
 const nickname=(adj,noun,n)=>`${adj} ${noun} ${n}`;
 
-const R={GW,GH,PR,XMAX,tyOf,makeShot,outcome,isCentral,penWinner,clampShot,clampKeep,rng,cmpTarget,cmpWood,validTarget,validWood,ADJ,NOUN,nickname};
+/* the least time a real round can take: Target runs 30 s; each Woodwork shot takes over a second */
+const minRoundMs=(mode,r)=>mode==='target'?25000:mode==='wood'&&r&&Number.isInteger(r.shots)?r.shots*1000:0;
+const R={minRoundMs,GW,GH,PR,XMAX,tyOf,makeShot,outcome,isCentral,penWinner,clampShot,clampKeep,rng,cmpTarget,cmpWood,validTarget,validWood,ADJ,NOUN,nickname};
 if(typeof module!=='undefined'&&module.exports)module.exports=R;else root.SolRules=R;
 })(typeof window!=='undefined'?window:this);

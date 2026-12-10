@@ -47,7 +47,8 @@ test('add a friend after a finished match', async () => {
   await w.play(A, id, { finished: true, prog: 3, shots: 4 });
   const done = await w.play(B, id, { finished: true, prog: 3, shots: 6 });
   assert.equal(done.body.match.oppFriend, false);
-  assert.equal((await fr(w, B, { action: 'match', matchId: id })).body.friend.name, 'Swift Striker 7');
+  assert.deepEqual((await fr(w, B, { action: 'match', matchId: id })).body, { pending: true });
+  assert.equal((await fr(w, A, { action: 'match', matchId: id })).body.friend.name, 'Neon Golazo 9');
   assert.equal((await w.get(A, id)).body.match.oppFriend, true);
 });
 test('challenge a friend: the match is waiting on their phone', async () => {

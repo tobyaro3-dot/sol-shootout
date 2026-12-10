@@ -231,7 +231,8 @@ function showCard(v,msg){
   $('omRetry').hidden=true;
   const fo=v.you!==null&&v.status==='done'&&v.players[1-v.you];
   $('omFriend').hidden=!fo;$('omFriend').disabled=!!v.oppFriend;
-  if(fo)$('omFriend').textContent=v.oppFriend?"You're friends":`Add ${fo.name} as a friend`;
+  if(fo)$('omFriend').textContent=v.oppFriend?"You're friends":v.youAsked?`Waiting for ${fo.name} to add you too`:v.oppAsked?`${fo.name} added you. Add them back`:`Add ${fo.name} as a friend`;
+  $('omFriend').disabled=!!(v.oppFriend||v.youAsked);
   $('onMatch').classList.add('on');
 }
 function showMsg(msg){
@@ -461,8 +462,9 @@ Object.assign(window.OnlinePlay,{
 });
 
 $('omFriend').onclick=async()=>{
-  if(!cur||cur.oppFriend)return;$('omFriend').disabled=true;
+  if(!cur||cur.oppFriend||cur.youAsked)return;$('omFriend').disabled=true;
   const r=await Online.friendAct({action:'match',matchId:cur.id});
+  if(r.ok&&r.body.pending){cur.youAsked=true;$('omFriend').textContent=`Waiting for ${others(cur)} to add you too`;return}
   if(r.ok){cur.oppFriend=true;$('omFriend').textContent="You're friends";return}
   $('omFriend').disabled=false;if(Online.down(r))serverDown();else toast("Couldn't add this friend.");
 };

@@ -5,7 +5,7 @@ import { runRoute } from '../lib/http.mjs';
 import { roundRoute } from '../lib/rounds.mjs';
 import { boardRoute } from '../lib/boards.mjs';
 
-const round = (w, p, body, id) => runRoute(roundRoute, w.db, { method: 'POST', key: p && p.key, body, query: id ? { id } : {}, ip: 'x' });
+const round = async (w, p, body, id) => { if (id && body.result) await w.rewind(id); return runRoute(roundRoute, w.db, { method: 'POST', key: p && p.key, body, query: id ? { id } : {}, ip: 'x' }); };
 const board = (w, p, b, per = 'week') => runRoute(boardRoute, w.db, { method: 'GET', key: p.key, body: {}, query: { b, p: per, v: 'everyone' }, ip: 'x' });
 
 test('a solo target round counts once', async () => {
@@ -14,7 +14,7 @@ test('a solo target round counts once', async () => {
   assert.equal(s.status, 201); assert.equal(s.body.round.mode, 'target'); assert.ok(Number.isInteger(s.body.round.seed));
   const id = s.body.round.id, res = { hits: 5, shots: 7, score: 6 };
   const r = await round(w, A, { result: res }, id);
-  assert.deepEqual(r.body, { saved: true, week: { rank: 1, value: 5 } });
+  assert.deepEqual(r.body, { saved: true, week: { rank: 1 } });
   assert.deepEqual((await round(w, A, { result: { hits: 9, shots: 9, score: 9 } }, id)).body, { saved: false });
   assert.equal((await board(w, A, 'target')).body.me.value, 5);
   assert.equal((await w.me(A)).best.target, 5);
