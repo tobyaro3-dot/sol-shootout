@@ -1,6 +1,24 @@
-/* All sounds are generated in code with Web Audio: nothing is downloaded */
+/* Sound effects are generated in code with Web Audio. The only download is the background music track. */
 window.SFX=(()=>{
 let ctx=null,master=null,crowdGain=null,muted=false,quiet=false;
+/* background music: its own path to the speakers, so the quiet home-screen demo doesn't silence it */
+const MUSIC='music/stadium-energy.m4a',LEVEL={menu:0.5,play:0.2};
+let musicOut=null,musicGain=null,musicOn=false,level='menu',ducked=false,duckT=null;
+function musicTarget(){return LEVEL[level]*(ducked?0.4:1)}
+function setMusic(){if(musicGain)musicGain.gain.setTargetAtTime(musicTarget(),ctx.currentTime,0.25)}
+function loadMusic(){
+  musicOut=ctx.createGain();musicOut.gain.value=muted?0:1;musicOut.connect(ctx.destination);
+  musicGain=ctx.createGain();musicGain.gain.value=0;musicGain.connect(musicOut);
+  fetch(MUSIC).then(r=>{if(!r.ok)throw new Error('music');return r.arrayBuffer()})
+    .then(b=>new Promise((ok,no)=>{const p=ctx.decodeAudioData(b,ok,no);if(p&&p.then)p.then(ok,no)}))
+    .then(buf=>{const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;s.connect(musicGain);s.start();musicOn=true;
+      musicGain.gain.setValueAtTime(0,ctx.currentTime);musicGain.gain.linearRampToValueAtTime(musicTarget(),ctx.currentTime+1.5)})
+    .catch(()=>{});   // no music is fine: the game plays the same without it
+}
+/* any first tap or key wakes sound up (phones only allow audio after the player touches the page) */
+for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,()=>window.SFX&&SFX.init(),{capture:true,passive:true});
+/* stop everything while the tab or app is in the background */
+document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend&&ctx.suspend();else ctx.resume&&ctx.resume()});
 try{muted=localStorage.getItem('solShootMute')==='1'}catch(e){}
 function noiseBuf(sec,brown){
   const n=ctx.sampleRate*sec,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);let last=0;
@@ -22,6 +40,7 @@ function init(){
   crowdGain=ctx.createGain();crowdGain.gain.value=0.22;
   src.connect(bp).connect(crowdGain);src2.connect(bp2).connect(g2).connect(crowdGain);crowdGain.connect(master);
   src.start();src2.start();
+  loadMusic();
 }
 const now=()=>ctx.currentTime;
 function env(g,t,a,peak,d){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}
@@ -38,8 +57,11 @@ function swell(level,sec=0.6){if(!ctx)return;const t=now();crowdGain.gain.cancel
 return{
   init,
   get muted(){return muted},
+  /* 'menu' (home screen) or 'play' (in a game) */
+  music(l){if(!LEVEL[l]||l===level)return;level=l;if(ctx)setMusic()},
+  musicState(){return{playing:musicOn&&!!ctx&&ctx.state==='running',level,gain:musicTarget(),muted}},
   setQuiet(q){quiet=q;if(master)master.gain.setTargetAtTime((muted||quiet)?0:0.9,now(),0.08)},
-  toggleMute(){muted=!muted;try{localStorage.setItem('solShootMute',muted?'1':'0')}catch(e){}if(master)master.gain.setTargetAtTime((muted||quiet)?0:0.9,now(),0.05);return muted},
+  toggleMute(){muted=!muted;try{localStorage.setItem('solShootMute',muted?'1':'0')}catch(e){}if(master)master.gain.setTargetAtTime((muted||quiet)?0:0.9,now(),0.05);if(musicOut)musicOut.gain.setTargetAtTime(muted?0:1,now(),0.1);return muted},
   whistle(){if(!ctx)return;const t=now();[0,0.18].forEach((dl,i)=>{const o=ctx.createOscillator(),lfo=ctx.createOscillator(),lg=ctx.createGain(),g=ctx.createGain();
     o.type='sine';o.frequency.value=2950;lfo.frequency.value=32;lg.gain.value=160;lfo.connect(lg).connect(o.frequency);
     const len=i?0.42:0.14;g.gain.setValueAtTime(0.0001,t+dl);g.gain.exponentialRampToValueAtTime(0.22,t+dl+0.02);g.gain.setValueAtTime(0.22,t+dl+len-0.04);g.gain.exponentialRampToValueAtTime(0.0001,t+dl+len);
@@ -52,7 +74,7 @@ return{
   bounce(v){tone('sine',140,70,Math.min(0.5,v),0.003,0.08)},
   click(){tone('triangle',900,600,0.15,0.002,0.05)},
   heart(strong){tone('sine',62,40,strong?0.55:0.32,0.008,0.13)},
-  runUp(){swell(0.42,1.0)},
+  runUp(){swell(0.42,1.0);if(!ctx)return;ducked=true;setMusic();clearTimeout(duckT);duckT=setTimeout(()=>{ducked=false;setMusic()},3800)},
   calm(){swell(0.22,1.6)},
   roar(){swell(0.85,0.25);noise('bandpass',700,0.5,0.55,0.15,2.6,brownB,500);noise('bandpass',1800,0.7,0.2,0.2,2.2);setTimeout(()=>swell(0.3,2.5),900)},
   cheer(){swell(0.6,0.25);noise('bandpass',900,0.6,0.35,0.12,1.6,brownB);setTimeout(()=>swell(0.26,2),700)},

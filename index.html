@@ -199,7 +199,9 @@ button.link::after{content:"  \2192"}
 .coach.pressed,.coach:active{background:var(--sol);color:var(--navy)}.coach.pressed .cb,.coach:active .cb{color:var(--navy)}
 .tile.pressed,.tile:active{background:var(--sol)!important;color:var(--navy)!important}
 #goPen,#goTp,#goWood{transition:background .12s,transform .12s}
-body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
+body:has(#menu.on) .hud{opacity:0;pointer-events:none}
+/* on the home screen the sound button moves to the top right, so the music can be turned off there */
+body:has(#menu.on) .mute{top:max(14px,env(safe-area-inset-top));bottom:auto;left:auto;right:max(14px,env(safe-area-inset-right));z-index:60;background:rgba(9,32,45,.7)!important}
 .hud{justify-content:flex-start;padding-left:max(10px,env(safe-area-inset-left))}
 .board{max-width:330px;background:var(--deep)!important;border:0!important;border-radius:0!important;padding:0!important;gap:0!important;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);backdrop-filter:none!important}
 .row{grid-template-columns:100px minmax(0,1fr) 40px!important;gap:8px!important;padding:5px 0 5px 0;border-bottom:1px solid rgba(236,229,221,.08)}
