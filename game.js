@@ -288,6 +288,14 @@ function render(){
   $('m2').innerHTML=pc(`${S.names[S.turn]} shooting`);
 }
 function pc(str){return esc(str).replace(/Player ([12])/g,(m,n)=>`<span class="pn" style="color:${Looks.TEAMS[n-1].text}">${m}</span>`)}
+/* first-time hints: a finger shows the kick taps and the keeper dive, once per phone */
+let tipSeen={};try{tipSeen=JSON.parse(localStorage.getItem('solShootTips')||'{}')||{}}catch(e){}
+let demoT=null,demoOn=false;
+function tipShow(text,kind){const t=$('tip');t.querySelector('.tipT').textContent=text;t.className='on '+kind}
+function tipHide(learned){const t=$('tip');if(learned&&t.classList.contains('on')){tipSeen[learned]=true;try{localStorage.setItem('solShootTips',JSON.stringify(tipSeen))}catch(e){}}
+  t.className='';if(demoOn){demoOn=false;clearInterval(demoT);ghost.root.visible=false}}
+function startDemo(){demoOn=true;const t0=performance.now();
+  demoT=setInterval(()=>{if(S.phase!=='keep')return tipHide();const p=((performance.now()-t0)/1700)%1,e=p<.18?0:p>.72?1:(p-.18)/.54,s=e*e*(3-2*e);showGhost({x:-2.4*s,y:0.45+0.35*s})},33)}
 function hint(t,s){$('hT').innerHTML=pc(t);$('hS').textContent=s||'';$('hint').classList.toggle('off',!t)}
 function banner(t,s,good){const b=$('bT');b.textContent=t;b.className=good?'good':'';$('bS').textContent=s;$('banner').classList.add('on')}
 function cover(t,s,btn,fn){$('cvT').innerHTML=pc(t);$('cvS').innerHTML=pc(s);$('cvB').textContent=btn;$('cvB').onclick=()=>{$('cov').classList.remove('on');fn()};$('cov').classList.add('on')}
@@ -332,9 +340,11 @@ function startKick(){
   }else if(S.mode==='online')keepPhase();
   else{S.shot=cpuShot();keepPhase()}
 }
-function aimPhase(){S.phase='aimDir';S.aimT0=performance.now();if(S.mode==='wood'){WD.clock=WDT;WD.clockOn=true;WD.lastTick=WDT+1;newWind();wdWindUI()}hint(S.mode==='target'?'Tap to shoot':'Tap to pick your side','')}
+function aimPhase(){if(!tipSeen.kick&&!S.attract)tipShow(S.mode==='target'?'Tap to shoot':'Tap to aim','tap');S.phase='aimDir';S.aimT0=performance.now();if(S.mode==='wood'){WD.clock=WDT;WD.clockOn=true;WD.lastTick=WDT+1;newWind();wdWindUI()}hint(S.mode==='target'?'Tap to shoot':'Tap to pick your side','')}
 function tapAim(){
   SFX.click();
+  if(S.phase==='aimPow'||(S.phase==='aimDir'&&S.mode==='target'))tipHide('kick');
+  else if(S.phase==='aimDir'&&$('tip').classList.contains('on'))tipShow('Tap for power','tap');
   if(S.phase==='aimDir'&&S.mode==='target'){S.phase='wait';hint('');const sh={d:S.x<0?'L':'R',q:'normal',band:S.ty<0.9?'low':S.ty<1.7?'mid':'high',T:V3(S.x,S.ty,0)};S.shot=sh;TP.flying=true;tpKick(sh);return}
   if(S.phase==='aimDir'){S.phase='aimPow';S.powT0=performance.now();$('pow').classList.add('on');hint('Tap to set power','Low stays low. Too much flies over.');return}
   if(S.phase!=='aimPow')return;
@@ -348,10 +358,10 @@ function tapAim(){
   if(human(kp)){if(S.mode==='pvp')cover(`Pass to ${S.names[kp]}`,`${S.names[kp]} is in goal. ${S.names[S.turn]}, no peeking.`,`I'm ${S.names[kp]}, in goal`,keepPhase);else keepPhase()}
   else playKick(cpuKeep());
 }
-function keepPhase(){S.phase='keep';hint(S.mode==='pvp'?`${S.names[1-S.turn]}, you're in goal`:"You're in goal",'Slide left, right or up to aim. Let go to dive.')}
+function keepPhase(){if(!tipSeen.keep&&!S.attract){tipShow('Hold and slide to dive','drag');startDemo()}S.phase='keep';hint(S.mode==='pvp'?`${S.names[1-S.turn]}, you're in goal`:"You're in goal",'Slide left, right or up to aim. Let go to dive.')}
 
 const tl={t:0,ev:[],on:false};
-function playKick(kp){
+function playKick(kp){tipHide(S.phase==='keep'?'keep':null);
   S.phase='play';hint('');ghost.root.visible=false;S.kp=null;const sh=S.shot;let out=outcome(sh,kp);if(S.mode==='online'&&S.srvGoal!=null&&out.goal!==S.srvGoal)out={...out,goal:S.srvGoal};
   const st=sh.q==='panenka'?'C':(sh.q==='normal'&&sh.band==='low')?'S':'P';
   const RUN=0.8,CON=RUN+0.1,FLY=sh.q==='panenka'?1.05:sh.q==='bins'?0.62:sh.q==='over'?0.6:0.56;
@@ -779,7 +789,7 @@ function attractKick(){if(!S.attract)return;const r=REEL[ATT.i%REEL.length];S.tu
   if(r.kind)return attractSpecial(r);ATT.slow=true;ATT.cuts=!r.fix?[[0,r.cam]]:ATT.style==='b'?[[0,4],[0.785,5]]:[[0,3]];ATT.c=ATT.cuts[0][1];ATT.t=0;S.shot=r.sh();playKick(r.k)}
 function attractStop(){if(!S.attract)return;S.attract=false;wdGlow(null);for(const k in WD.flash)WD.flash[k]=0;for(const k in WD.shake)WD.shake[k]=0;tgt.visible=false;if(ATT.tpT!=null){TP.t=ATT.tpT;ATT.tpT=null}tl.on=false;document.body.classList.remove('attract');SFX.setQuiet&&SFX.setQuiet(false);CEL.on=false;SR.on=false}
 function start(mode,online){
-  if(!S.ready)return;attractStop();
+  if(!S.ready)return;attractStop();tipHide();
   S.online=online||null;S.rand=online&&online.seed!=null?SolRules.rng(online.seed):Math.random;$('pRestart').hidden=!!S.online;
   S.mode=mode||S.mode;S.names=S.mode==='pvp'||(S.mode==='wood'&&WD.pvp)?['Player 1','Player 2']:['You','CPU'];if(online&&online.names)S.names=online.names;S.srvGoal=null;
   for(const id of ['menu','end','cov'])$(id).classList.remove('on');
@@ -852,7 +862,7 @@ function showGhost(k){
 let org=null;
 function dragPoint(e){const dx=e.clientX-org.x,dy=e.clientY-org.y;return{x:clamp(dx/120*3.3,-3.5,3.5),y:clamp(0.45-dy/80*1.9,0.25,2.4)}}
 stage.addEventListener('pointerdown',e=>{SFX.init();if(S.paused)return;if(S.phase==='aimDir'||S.phase==='aimPow'){tapAim();return}
-  if(S.phase==='keep'){drag=true;org={x:e.clientX,y:e.clientY};showGhost({x:0,y:0.45});try{stage.setPointerCapture(e.pointerId)}catch(_){}}});
+  if(S.phase==='keep'){tipHide('keep');drag=true;org={x:e.clientX,y:e.clientY};showGhost({x:0,y:0.45});try{stage.setPointerCapture(e.pointerId)}catch(_){}}});
 stage.addEventListener('pointermove',e=>{if(S.phase!=='keep'||!drag)return;showGhost(dragPoint(e))});
 stage.addEventListener('pointerup',e=>{if(S.phase!=='keep'||!drag)return;drag=null;const k=dragPoint(e);showGhost(k);S.phase='wait';
   if(S.mode==='pvp')setTimeout(()=>{ghost.root.visible=false;S.kp=null;hint('');cover('Both players, watch','The keeper has picked. Hold the phone where you can both see.','Take the kick',()=>playKick(k))},300);
@@ -993,5 +1003,5 @@ fetch('vendor/xbot.json').then(r=>r.text()).then(t=>{const buf=toGLB(t);
 requestAnimationFrame(tick);
 
 /* test hooks */
-window.G={newWind,COACHES,goMenu:()=>{for(const id of ['end','cov','penSel','tpSel','woodSel'])$(id).classList.remove('on');document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';$('menu').classList.add('on')},HERO,SK,SM,celTest:(ty)=>{startCeleb();CEL.type=ty;CEL.clip=false},S0,TP0,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
+window.G={ghostDemo:()=>demoOn,newWind,COACHES,goMenu:()=>{for(const id of ['end','cov','penSel','tpSel','woodSel'])$(id).classList.remove('on');document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';$('menu').classList.add('on')},HERO,SK,SM,celTest:(ty)=>{startCeleb();CEL.type=ty;CEL.clip=false},S0,TP0,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
 }

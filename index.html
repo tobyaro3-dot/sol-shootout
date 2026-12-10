@@ -233,6 +233,21 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
 .nb{font:italic 800 18px var(--disp);text-transform:uppercase;color:var(--sol)!important}
 #cvT{color:var(--sand)}
 @media (prefers-reduced-motion:reduce){.ov.on .card>*,#menu.on .mwrap>*{animation:none}}
+/* first-time finger hints */
+#tip{position:fixed;left:50%;bottom:31%;transform:translateX(-50%);z-index:6;pointer-events:none;display:none;flex-direction:column;align-items:center;gap:10px}
+#tip.on{display:flex}
+#tip .tipF{width:58px;height:78px;fill:var(--sand);stroke:var(--navy);stroke-width:2.5;stroke-linejoin:round;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+#tip .tipRing{fill:none;stroke:var(--sol);stroke-width:3;opacity:0}
+#tip .tipT{white-space:nowrap;font:italic 900 22px/1 var(--disp);text-transform:uppercase;color:var(--navy);background:var(--sol);padding:8px 18px 7px 12px;clip-path:var(--cut)}
+#tip.tap .tipF{animation:tipTap 1.1s ease-in-out infinite}
+#tip.tap .tipRing{animation:tipRing 1.1s ease-out infinite}
+#tip.drag .tipF{animation:tipDrag 1.7s cubic-bezier(.45,0,.55,1) infinite}
+#tip.drag .tipRing{opacity:1}
+@keyframes tipTap{0%,100%{transform:translateY(0)}45%{transform:translateY(8px) scale(.94)}}
+@keyframes tipRing{0%,40%{opacity:0;r:4}50%{opacity:1;r:6}100%{opacity:0;r:14}}
+@keyframes tipDrag{0%,18%{transform:translateX(0)}72%,100%{transform:translateX(-110px)}}
+@media (prefers-reduced-motion:reduce){#tip .tipF,#tip .tipRing{animation:none}#tip .tipRing{opacity:1}}
+
 /* home: Play solo + Head 2 Head panel */
 .msec{margin:6px 0 -2px;font:italic 900 20px/1 var(--disp);text-transform:uppercase;letter-spacing:.3px;color:var(--sand)}
 .msec span{font:600 13px var(--body);text-transform:none;letter-spacing:0;color:var(--sea);font-style:normal;margin-left:6px}
@@ -308,6 +323,7 @@ body:has(#menu.on) .hud,body:has(#menu.on) .mute{opacity:0;pointer-events:none}
   </div>
 </div>
 <div id="banner"><b id="bT"></b><span id="bS"></span></div>
+<div id="tip" aria-hidden="true"><svg class="tipF" viewBox="0 0 48 64"><circle class="tipRing" cx="18" cy="10" r="9"/><path d="M14 30V10a4 4 0 0 1 8 0v16l2-1a4 4 0 0 1 4 1l1 1 2-1a4 4 0 0 1 4 1l1 2 1-.5a4 4 0 0 1 5 3.5V44c0 9-6 16-15 16h-2c-6 0-10-3-13-8l-6-10a4 4 0 0 1 6-5z"/></svg><span class="tipT"></span></div>
 <div class="hint off" id="hint"><div><span id="hT"></span><small id="hS"></small></div></div>
 
 <div class="ov on" id="menu"><div class="mwrap">
