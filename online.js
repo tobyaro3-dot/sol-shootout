@@ -30,5 +30,10 @@ window.Online={api,down,hasPlayer:()=>!!getKey(),forget:()=>setKey(null),
   createMatch:(mode,coach)=>api('POST','/api/match',{mode,coach}),
   getMatch:id=>api('GET','/api/match?id='+encodeURIComponent(id)),
   act:(id,body)=>api('POST','/api/match?id='+encodeURIComponent(id),body),
-  list:()=>api('GET','/api/matches'),share};
+  list:()=>api('GET','/api/matches'),share,
+  round:(mode,coach)=>api('POST','/api/round',{mode,coach}),
+  roundResult:(id,result)=>api('POST','/api/round?id='+encodeURIComponent(id),{result}),
+  board:(b,p,v)=>api('GET',`/api/board?b=${b}&p=${p}&v=${v}`),
+  friends:()=>api('GET','/api/friends'),
+  friendAct:body=>api('POST','/api/friends',body)};
 })();
