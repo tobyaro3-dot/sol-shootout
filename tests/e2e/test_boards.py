@@ -25,3 +25,27 @@ def test_solo_without_a_player_or_server_plays_locally(browser, dev_url):
     t = time.time(); solo_target(B)
     assert time.time() - t < 6 and B.evaluate("G.S.online") is None
     assert errs == []
+
+def post_round(page, hits):
+    page.evaluate("h => Online.round('target','ethan').then(r => Online.roundResult(r.body.round.id, {hits:h, shots:h, score:h}))", hits)
+
+def test_board_screen(browser, dev_url):
+    errs = []
+    B = open_game(browser, dev_url, errs); make_player(B); post_round(B, 5)
+    C = open_game(browser, dev_url, errs); make_player(C); post_round(C, 7)
+    A = open_game(browser, dev_url, errs); make_player(A); post_round(A, 3)
+    A.evaluate("OnlineUI.refreshBadge(true)")
+    A.wait_for_selector('#h2hBoards', state='attached')
+    A.evaluate("document.getElementById('h2hBoards').click()")
+    A.wait_for_selector('#lbScreen.on')
+    rows = lambda: A.eval_on_selector_all('#lbRows .lbRow', 'els => els.map(e => [e.querySelector(".lbV").textContent, e.classList.contains("me")])')
+    A.wait_for_function("document.querySelectorAll('#lbRows .lbRow').length >= 3")
+    r = rows(); assert r[0][0] == '7 hits' and any(me for _, me in r)
+    A.click('#lbScreen [data-p="all"]'); A.wait_for_function("document.querySelector('#lbScreen [data-p=\"all\"]').getAttribute('aria-pressed') === 'true'")
+    assert any(me for _, me in rows())
+    A.click('#lbScreen [data-v="friends"]'); A.wait_for_function("document.querySelectorAll('#lbRows .lbRow').length === 1")
+    assert rows() == [['3 hits', True]]
+    A.click('#lbScreen [data-b="wood"]')
+    A.wait_for_function("document.getElementById('lbRows').textContent.includes('No scores yet. Play a round to get on the board.')")
+    A.click('#lbBack'); A.wait_for_selector('#menu.on')
+    assert errs == []

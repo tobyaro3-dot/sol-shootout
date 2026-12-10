@@ -292,7 +292,7 @@ function renderPanel(p,waiting){
   const has=!!p;
   $('h2hName').innerHTML=has?esc(p.name)+(p.tag?`<span class="ntag">${esc(p.tag)}</span>`:''):'';
   $('h2hSub').textContent=has?'':'Make your player to play your friends';$('h2hSub').hidden=has;
-  $('h2hRec').hidden=!has;$('h2hMake').hidden=has;$('h2hGo').hidden=!has;$('h2hWait').hidden=!has;
+  $('h2hRec').hidden=!has;$('h2hMake').hidden=has;$('h2hGo').hidden=!has;$('h2hWait').hidden=!has;$('h2hMore').hidden=!has;
   if(!has){closePick();renderHints(null,0);return}
   $('h2hW').textContent=p.w;$('h2hL').textContent=p.l;$('h2hD').textContent=p.d;
   $('h2hWaitT').textContent=waiting?`${waiting} match${waiting===1?'':'es'} waiting for you`:'No matches waiting · Your matches';
