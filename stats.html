@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Sol SC Shootout stats</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:'Barlow Condensed';font-style:italic;font-weight:900;font-display:swap;src:url(fonts/barlow-condensed-latin-900-italic.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}
+:root{--navy:#09202D;--panel:#123247;--sea:#7ECAC9;--sol:#E5DA1A;--sand:#ECE5DD;--dim:#b9d8d7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--navy);color:var(--sand);font:600 15px/1.4 Barlow,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 20px 48px;display:grid;gap:22px}
+header{display:flex;align-items:center;gap:14px}
+header img{width:56px;height:56px}
+h1{margin:0;font:italic 900 clamp(32px,9vw,44px)/.9 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.sub{margin:4px 0 0;color:var(--dim);font-size:14px}
+h2{margin:0 0 10px;font:italic 900 24px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.num{background:var(--panel);padding:14px 12px;display:grid;gap:4px}
+.num b{font:italic 900 clamp(34px,10vw,48px)/1 'Barlow Condensed',sans-serif;color:var(--sol)}
+.num span{font-size:13px;color:var(--dim)}
+.num small{font-size:12px;color:var(--sea)}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px 10px;align-items:center}
+.bar p{margin:0;font-size:14px}
+.bar b{font:800 18px 'Barlow Condensed',sans-serif;text-align:right}
+.track{grid-column:1/-1;height:10px;background:rgba(126,202,201,.15)}
+.track i{display:block;height:100%;background:var(--sea);min-width:2px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:170px;background:var(--panel);padding:14px 12px 10px}
+.day{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:4px;height:100%}
+.day b{font:800 14px 'Barlow Condensed',sans-serif}
+.day .col{width:70%;background:var(--sol);align-self:end;min-height:2px}
+.day span{font-size:11px;color:var(--dim)}
+.note{margin:0;color:var(--dim);font-size:13px}
+#msg{color:#F2A7A0}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="crest.png" alt="Sol SC crest"><div><h1>Shootout stats</h1><p class="sub" id="asof">Loading…</p></div></header>
+  <p id="msg" hidden></p>
+  <section aria-labelledby="hp"><h2 id="hp">Players</h2>
+    <div class="nums">
+      <div class="num"><b id="nTotal">–</b><span>Players</span><small id="nNew"></small></div>
+      <div class="num"><b id="nToday">–</b><span>Played today</span></div>
+      <div class="num"><b id="nWeek">–</b><span>Played this week</span></div>
+    </div>
+  </section>
+  <section aria-labelledby="hg"><h2 id="hg">Games, last 7 days</h2><div class="bars" id="modes"></div></section>
+  <section aria-labelledby="hd"><h2 id="hd">Games per day</h2><div class="days" id="days"></div></section>
+  <p class="note">Totals only: no names or personal details. Game counts started on Dec 11, 2026; the player total includes everyone who signed up before that. "Played" counts players with a Sol SC Shootout player who started a round or made a Head 2 Head move.</p>
+</main>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const MODES=[['Penalties vs CPU',w=>w.local_cpu],['Pass & Play penalties',w=>w.local_pvp],['Target',w=>w.round_target+w.local_target],
+  ['Woodwork',w=>w.round_wood+w.local_wood],['Pass & Play Woodwork',w=>w.local_wood2],['Head 2 Head matches started',w=>w.match_pen+w.match_wood+w.match_target],['Head 2 Head matches finished',w=>w.match_done]];
+const short=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'});
+fetch('/api/stats').then(r=>r.ok?r.json():Promise.reject(r.status)).then(s=>{
+  $('asof').textContent='Updated '+new Date(s.asOf+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric'})+' · Orlando time';
+  $('nTotal').textContent=s.players.total;$('nNew').textContent=s.players.week?`+${s.players.week} this week`:'';
+  $('nToday').textContent=s.active.today;$('nWeek').textContent=s.active.week;
+  const rows=MODES.map(([n,f])=>[n,f(s.games.week)||0]),max=Math.max(1,...rows.map(r=>r[1]));
+  $('modes').innerHTML=rows.map(([n,v])=>`<div class="bar"><p>${n}</p><b>${v}</b><div class="track"><i style="width:${v/max*100}%"></i></div></div>`).join('');
+  const dm=Math.max(1,...s.days.map(d=>d.games));
+  $('days').innerHTML=s.days.map(d=>`<div class="day"><b>${d.games}</b><div class="col" style="height:${d.games/dm*100}%"></div><span>${short(d.day)}</span></div>`).join('');
+}).catch(()=>{$('msg').hidden=false;$('msg').textContent="Couldn't load the stats. Check your connection and refresh.";$('asof').textContent=''});
+})();
+</script>
+</body>
+</html>
