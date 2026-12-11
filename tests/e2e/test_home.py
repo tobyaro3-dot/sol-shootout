@@ -111,3 +111,10 @@ def test_three_cards_solo_pass_and_play_head_2_head(browser, dev_url):
     A.wait_for_function("G.S.mode === 'wood' && G.S.phase !== 'menu'", timeout=30000)
     assert A.evaluate("G.WD.pvp") is True
     assert errs == []
+
+
+def test_play_solo_subtitle(browser, dev_url):
+    errs = []; A = open_game(browser, dev_url, errs)
+    A.evaluate("G.goMenu()"); A.wait_for_selector('#menu.on')
+    assert A.text_content('#soloHint').strip() == '3 game modes vs CPU'
+    assert errs == []
