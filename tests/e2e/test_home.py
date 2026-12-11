@@ -118,3 +118,11 @@ def test_play_solo_subtitle(browser, dev_url):
     A.evaluate("G.goMenu()"); A.wait_for_selector('#menu.on')
     assert A.text_content('#soloHint').strip() == '3 game modes vs CPU'
     assert errs == []
+
+
+def test_head_2_head_card_has_no_record(browser, dev_url):
+    errs = []; A = open_game(browser, dev_url, errs); make_player(A)
+    A.evaluate("G.goMenu()"); A.wait_for_selector('#menu.on')
+    A.wait_for_function("document.getElementById('h2hHint').textContent.trim() !== 'Make your player'", timeout=10000)
+    assert A.text_content('#h2hHint').strip() == 'Challenge a friend'
+    assert errs == []

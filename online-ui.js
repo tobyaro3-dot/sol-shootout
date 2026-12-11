@@ -374,7 +374,7 @@ function renderPanel(p,waiting){
 /* the two big home buttons: each opens its section, one open at a time */
 function renderHints(p,waiting){
   const t=$('h2hHint');if(!t)return;
-  t.textContent=!p?'Make your player':waiting?`${waiting} match${waiting===1?'':'es'} waiting for you`:`${p.w}W – ${p.l}L – ${p.d}D · Challenge a friend`;
+  t.textContent=!p?'Make your player':waiting?`${waiting} match${waiting===1?'':'es'} waiting for you`:'Challenge a friend';
   t.parentNode.classList.toggle('live',!!p&&waiting>0);
   $('h2hHintDot').hidden=!p||!waiting;
 }
