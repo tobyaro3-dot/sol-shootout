@@ -5,7 +5,7 @@ from conftest import open_game, make_player
 def test_links_and_list(browser, dev_url):
     errs = []
     A = open_game(browser, dev_url, errs)
-    assert A.eval_on_selector_all('#menu .tile', 'els => els.length') == 3
+    assert A.eval_on_selector_all('#menu .tile', 'els => els.length') == 5   # 3 solo + 2 Pass & Play
     assert not A.is_visible('#h2hPanel') and not A.is_visible('#goPen')
     A.click('#openH2H'); assert A.is_visible('#h2hPanel')
     a_name = make_player(A)

@@ -378,8 +378,8 @@ function renderHints(p,waiting){
   t.parentNode.classList.toggle('live',!!p&&waiting>0);
   $('h2hHintDot').hidden=!p||!waiting;
 }
-function soloHint(){const r=$('mrT');if(r&&$('soloHint'))$('soloHint').textContent=`3 games · ${r.textContent} vs CPU`}
-const DRAWERS=[['openSolo','dSoloBody'],['openH2H','dH2HBody']];
+function soloHint(){if($('soloHint'))$('soloHint').textContent='3 game modes vs CPU'}
+const DRAWERS=[['openSolo','dSoloBody'],['openPass','dPassBody'],['openH2H','dH2HBody']];
 function openDrawer(id){
   for(const [b,body] of DRAWERS){const on=b===id;$(body).hidden=!on;$(b).setAttribute('aria-expanded',String(on));$(b).setAttribute('aria-label',on?`Close ${$(b).querySelector('.dT').textContent}`:'')}
   if(id!=='openH2H')closePick();

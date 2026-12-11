@@ -82,3 +82,39 @@ def test_name_on_one_line_on_the_head_2_head_card(browser, dev_url):
     assert box['sw'] <= box['cw'] + 1                        # the whole name fits, nothing cut off
     assert A.text_content('#h2hName .h2hNm').strip() == 'Lightning Volley 93'
     assert errs == []
+
+
+def tap_mode(A, sel):
+    """tap a home tile; the first time, a How to play screen comes first"""
+    A.click(sel)
+    try: A.wait_for_selector('#how.on', timeout=1500); A.click('#howGo')
+    except Exception: pass
+
+
+def test_three_cards_solo_pass_and_play_head_2_head(browser, dev_url):
+    errs = []; A = open_game(browser, dev_url, errs)
+    A.evaluate("document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); G.goMenu()"); A.wait_for_selector('#menu.on')
+    assert [t.strip() for t in A.eval_on_selector_all('#menu .drwHead .dT', 'e => e.map(x => x.textContent)')] == ['Play solo', 'Pass & Play', 'Head 2 Head']
+    # Play solo: straight into vs CPU penalties and solo Woodwork, no two-player choice
+    A.evaluate("OnlineUI.openDrawer('openSolo')"); tap_mode(A, '#goPen')
+    A.wait_for_function("G.S.mode === 'cpu' && G.S.phase !== 'menu'", timeout=30000)
+    A.evaluate("document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); G.goMenu()"); A.wait_for_selector('#menu.on')
+    A.evaluate("OnlineUI.openDrawer('openSolo')"); tap_mode(A, '#goWood')
+    A.wait_for_function("G.S.mode === 'wood' && G.S.phase !== 'menu'", timeout=30000)
+    assert A.evaluate("G.WD.pvp") is False
+    # Pass & Play: two players on one phone
+    A.evaluate("document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); G.goMenu()"); A.wait_for_selector('#menu.on')
+    A.evaluate("OnlineUI.openDrawer('openPass')"); assert A.is_visible('#goPenPvp') and A.is_visible('#goWoodDuo') and not A.is_visible('#goPen')
+    tap_mode(A, '#goPenPvp'); A.wait_for_function("G.S.mode === 'pvp' && G.S.phase !== 'menu'", timeout=30000)
+    A.evaluate("document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); G.goMenu()"); A.wait_for_selector('#menu.on')
+    A.evaluate("OnlineUI.openDrawer('openPass')"); tap_mode(A, '#goWoodDuo')
+    A.wait_for_function("G.S.mode === 'wood' && G.S.phase !== 'menu'", timeout=30000)
+    assert A.evaluate("G.WD.pvp") is True
+    assert errs == []
+
+
+def test_play_solo_subtitle(browser, dev_url):
+    errs = []; A = open_game(browser, dev_url, errs)
+    A.evaluate("G.goMenu()"); A.wait_for_selector('#menu.on')
+    assert A.text_content('#soloHint').strip() == '3 game modes vs CPU'
+    assert errs == []
