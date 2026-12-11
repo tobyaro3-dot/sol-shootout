@@ -4,8 +4,8 @@
 const $=id=>document.getElementById(id),esc=s=>OnlineUI.esc(s);
 document.head.insertAdjacentHTML('beforeend',`<style>
 #h2hName{cursor:pointer}
-#h2hName .av{vertical-align:-7px;margin-right:8px;border-radius:50%}
-#h2hName:not(:empty)::after{content:' ›';font-style:normal;opacity:.6}
+#h2hName .av{border-radius:50%}
+#h2hName .ntag::after,#h2hName:not(:has(.ntag)) .h2hNm::after{content:' ›';font-style:normal;opacity:.6}
 #h2hName:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
 .pfTop{display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center}
 .pfAv{position:relative;width:72px;height:72px;border-radius:50%;background:var(--navy)!important;border:3px solid var(--sea)!important;display:grid;place-items:center;overflow:visible;padding:0!important;clip-path:none;min-height:0;cursor:pointer}
