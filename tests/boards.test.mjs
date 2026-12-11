@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { world } from './helpers.mjs';
 import { runRoute } from '../lib/http.mjs';
 import { weekId, recordScore, recordWin, seedPlayer, boardRoute } from '../lib/boards.mjs';
+const rv = m => m && { rank: m.rank, value: m.value };   // your row's place and score
 
 const T0 = Date.parse('2026-12-10T14:00:00Z');
 const board = (w, p, q) => runRoute(boardRoute, w.db, { method: 'GET', key: p && p.key, body: {}, query: q, ip: 'x' });
@@ -25,9 +26,9 @@ test('target keeps your best; ties go to the earlier score', async () => {
   const r = await board(w, A, { b: 'target', p: 'week', v: 'everyone' });
   assert.equal(r.status, 200);
   assert.deepEqual(r.body.rows.map(x => [x.rank, x.name, x.value]), [[1, 'Bold Boot 10', 6], [2, 'Bold Boot 11', 6]]);
-  assert.equal(r.body.rows[0].me, true); assert.deepEqual(r.body.me, { rank: 1, value: 6 }); assert.equal(r.body.above, null);
+  assert.equal(r.body.rows[0].me, true); assert.deepEqual(rv(r.body.me), { rank: 1, value: 6 }); assert.equal(r.body.above, null);
   const rb = await board(w, B, { b: 'target', p: 'week', v: 'everyone' });
-  assert.deepEqual(rb.body.me, { rank: 2, value: 6 }); assert.equal(rb.body.above.name, 'Bold Boot 10');
+  assert.deepEqual(rv(rb.body.me), { rank: 2, value: 6 }); assert.equal(rb.body.above, null);   // #1 is already in the list
   assert.equal(rb.body.rows[0].tag, undefined);
 });
 test('woodwork counts only finished rounds and keeps the fewest shots', async () => {
@@ -46,8 +47,8 @@ test('wins: no farming one opponent, new players, or yourself', async () => {
   const fresh = await w.player('Neon', 'Golazo', 50); fresh.id = await w.id(fresh);
   await recordWin(w.db, A.id, fresh.id, now + 9000);
   await recordWin(w.db, A.id, A.id, now + 9500);
-  assert.deepEqual((await board(w, A, { b: 'pen', p: 'week', v: 'everyone' })).body.me, { rank: 1, value: 3 });
-  assert.deepEqual((await board(w, A, { b: 'pen', p: 'all', v: 'everyone' })).body.me, { rank: 1, value: 3 });
+  assert.deepEqual(rv((await board(w, A, { b: 'pen', p: 'week', v: 'everyone' })).body.me), { rank: 1, value: 3 });
+  assert.deepEqual(rv((await board(w, A, { b: 'pen', p: 'all', v: 'everyone' })).body.me), { rank: 1, value: 3 });
 });
 test('a new week is a new board', async () => {
   const { w, ps: [A] } = await setup(1);
@@ -62,7 +63,7 @@ test('friends view has only you and your friends, with tags', async () => {
   await w.db.sadd(`fr:${A.id}`, B.id); await w.db.hset('pt', B.id, 'Ava R.');
   const r = await board(w, A, { b: 'target', p: 'all', v: 'friends' });
   assert.deepEqual(r.body.rows.map(x => [x.rank, x.name, x.value, x.tag]), [[1, 'Bold Boot 11', 5, 'Ava R.'], [2, 'Bold Boot 10', 3, undefined]]);
-  assert.deepEqual(r.body.me, { rank: 2, value: 3 });
+  assert.deepEqual(rv(r.body.me), { rank: 2, value: 3 });
   const e = await board(w, A, { b: 'target', p: 'all', v: 'everyone' });
   assert.equal(e.body.rows.find(x => x.name === 'Bold Boot 11').tag, 'Ava R.');   // friends' tags show on Everyone too
 });
@@ -81,4 +82,24 @@ test('seeding brings existing records onto the all-time boards once', async () =
   assert.equal((await board(w, A, { b: 'target', p: 'all', v: 'everyone' })).body.me.value, 5);
   assert.equal((await board(w, A, { b: 'wood', p: 'all', v: 'everyone' })).body.me, null);
   assert.equal((await board(w, A, { b: 'target', p: 'week', v: 'everyone' })).body.me, null);
+});
+
+test('a 0-hit Target round never shows on the board', async () => {
+  const { w, ps: [A, B] } = await setup(2);
+  await recordScore(w.db, A.id, 'target', { hits: 0 }, T0);
+  await w.db.zadd('lb:target:all', 0 * 1e10 - 5, B.id);         // one saved before this fix
+  const r = await board(w, A, { b: 'target', p: 'all', v: 'everyone' });
+  assert.deepEqual(r.body.rows, []); assert.equal(r.body.me, null);
+  assert.equal((await board(w, B, { b: 'target', p: 'all', v: 'everyone' })).body.me, null);
+});
+
+test('just outside the top 20: no repeated row, and your own row has your name and tag', async () => {
+  const { w, ps } = await setup(21);
+  for (let i = 0; i < 21; i++) await recordScore(w.db, ps[i].id, 'target', { hits: 30 - i }, T0);
+  const me = ps[20];
+  await w.db.hset('pt', me.id, 'Zoe K.');
+  const r = (await board(w, me, { b: 'target', p: 'all', v: 'everyone' })).body;
+  assert.equal(r.rows.length, 20);
+  assert.equal(r.above, null);                                    // #20 is already in the list
+  assert.deepEqual(r.me, { rank: 21, value: 10, name: 'Bold Boot 30', tag: 'Zoe K.' });
 });

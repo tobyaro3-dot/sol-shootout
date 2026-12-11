@@ -247,7 +247,7 @@ function autoShare(v){if(navigator.share)navigator.share({text:shareText(v),url:
 
 function hideAll(){if(codeOnly){codeOnly=false;done=null}for(const id of ['onMatches','onMatch','menu','penSel','tpSel','woodSel','end'])$(id)&&$(id).classList.remove('on')}
 function showCard(v,msg){
-  hideAll();cur=v;$('omCode').hidden=true;
+  hideAll();cur=v;$('omCode').hidden=true;if($('omAlert'))$('omAlert').hidden=true;
   const st=status(v);
   $('omKick').textContent=modeLabel(v);
   $('omT').textContent=msg||(v.status==='done'?verdict(v):v.yourTurn?'Your turn':v.you===0&&!v.players[1]?'Waiting for a friend':'Their turn');
@@ -361,7 +361,7 @@ async function openList(){
 /* home screen Head 2 Head panel */
 function renderPanel(p,waiting){
   const has=!!p;sawPlayer(p);
-  $('h2hName').innerHTML=has?esc(p.name)+(p.tag?`<span class="ntag">${esc(p.tag)}</span>`:''):'';
+  $('h2hName').innerHTML=has?(window.Avatars?Avatars.html(p.av,30):'')+esc(p.name)+(p.tag?`<span class="ntag">${esc(p.tag)}</span>`:''):'';
   $('h2hSub').textContent=has?'':'Make your player to play your friends';$('h2hSub').hidden=has;
   $('h2hAddTag').hidden=!has||!!p.tag;$('h2hRec').hidden=!has;$('h2hMake').hidden=has;$('h2hGo').hidden=!has;$('h2hWait').hidden=!has;$('h2hMore').hidden=!has;
   if(!has){closePick();renderHints(null,0);return}
@@ -463,7 +463,7 @@ async function sendResult(){
   if(!r.ok){const g=await Online.getMatch(id);if(g.ok)return showCard(g.body.match);return showMsg("This match expired or doesn't exist.")}
   const v=r.body.match;
   if(v.status==='done'){showCard(v,verdict(v));$('omS').textContent=resultSummary(v);return}
-  showCard(v,'Score sent');autoShare(v);
+  showCard(v,'Score sent');autoShare(v);if(window.Alerts)Alerts.offer();
   $('omS').textContent=v.players[1-v.you]?`Now ${v.players[1-v.you].name} has to beat it. ${resultSummary(v)}`:`${resultSummary(v)}. Send the link so a friend can try to beat it.`;
 }
 let retryFn=null;
@@ -537,7 +537,7 @@ Object.assign(window.OnlinePlay,{
     if(!r.ok){if(Online.down(r)||r.body.error==='busy')return failMove(()=>OnlinePlay.shot(x,p));return afterConflict(o.id)}
     retryFn=null;const v=r.body.match;o.view=v;
     G.S.phase='over';
-    showCard(v,'Shot sent');autoShare(v);
+    showCard(v,'Shot sent');autoShare(v);if(window.Alerts)Alerts.offer();
     const opp=v.players[1-v.you];
     $('omS').textContent=opp?`${opp.name} is in goal next. You'll see if it went in when they dive.`:"Send the link. You'll see if it went in when your friend dives.";
   },

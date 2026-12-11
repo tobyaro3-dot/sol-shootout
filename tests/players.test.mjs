@@ -13,7 +13,7 @@ test('create player', async () => {
   const db = fakeDb();
   const r = await create(db, { adj: 'Swift', noun: 'Striker', num: 77 });
   assert.equal(r.status, 201);
-  assert.deepEqual(r.body.player, { name: 'Swift Striker 77', num: 77, tag: null, w: 0, l: 0, d: 0, best: { target: 0, wood: 0 } });
+  assert.deepEqual(r.body.player, { name: 'Swift Striker 77', num: 77, tag: null, av: null, w: 0, l: 0, d: 0, best: { target: 0, wood: 0 } });
   assert.match(r.body.recovery, /^[A-HJKMNP-Z2-9]{3}-[A-HJKMNP-Z2-9]{3}$/);
   assert.ok(r.body.key.length >= 40);
 });

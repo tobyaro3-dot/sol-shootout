@@ -141,3 +141,30 @@ def test_profile_button_on_home_screen(browser, dev_url):
     assert A.query_selector('#profBtn svg') and A.query_selector('#howBtn svg')
     A.click('#profBtn'); A.wait_for_selector('#pfScreen.on'); A.wait_for_selector('#pfDev:not(:empty)')
     assert errs == []
+
+def test_get_a_new_code(browser, dev_url):
+    errs = []; A = open_game(browser, dev_url, errs); B = open_game(browser, dev_url, errs)
+    _, code = new_player(A); open_profile(A)
+    A.click('#pfShow'); A.wait_for_selector('#pfCode:not([hidden])')
+    A.click('#pfNewCode'); A.wait_for_selector('#pfAsk:not([hidden])')
+    assert 'stop working' in A.text_content('#pfAskT')
+    A.click('#pfYes'); A.wait_for_function("t => document.getElementById('pfCodeBig').textContent.trim() !== t", arg=code)
+    new = A.text_content('#pfCodeBig').strip()
+    assert A.is_visible('#pfCode')
+    assert B.evaluate("c => Online.recover(c).then(r => r.status)", code) == 404
+    assert B.evaluate("c => Online.recover(c).then(r => r.status)", new) == 200
+    assert errs == []
+
+def test_pick_an_avatar(browser, dev_url):
+    errs = []; A = open_game(browser, dev_url, errs)
+    new_player(A); open_profile(A)
+    assert A.query_selector('#pfAv img')                       # the Sol crest until you pick
+    A.click('#pfAv'); A.wait_for_selector('#pfPick:not([hidden])')
+    assert len(A.query_selector_all('#pfPick button')) == 9    # crest + 8 avatars
+    A.click('#pfPick button[data-av="1"]')
+    A.wait_for_function("Online.me().then(r => r.body.player.av === 1)")
+    A.wait_for_selector('#pfAv svg'); A.wait_for_selector('#pfPick', state='hidden')
+    A.click('#pfBack'); A.wait_for_selector('#menu.on')
+    A.evaluate("OnlineUI.openDrawer('openH2H')"); A.wait_for_selector('#h2hName svg.av')
+    A.evaluate("Boards.open()"); A.wait_for_selector('#lbScreen.on')
+    assert errs == []

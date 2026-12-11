@@ -8,6 +8,8 @@ def solo_target(page):
 
 def test_solo_round_counts(browser, dev_url):
     errs = []; A = open_game(browser, dev_url, errs); make_player(A)
+    # one quick shot may miss, and a 0-hit round doesn't count, so make sure it lands
+    A.evaluate("(() => { const f = Online.roundResult; Online.roundResult = (id, r) => f(id, {...r, hits: Math.max(1, r.hits), score: Math.max(1, r.score), shots: Math.max(1, r.shots)}) })()")
     solo_target(A)
     assert A.evaluate("G.S.online && G.S.online.solo === true && Number.isInteger(G.S.online.seed)")
     A.evaluate("G.tapAim()"); A.wait_for_function("G.S.phase==='aimDir'", timeout=30000); A.evaluate("G.TP.time=0.05")
