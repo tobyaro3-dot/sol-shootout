@@ -163,6 +163,11 @@ button.link::after{content:"  \2192"}
 .kick{display:block;font:700 13px var(--disp);letter-spacing:3px;text-transform:uppercase;color:var(--sol)}
 .ov{background:rgba(6,21,32,.94);place-items:stretch center;padding:max(28px,env(safe-area-inset-top)) 20px 28px}
 .ov .card{text-align:left;justify-items:stretch;align-self:center;gap:10px}
+.ov button.backTop{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:8;width:44px;height:44px;min-height:44px;padding:0!important;display:grid;place-items:center;border-radius:50%;clip-path:none;background:rgba(18,50,71,.92)!important;color:var(--sand)!important;border:1px solid rgba(126,202,201,.35)!important}
+.ov button.backTop::after{content:none}
+.ov button.backTop:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
+/* the sound and pause buttons stay off screens like the profile, so they never cover buttons */
+body:has(.ov.on:not(#menu)) #mute,body:has(.ov.on:not(#menu)) #pauseBtn{display:none!important}
 .ov .card h2{font:italic 900 clamp(40px,12vw,56px)/.9 var(--disp);text-transform:uppercase;letter-spacing:-.5px;margin:0 0 6px}
 .ov .card p{font:500 15px/1.4 var(--body)}
 .ov.on .card>*{animation:slideIn .38s cubic-bezier(.2,.9,.3,1) both}
@@ -450,4 +455,9 @@ body:has(.ov.on) #tip{display:none!important}   /* never over the pause menu or 
 <script src="boards-ui.js"></script>
 <script src="profile-ui.js"></script>
 <script src="alerts.js"></script>
+<script>
+/* every Back button is a round arrow in the top right of its screen */
+(function(){const A='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+for(const b of document.querySelectorAll('#lbBack,#frBack,.onBack,#onListBack,#pfBack,#penBack,#tpBack,#wdBack')){b.classList.add('backTop');b.setAttribute('aria-label','Back');b.innerHTML=A;const ov=b.closest('.ov');if(ov)ov.appendChild(b)}})();   // out of the card, so card animations can't move it
+</script>
 </body></html>
