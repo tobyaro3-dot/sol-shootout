@@ -846,13 +846,15 @@ function goMode(m){SFX.init();const k=modeKey(m);if(!seenHow[k]){pendingMode=m;o
 $('howBtn').onclick=()=>{pendingMode=null;openHow('shoot')};
 $('howGo').onclick=()=>{if(pendingMode)seenHow[modeKey(pendingMode)]=true;try{localStorage.setItem('solShootHow2',JSON.stringify(seenHow))}catch(e){}$('how').classList.remove('on');if(pendingMode&&S.ready)start(pendingMode);else $('menu').classList.add('on');pendingMode=null};
 function pressGo(id,m){const b=$(id);b.classList.add('pressed');setTimeout(()=>{b.classList.remove('pressed');goMode(m)},160)}
-$('goPen').onclick=()=>{const b=$('goPen');b.classList.add('pressed');setTimeout(()=>{b.classList.remove('pressed');$('menu').classList.remove('on');$('penSel').classList.add('on')},160)};
+/* home tiles: Play solo goes straight to vs CPU / solo; Pass & Play to the two-player modes */
+const tileGo=(id,fn)=>{$(id).onclick=()=>{const b=$(id);b.classList.add('pressed');setTimeout(()=>{b.classList.remove('pressed');$('menu').classList.remove('on');fn()},160)}};
+tileGo('goPen',()=>goMode('cpu'));tileGo('goPenPvp',()=>goMode('pvp'));
 $('goCpu').onclick=()=>{$('penSel').classList.remove('on');goMode('cpu')};$('goPvp').onclick=()=>{$('penSel').classList.remove('on');goMode('pvp')};
 $('penBack').onclick=()=>{$('penSel').classList.remove('on');$('menu').classList.add('on')};$('goTp').onclick=()=>{const b=$('goTp');b.classList.add('pressed');setTimeout(()=>{b.classList.remove('pressed');tpMenuBest();$('menu').classList.remove('on');$('tpSel').classList.add('on')},160)};
 $('tpBack').onclick=()=>{$('tpSel').classList.remove('on');$('menu').classList.add('on')};
 $('coaches').innerHTML=COACHES.map(c=>`<button class="coach" data-coach="${c.id}"><img src="${c.img}" alt=""><span class="cn"><small>Coach</small>${c.name}</span><span class="cb"></span></button>`).join('');
 for(const c of COACHES){const b=document.querySelector(`[data-coach="${c.id}"]`);b.onclick=()=>{b.classList.add('pressed');setTimeout(()=>{b.classList.remove('pressed');TP.coach=c;TP.best=coachBest(c);setTargetImage(c.img);tpHud&&tpHud();$('tpSel').classList.remove('on');goMode('target')},160)}}tpMenuBest();
-$('goWood').onclick=()=>{const b=$('goWood');b.classList.add('pressed');setTimeout(()=>{b.classList.remove('pressed');$('menu').classList.remove('on');$('woodSel').classList.add('on')},160)};
+tileGo('goWood',()=>{WD.pvp=false;goMode('wood')});tileGo('goWoodDuo',()=>{WD.pvp=true;goMode('wood')});
 $('wdSolo').onclick=()=>{WD.pvp=false;$('woodSel').classList.remove('on');goMode('wood')};
 $('wdDuo').onclick=()=>{WD.pvp=true;$('woodSel').classList.remove('on');goMode('wood')};
 $('wdBack').onclick=()=>{$('woodSel').classList.remove('on');$('menu').classList.add('on')};

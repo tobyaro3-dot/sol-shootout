@@ -325,6 +325,8 @@ body:has(.ov.on) #tip{display:none!important}   /* never over the pause menu or 
 .drwHead[aria-expanded="true"] .dT{font-size:30px}
 .drwHead[aria-expanded="true"] .dS{display:none}
 .dH2H .drwHead{background:var(--sol);color:var(--navy)}
+.dPass .drwHead{background:var(--sea);color:var(--navy)}
+.dPass .drwHead .dS{color:rgba(9,32,45,.78)}
 .dH2H .drwHead .dS{color:rgba(9,32,45,.75)}
 .dH2H .dS .dot{width:9px;height:9px;border-radius:50%;background:rgba(9,32,45,.3);flex:none}
 .dH2H .dS .dot[hidden]{display:none}
@@ -370,9 +372,18 @@ body:has(.ov.on) #tip{display:none!important}   /* never over the pause menu or 
     <div class="drwBody" id="dSoloBody" hidden>
     <div class="rec recline" id="mrBox"><div><b id="mrT">0W – 0L</b><small>vs CPU</small></div><div><b id="mrS">0</b><small>streak</small></div><div><b id="mrB">0</b><small>best</small></div></div>
     <div class="modes">
-      <button class="tile hero" id="goPen"><span class="t">Penalties</span><span class="s">Vs CPU · 2 players</span><svg class="art" viewBox="0 0 80 60" aria-hidden="true"><path d="M8 54V10h64v44" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="52" cy="26" r="7" fill="currentColor"/></svg></button>
+      <button class="tile hero" id="goPen"><span class="t">Penalties</span><span class="s">Vs CPU · 5 kicks</span><svg class="art" viewBox="0 0 80 60" aria-hidden="true"><path d="M8 54V10h64v44" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="52" cy="26" r="7" fill="currentColor"/></svg></button>
       <button class="tile" id="goTp"><svg class="art" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="22" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="30" cy="30" r="11" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="30" cy="30" r="3" fill="currentColor"/></svg><span class="t">Target</span><span class="s" id="tpSub">30 seconds</span></button>
       <button class="tile" id="goWood"><svg class="art" viewBox="0 0 60 60" aria-hidden="true"><path d="M10 52V12h40v40" fill="none" stroke="currentColor" stroke-width="5"/><path d="M10 12h40" stroke="#E5DA1A" stroke-width="5"/></svg><span class="t">Woodwork</span><span class="s" id="wdSub">3 lives · wind</span></button>
+    </div>
+    </div>
+  </section>
+  <section class="drw dPass" id="dPass">
+    <button class="drwHead" id="openPass" aria-expanded="false" aria-controls="dPassBody"><span class="dT">Pass &amp; Play</span><span class="dS">2 players · one phone</span><i class="dX" aria-hidden="true"></i></button>
+    <div class="drwBody" id="dPassBody" hidden>
+    <div class="modes">
+      <button class="tile" id="goPenPvp"><svg class="art" viewBox="0 0 60 60" aria-hidden="true"><path d="M8 52V12h44v40" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="22" cy="32" r="6" fill="currentColor"/><circle cx="40" cy="32" r="6" fill="none" stroke="currentColor" stroke-width="3"/></svg><span class="t">Penalties</span><span class="s">Take turns · 5 kicks</span></button>
+      <button class="tile" id="goWoodDuo"><svg class="art" viewBox="0 0 60 60" aria-hidden="true"><path d="M10 52V12h40v40" fill="none" stroke="currentColor" stroke-width="5"/><path d="M10 12h40" stroke="#E5DA1A" stroke-width="5"/></svg><span class="t">Woodwork</span><span class="s">Race · fewest shots</span></button>
     </div>
     </div>
   </section>
