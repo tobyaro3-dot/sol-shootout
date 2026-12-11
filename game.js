@@ -494,7 +494,7 @@ function gkTick(){
 function gkGo(k,sh,out,dur){
   let tx=k.x,ty=k.y;
   if(out.save&&!out.goal){tx=sh.T.x;ty=sh.T.y}
-  if(out.finger){tx=lerp(k.x,sh.T.x,.6);ty=lerp(k.y,sh.T.y,.6)}
+  if(out.finger){const p=SolRules.nearMissTarget(k,sh.T);tx=p.x;ty=p.y}   // close, but a visible miss
   const real=Math.max(dur,0.3);
   if(isCentral(k)){
     if(out.save==='stand'&&ty<1.1){pose(keeper,POSE.stand,1,10);K.mode='stand';return}
@@ -512,7 +512,7 @@ function keeperGo(k,sh,out,dur){
   }
   let tx=k.x,ty=k.y;
   if(out.save&&!out.goal){tx=sh.T.x;ty=sh.T.y}
-  if(out.finger){tx=lerp(k.x,sh.T.x,.6);ty=lerp(k.y,sh.T.y,.6)}
+  if(out.finger){const p=SolRules.nearMissTarget(k,sh.T);tx=p.x;ty=p.y}   // close, but a visible miss
   const to=diveTo(tx,ty);
   Object.assign(K,{mode:'dive',t:0,dur:Math.max(dur,.35),s:to.s,from:{x:keeper.root.position.x,y:-0.11,r:0},to});
   pose(keeper,POSE.dive,1,11);

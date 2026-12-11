@@ -18,6 +18,16 @@ function makeShot(x,p){
   return{d,q:'normal',band,T:{x,y:ty}};
 }
 const isCentral=k=>Math.abs(k.x)<0.7;
+/* the diving body runs from the keeper's launch point to his hands, so a low shot it flies across is blocked
+   (top corners still need the hands) */
+function bodyBlocks(sh,k){
+  const T=sh.T;if(sh.q==='bins'||T.y>1.3||Math.abs(T.x)>Math.abs(k.x))return false;
+  const s=Math.sign(k.x),ax=s*0.6,ay=0.5,bx=k.x,by=Math.min(k.y,1.2),dx=bx-ax,dy=by-ay;
+  const t=Math.max(0,Math.min(1,((T.x-ax)*dx+(T.y-ay)*dy)/(dx*dx+dy*dy||1)));
+  return Math.hypot(T.x-(ax+t*dx),T.y-(ay+t*dy))<0.55;
+}
+/* where the keeper's hands go on a near miss: leaning toward the ball, but never closer than 0.9 m, so it looks like a miss */
+function nearMissTarget(k,T){const dx=k.x-T.x,dy=k.y-T.y,d=Math.hypot(dx,dy)||1,f=Math.min(1,Math.max(0.4,0.9/d));return{x:T.x+dx*f,y:T.y+dy*f}}
 function outcome(sh,k){
   const kn='The keeper';
   if(sh.q==='miss')return{goal:false,t:'Wide!',s:'Pulled it past the post.'};
@@ -32,6 +42,7 @@ function outcome(sh,k){
   const d=Math.hypot(T.x-k.x,T.y-k.y),same=Math.sign(T.x)===Math.sign(k.x);
   const reach=sh.q==='bins'?0.35:1.0;
   if(same&&d<reach)return T.y<0.45?{goal:false,save:'smother',t:'Saved!',s:`${kn} gets down and smothers it.`}:T.y<0.8?{goal:false,save:'parry',t:'Saved!',s:`${kn} pushes it wide.`}:T.y<1.6?{goal:false,save:'catch',t:'Saved!',s:`${kn} holds on to it.`}:{goal:false,save:'tip',t:'Saved!',s:`${kn} tips it over the bar.`};
+  if(same&&bodyBlocks(sh,k))return T.y<0.45?{goal:false,save:'smother',t:'Saved!',s:`${kn} throws his body in the way.`}:{goal:false,save:'parry',t:'Saved!',s:`${kn} blocks it with his body.`};
   if(same&&d<1.5)return{goal:true,finger:true,t:sh.q==='bins'?'Top bins!':'Goal!',s:'Fingertips, but not enough.'};
   if(same)return{goal:true,t:'Goal!',s:'Right side, wrong spot.'};
   return{goal:true,t:sh.q==='bins'?'Top bins!':'Goal!',s:'Sent the keeper the wrong way.'};
@@ -77,6 +88,6 @@ const nickname=(adj,noun,n)=>`${adj} ${noun} ${n}`;
 
 /* the least time a real round can take: Target runs 30 s; each Woodwork shot takes over a second */
 const minRoundMs=(mode,r)=>mode==='target'?25000:mode==='wood'&&r&&Number.isInteger(r.shots)?r.shots*1000:0;
-const R={minRoundMs,GW,GH,PR,XMAX,tyOf,makeShot,outcome,isCentral,penWinner,clampShot,clampKeep,rng,cmpTarget,cmpWood,validTarget,validWood,ADJ,NOUN,nickname};
+const R={minRoundMs,GW,GH,PR,XMAX,tyOf,makeShot,outcome,isCentral,bodyBlocks,nearMissTarget,penWinner,clampShot,clampKeep,rng,cmpTarget,cmpWood,validTarget,validWood,ADJ,NOUN,nickname};
 if(typeof module!=='undefined'&&module.exports)module.exports=R;else root.SolRules=R;
 })(typeof window!=='undefined'?window:this);

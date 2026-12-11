@@ -58,3 +58,24 @@ test('word lists are the approved ones', () => {
   assert.equal(R.ADJ[0],'Swift'); assert.equal(R.NOUN.at(-1),'Free Kick');
   assert.equal(R.nickname('Swift','Hat Trick',7), 'Swift Hat Trick 7');
 });
+
+/* the keeper's body counts, not just the hands; a near miss leaves a visible gap */
+test('a low shot the diving body flies across is saved', () => {
+  const o = R.outcome({ q: 'normal', T: { x: 1.6, y: 0.5 } }, { x: 3.0, y: 0.4 });
+  assert.equal(o.goal, false); assert.ok(o.save);
+  const left = R.outcome({ q: 'normal', T: { x: -2.0, y: 0.3 } }, { x: -3.2, y: 0.5 });
+  assert.equal(left.goal, false);
+});
+test('the body does not save shots it does not cover', () => {
+  assert.equal(R.outcome({ q: 'normal', T: { x: 1.6, y: 2.0 } }, { x: 3.0, y: 0.4 }).goal, true);   // high, over a low dive
+  assert.equal(R.outcome({ q: 'normal', T: { x: 3.4, y: 0.5 } }, { x: 2.0, y: 0.4 }).goal, true);   // past the hands
+  assert.equal(R.outcome({ q: 'bins', T: { x: 3.2, y: 2.1 } }, { x: 3.0, y: 1.0 }).goal, true);      // top corner still needs hands
+  assert.equal(R.outcome({ q: 'normal', T: { x: -1.6, y: 0.5 } }, { x: 3.0, y: 0.4 }).goal, true);   // other side
+});
+test('a near miss dives close but leaves a clear gap to the ball', () => {
+  for (const [k, T] of [[{ x: 2.4, y: 2.2 }, { x: 2.0, y: 1.2 }], [{ x: 3.0, y: 0.4 }, { x: 3.0, y: 1.8 }], [{ x: 1.2, y: 1.0 }, { x: 2.5, y: 1.2 }]]) {
+    const p = R.nearMissTarget(k, T), gap = Math.hypot(p.x - T.x, p.y - T.y), moved = Math.hypot(p.x - k.x, p.y - k.y);
+    assert.ok(gap >= 0.9, `gap ${gap.toFixed(2)}`);
+    assert.ok(moved < Math.hypot(T.x - k.x, T.y - k.y), 'still leans toward the ball');
+  }
+});
