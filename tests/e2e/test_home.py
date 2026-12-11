@@ -67,3 +67,18 @@ def test_share_text_dare_then_nudge(browser, dev_url):
     assert A.is_visible('#omShare') and A.text_content('#omShare') == "Tell Swift Hat Trick 9 it's their turn"
     nudge = A.evaluate("v => { let t; Online.share = (u, x) => { t = x; return 'shared' }; return OnlineUI.shareMatch(v).then(() => t) }", v2)
     assert nudge.startswith("It's your turn in our H2H")
+
+
+def test_name_on_one_line_on_the_head_2_head_card(browser, dev_url):
+    errs = []; A = open_game(browser, dev_url, errs)
+    A.set_viewport_size({'width': 390, 'height': 844})
+    r = A.evaluate("Online.createPlayer('Lightning', 'Volley', 93)"); assert r['ok']
+    A.evaluate("Online.api('POST','/api/player',{action:'tag',first:'Tobi',initial:'A'})")
+    A.evaluate("G.goMenu()"); A.wait_for_selector('#menu.on')
+    A.evaluate("OnlineUI.openDrawer('openH2H')"); A.wait_for_selector('#h2hName .h2hNm')
+    A.wait_for_timeout(300)
+    box = A.evaluate("(() => { const e = document.querySelector('#h2hName .h2hNm'); return {h: e.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(e).fontSize), sw: e.scrollWidth, cw: e.clientWidth} })()")
+    assert box['h'] < box['lh'] * 1.6                       # a single line
+    assert box['sw'] <= box['cw'] + 1                        # the whole name fits, nothing cut off
+    assert A.text_content('#h2hName .h2hNm').strip() == 'Lightning Volley 93'
+    assert errs == []

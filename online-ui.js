@@ -361,7 +361,8 @@ async function openList(){
 /* home screen Head 2 Head panel */
 function renderPanel(p,waiting){
   const has=!!p;sawPlayer(p);
-  $('h2hName').innerHTML=has?(window.Avatars?Avatars.html(p.av,30):'')+esc(p.name)+(p.tag?`<span class="ntag">${esc(p.tag)}</span>`:''):'';
+  $('h2hName').innerHTML=has?(window.Avatars?Avatars.html(p.av,30):'')+`<span class="h2hNm">${esc(p.name)}</span>`+(p.tag?`<span class="ntag">${esc(p.tag)}</span>`:''):'';
+  fitName();
   $('h2hSub').textContent=has?'':'Make your player to play your friends';$('h2hSub').hidden=has;
   $('h2hAddTag').hidden=!has||!!p.tag;$('h2hRec').hidden=!has;$('h2hMake').hidden=has;$('h2hGo').hidden=!has;$('h2hWait').hidden=!has;$('h2hMore').hidden=!has;
   if(!has){closePick();renderHints(null,0);return}
@@ -489,6 +490,12 @@ window.OnlinePlay={
     sendResult();
   },
 };
+
+/* the player's name stays on one line on the Head 2 Head card: long names step down in size to fit */
+function fitName(){const n=document.querySelector('#h2hName .h2hNm');if(!n||!n.offsetParent)return;n.style.fontSize='';
+  for(let s=26;s>15&&n.scrollWidth>n.clientWidth+1;s--)n.style.fontSize=s+'px'}
+addEventListener('resize',fitName);
+new MutationObserver(fitName).observe(document.getElementById('openH2H')||document.body,{attributes:true,attributeFilter:['aria-expanded']});
 
 /* replays: each finished kick of yours is shown once per device */
 const SEEN='solShootSeen';
