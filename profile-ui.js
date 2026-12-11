@@ -116,9 +116,9 @@ $('pfYes').onclick=async()=>{
   if(busy||!ask)return;busy=true;const kind=ask;
   const r=await Online.api('POST','/api/player',{action:kind==='others'?'signout_others':kind==='code'?'newcode':'signout'});busy=false;
   if(kind==='code'&&r.ok){closeAsk();data.code=r.body.code;render();$('pfCode').hidden=false;$('pfShow').textContent='Hide my code';return OnlineUI.toast('New code ready. Save it!')}
-  if(kind==='me'&&(r.ok||r.status===401)){Online.forget();close();OnlineUI.backHome();return OnlineUI.toast('Signed out of this device')}
+  if(kind==='me'&&(r.ok||r.status===401)){if(window.Alerts)await Alerts.turnOff();Online.forget();close();OnlineUI.backHome();return OnlineUI.toast('Signed out of this device')}
   if(r.status===401)return lostSignIn();
-  if(!r.ok){$('pfMsg').textContent=r.status===429?'Too many tries. Wait a minute and try again.':OnlineUI.DOWN;return}
+  if(!r.ok){$('pfMsg').textContent=r.status===429?(kind==='code'?'You can get a new code up to 5 times an hour. Try again later.':'Too many tries. Wait a minute and try again.'):r.status===409&&kind==='code'?'Already getting a new code. Try again in a moment.':OnlineUI.DOWN;return}
   closeAsk();data.devices=r.body.devices;render();OnlineUI.toast('Other devices signed out');
 };
 /* avatar picker: the Sol crest or one of the silhouettes */

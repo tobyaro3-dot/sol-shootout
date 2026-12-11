@@ -7,7 +7,7 @@ self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Sol SC Shootout', {
-    body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag, renotify: !!d.tag,
+    body: d.body || '', icon: 'icons/icon-192.png', tag: d.tag, renotify: !!d.tag,
     data: { url: d.url || '/' },
   }));
 });

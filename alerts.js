@@ -4,36 +4,48 @@
 const $=id=>document.getElementById(id);
 const ASKED='solShootAlertAsk';
 const supported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
-const iosSafari=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.standalone;
+const ua=navigator.userAgent,ios=()=>/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);   // iPads say Mac
+const inApp=()=>/FBAN|FBAV|Instagram|Line\/|WhatsApp|Snapchat|TikTok/i.test(ua);
+const iosSafari=()=>ios()&&!navigator.standalone&&!inApp();
 let key;   // the server's public key; null means alerts aren't set up yet
-async function serverKey(){if(key===undefined){const r=await Online.api('GET','/api/push');key=r.ok?r.body.key:null}return key}
+async function serverKey(){if(key===undefined){const r=await Online.api('GET','/api/push');if(!r.ok)return null;key=r.body.key}return key}   // only a real answer is remembered
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 function b64(s){const p='='.repeat((4-s.length%4)%4),raw=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
-async function current(){try{const reg=await navigator.serviceWorker.ready;return await reg.pushManager.getSubscription()}catch(e){return null}}
+const ready=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(()=>no(new Error('no worker')),5000))]);
+async function current(){try{const reg=await ready();return await reg.pushManager.getSubscription()}catch(e){return null}}
+const same=(sub,k)=>{try{const a=new Uint8Array(sub.options.applicationServerKey),b=b64(k);return a.length===b.length&&a.every((x,i)=>x===b[i])}catch(e){return true}};
 
 /* 'on' | 'off' | 'blocked' | 'install' (iPhone in Safari) | 'unsupported' | 'unavailable' (server not set up) */
 async function state(){
-  if(!supported())return iosSafari()?'install':'unsupported';
+  if(!supported())return iosSafari()&&await serverKey()?'install':'unsupported';
   if(!await serverKey())return'unavailable';
   if(Notification.permission==='denied')return'blocked';
   return Notification.permission==='granted'&&await current()?'on':'off';
 }
 async function turnOn(){
-  const perm=await Notification.requestPermission();   // must run straight from a tap
-  if(perm!=='granted')return perm==='denied'?'blocked':'off';
-  const k=await serverKey();if(!k)return'unavailable';
-  const reg=await navigator.serviceWorker.ready;
-  const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k)});
-  const r=await Online.api('POST','/api/push',{sub:sub.toJSON()});
-  return r.ok?'on':'off';
+  try{
+    const perm=await Notification.requestPermission();   // must run straight from a tap
+    if(perm!=='granted')return perm==='denied'?'blocked':'off';
+    const k=await serverKey();if(!k)return'unavailable';
+    const reg=await ready();
+    let sub=await reg.pushManager.getSubscription();
+    if(sub&&!same(sub,k)){await sub.unsubscribe().catch(()=>{});sub=null}   // made with an old key: start over
+    sub=sub||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k)});
+    const r=await Online.api('POST','/api/push',{sub:sub.toJSON()});
+    return r.ok?'on':'off';
+  }catch(e){return'off'}   // some browsers have push turned off; never leave the button stuck
 }
 async function turnOff(){
-  const sub=await current();if(!sub)return'off';
-  await Online.api('POST','/api/push',{action:'off',endpoint:sub.endpoint});
-  await sub.unsubscribe().catch(()=>{});
+  try{
+    const sub=await current();if(!sub)return'off';
+    await Online.api('POST','/api/push',{action:'off',endpoint:sub.endpoint});
+    await sub.unsubscribe().catch(()=>{});
+  }catch(e){}
   return'off';
 }
+/* the browser and the server can disagree (pruned, cleaned up, another player on this device): re-send it */
+async function resync(){const sub=await current();if(sub)await Online.api('POST','/api/push',{sub:sub.toJSON()}).catch(()=>{})}
 
 /* one-time offer on the match card after you take a turn */
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -46,6 +58,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .pfAlert span{font:600 15px var(--body)}
 #pfAlert{clip-path:none;min-height:36px;padding:0 12px!important;font:800 13px var(--body);text-transform:none;letter-spacing:0}
 #pfAlert[hidden]{display:none}
+#omAlert[hidden],.pfAlert[hidden]{display:none}
 #pfAlertNote{margin:0;font:500 13px/1.35 var(--body);color:rgba(236,229,221,.75)}
 #pfAlertNote:empty{display:none}
 </style>`);
@@ -72,8 +85,11 @@ function paint(s){
 async function offer(){
   mount();let asked=false;try{asked=localStorage.getItem(ASKED)==='1'}catch(e){}
   if(asked)return;
-  const s=await state();if(s==='off'&&$('omAlert'))$('omAlert').hidden=false;
+  const card=document.querySelector('#onMatch.on #omT'),title=card&&card.textContent;
+  const s=await state();
+  const still=document.querySelector('#onMatch.on #omT');   // the player may have moved on while we checked
+  if(s==='off'&&$('omAlert')&&still&&still.textContent===title)$('omAlert').hidden=false;
 }
-async function refreshProfile(){mount();paint(await state())}
+async function refreshProfile(){mount();const s=await state();if(s==='on')resync();paint(s)}
 window.Alerts={state,turnOn,turnOff,offer,refreshProfile};
 })();

@@ -158,3 +158,25 @@ test('get a new code is limited to a few times an hour', async () => {
   for (let i = 0; i < 5; i++) assert.equal((await act(db, body.key, { action: 'newcode' })).status, 200);
   assert.equal((await act(db, body.key, { action: 'newcode' })).status, 429);
 });
+
+/* review fixes for Get a new code */
+test('two "Get a new code" taps at once still leave one working code', async () => {
+  const db = fakeDb();
+  const { body } = await create(db);
+  const b = (await recover(db, body.recovery)).body.key;
+  const rs = await Promise.all([act(db, body.key, { action: 'newcode' }), act(db, b, { action: 'newcode' })]);
+  const shown = (await me(db, body.key, { profile: '1' })).body.code;
+  assert.equal((await recover(db, shown)).status, 200);
+  for (const r of rs) if (r.status === 200 && r.body.code !== shown) assert.equal((await recover(db, r.body.code)).status, 404);
+  assert.ok(rs.some(r => r.status === 200));
+});
+
+test('after the first new code, the next ones do not walk the whole database', async () => {
+  const db = fakeDb();
+  const { body } = await create(db);
+  await act(db, body.key, { action: 'newcode' });
+  let scans = 0; const scan = db.scan; db.scan = async m => { scans++; return scan(m); };
+  const r = await act(db, body.key, { action: 'newcode' });
+  assert.equal(r.status, 200); assert.equal(scans, 0);
+  assert.equal((await recover(db, r.body.code)).status, 200);
+});

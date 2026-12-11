@@ -46,3 +46,21 @@ def test_iphone_in_safari_is_told_to_add_to_home_screen(browser, dev_url):
     A.wait_for_function("document.getElementById('pfAlertNote').textContent.includes('Home Screen')")
     assert A.is_hidden('#pfAlert')
     assert errs == []
+
+def test_row_hidden_when_alerts_are_not_set_up(browser, dev_url):
+    errs = []
+    nokey = FAKE + ";(() => { const f = window.fetch; window.fetch = (u, o) => String(u).includes('/api/push') && (!o || !o.method || o.method === 'GET') ? Promise.resolve(new Response(JSON.stringify({key: null}), {headers: {'content-type': 'application/json'}})) : f(u, o) })()"
+    A = open_game(browser, dev_url, errs, init=nokey); make_player(A)
+    A.evaluate("Profile.open()"); A.wait_for_selector('#pfScreen.on'); A.wait_for_selector('#pfDev:not(:empty)')
+    A.wait_for_timeout(800)
+    assert A.is_hidden('.pfAlert')
+    assert errs == []
+
+def test_button_not_stuck_when_the_browser_refuses(browser, dev_url):
+    errs = []
+    refuse = FAKE + ";navigator.serviceWorker.ready.then(r => { r.pushManager.subscribe = async () => { throw new DOMException('push service error', 'AbortError') } })"
+    A = open_game(browser, dev_url, errs, init=refuse); make_player(A)
+    A.evaluate("Profile.open()"); A.wait_for_selector('#pfScreen.on'); A.wait_for_selector('#pfAlert:not([hidden])')
+    A.click('#pfAlert')
+    A.wait_for_function("!document.getElementById('pfAlert').disabled && document.getElementById('pfAlert').textContent.includes('Turn on')")
+    assert errs == []
