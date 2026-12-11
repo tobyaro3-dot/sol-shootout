@@ -18,8 +18,8 @@ const same=(sub,k)=>{try{const a=new Uint8Array(sub.options.applicationServerKey
 
 /* 'on' | 'off' | 'blocked' | 'install' (iPhone in Safari) | 'unsupported' | 'unavailable' (server not set up) */
 async function state(){
-  if(!supported())return iosSafari()&&await serverKey()?'install':'unsupported';
-  if(!await serverKey())return'unavailable';
+  if(!await serverKey())return'unavailable';   // alerts not switched on for the game: show nothing
+  if(!supported())return iosSafari()?'install':'unsupported';
   if(Notification.permission==='denied')return'blocked';
   return Notification.permission==='granted'&&await current()?'on':'off';
 }
