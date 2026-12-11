@@ -20,6 +20,11 @@
       "source": "/f/:code",
       "destination": "/?f=:code",
       "permanent": false
+    },
+    {
+      "source": "/stats",
+      "destination": "/stats.html",
+      "permanent": false
     }
   ],
   "functions": {
