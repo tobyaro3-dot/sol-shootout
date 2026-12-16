@@ -21,7 +21,20 @@ function create(scene, opts) {
   const lin = hex => new T3.Color(hex).convertSRGBToLinear();
   const lam = c => new T3.MeshLambertMaterial({ color: lin(c) });
   // the concrete steps under the fans
-  const steps = new T3.Mesh(new T3.PlaneGeometry(110, 30), new T3.MeshBasicMaterial({ color: lin(0x0a1d29) }));   // dark, so gaps between fans don't show
+  // a packed crowd painted on the steps behind the moving fans: fills the gaps at no cost, blue end left, yellow end right
+  const fillC = document.createElement('canvas'); fillC.width = 2048; fillC.height = 560;
+  { const g = fillC.getContext('2d'), W = fillC.width, H = fillC.height;
+    g.fillStyle = '#0a1d29'; g.fillRect(0, 0, W, H);
+    for (let r = 0; r < 40; r++) for (let c = 0; c < 260; c++) {
+      const x = c * W / 260 + (r % 2) * 4 + Math.random() * 3, y = r * H / 40 + 4, u = (x / W - 0.5) * 110;
+      const yel = Math.random() < 1 / (1 + Math.exp(-u / 5)), pal = Math.random() < 0.08 ? ['#ECE5DD', '#7ECAC9'] : yel ? ['#E5DA1A', '#c9bf10'] : ['#2f7bff', '#1c5fd9'];
+      g.globalAlpha = 0.5 + Math.random() * 0.3;
+      g.fillStyle = pal[(Math.random() * 2) | 0]; g.fillRect(x - 3, y + 5, 7, 7);
+      g.fillStyle = '#b9bec4'; g.beginPath(); g.arc(x + 0.5, y + 2.5, 2.6, 0, 7); g.fill();
+    }
+    g.globalAlpha = 1; }
+  const fillT = new T3.CanvasTexture(fillC); fillT.encoding = T3.sRGBEncoding; fillT.anisotropy = 4;
+  const steps = new T3.Mesh(new T3.PlaneGeometry(110, 30), new T3.MeshBasicMaterial({ map: fillT, color: lin(0x9aa0a6) }));   // a little darker than the fans in front
   steps.rotation.x = -(Math.PI / 2 - TILT);
   steps.position.set(0, BASE.y + 15 * Math.sin(TILT) - 0.6 * Math.cos(TILT), BASE.z - 15 * Math.cos(TILT) - 0.6 * Math.sin(TILT));
   scene.add(steps);
