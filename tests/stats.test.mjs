@@ -23,6 +23,29 @@ test('players, active players and games are counted; only totals come back', asy
   assert.equal(JSON.stringify(s).includes('Swift'), false);              // no names, ever
 });
 
+test('a solo or one-phone game counts its player as played today, when the phone has one', async () => {
+  const w = world(); const A = await w.player('Swift', 'Striker', 7);
+  for (const k of await w.db.scan('st:u:*')) await w.db.del(k);   // a later day: made the player before, nothing played yet
+  const before = (await get(w)).body.active.today;
+  assert.equal(before, 0);
+  const r = await runRoute(statsRoute, w.db, { method: 'POST', key: A.key, body: { e: 'local_cpu' }, query: {}, ip: 'x' });
+  assert.equal(r.status, 200);
+  const s = (await get(w)).body;
+  assert.equal(s.active.today, before + 1); assert.equal(s.active.week, before + 1);
+  assert.equal(s.games.week.local_cpu, 1);
+  // the same player again is still 1 player
+  await runRoute(statsRoute, w.db, { method: 'POST', key: A.key, body: { e: 'local_pvp' }, query: {}, ip: 'x' });
+  assert.equal((await get(w)).body.active.today, before + 1);
+});
+
+test('a bad or signed-out key still counts the game, just not a player', async () => {
+  const w = world();
+  const r = await runRoute(statsRoute, w.db, { method: 'POST', key: 'not-a-real-key', body: { e: 'local_target' }, query: {}, ip: 'x' });
+  assert.equal(r.status, 200);
+  const s = (await get(w)).body;
+  assert.equal(s.games.week.local_target, 1); assert.equal(s.active.today, 0);
+});
+
 test('the beacon only takes known game events and is rate limited', async () => {
   const w = world();
   assert.equal((await beacon(w, 'match_wood')).status, 400);                // server-side events can't be faked

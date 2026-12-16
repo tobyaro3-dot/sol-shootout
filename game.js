@@ -810,9 +810,11 @@ function start(mode,online){
   if(!S.online)countLocal();
   begin();
 }
-/* games on one phone don't touch the server, so tell the stats page one was played: just the mode, nothing about the player */
+/* games on one phone don't touch the server, so tell the stats page one was played: the mode, plus this phone's player key
+   (if it has one) so that player counts as played today. Only totals are ever shown */
 function countLocal(){const e=S.mode==='cpu'?'local_cpu':S.mode==='pvp'?'local_pvp':S.mode==='target'?'local_target':S.mode==='wood'?(WD.pvp?'local_wood2':'local_wood'):null;
-  if(e&&!navigator.webdriver)try{fetch('/api/stats',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({e}),keepalive:true}).catch(()=>{})}catch(err){}}
+  if(e&&!navigator.webdriver)try{const h={'content-type':'application/json'},k=window.Online&&Online.key&&Online.key();if(k)h['x-player-key']=k;
+    fetch('/api/stats',{method:'POST',headers:h,body:JSON.stringify({e}),keepalive:true}).catch(()=>{})}catch(err){}}
 function begin(){document.body.classList.toggle('tpm',S.mode==='target');document.body.classList.toggle('wdm',S.mode==='wood');if(S.mode==='target')return tpBegin();if(S.mode==='wood')return wdBegin();S.k=S.online&&S.online.kicks?S.online.kicks.map(a=>a.slice()):[[],[]];S.turn=S.online&&S.online.turn!=null?S.online.turn:0;S.hist=[];S.hhist=[];
   if(S.online&&S.online.replay){const r=S.online.replay;S.online.replay=null;S.k[r.by].pop();return replayKick(r)}
   startKick()}
