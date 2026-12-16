@@ -43,9 +43,9 @@ function create(scene, opts) {
 
   // fans: torso, head, and each arm as an upper arm + forearm
   const LIMB = 0.27;
-  const torso = new T3.CapsuleGeometry(0.21, 0.36, 2, 8);           // fair detail: fans are far away torso.translate(0, 0.42, 0);
+  const torso = new T3.CapsuleGeometry(0.21, 0.36, 2, 7);           // fair detail: fans are far away torso.translate(0, 0.42, 0);
   const head = new T3.SphereGeometry(0.15, 8, 6); head.scale(0.92, 1.08, 0.95);
-  const limb = new T3.CapsuleGeometry(0.07, LIMB - 0.06, 1, 5); limb.translate(0, -LIMB / 2, 0);
+  const limb = new T3.CapsuleGeometry(0.07, LIMB - 0.06, 1, 4); limb.translate(0, -LIMB / 2, 0);
   const scarf = new T3.BoxGeometry(0.5, 0.09, 0.32);
   const greyM = new T3.MeshStandardMaterial({ color: lin(0xc9ced4), roughness: 0.35, metalness: 0.1, emissive: lin(0x2a2e33) });
   const shirtM = new T3.MeshStandardMaterial({ roughness: 0.45, emissive: lin(0x1a1a1a) }), scarfM = new T3.MeshStandardMaterial({ roughness: 0.7 });
