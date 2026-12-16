@@ -1,5 +1,5 @@
 /* The live crowd behind the goal: mannequin fans like the players, a blue end and a yellow end,
-   reacting to each kick, plus the Sol SC tifo. The reaction rules are plain functions so tests can use them. */
+   reacting to each kick, plus small Sol sun tifos. The reaction rules are plain functions so tests can use them. */
 (function (root) {
 'use strict';
 // fanTeam: 0 blue, 1 yellow, -1 neutral. A fan cheers when their team scores or the other team misses.
@@ -33,11 +33,13 @@ function create(scene, opts) {
   const shirtM = new T3.MeshStandardMaterial({ roughness: 0.55 }), scarfM = new T3.MeshStandardMaterial({ roughness: 0.7 });
   const BLUE = [0x2f7bff, 0x2f7bff, 0x1c5fd9], YEL = [0xE5DA1A, 0xE5DA1A, 0xf2ea6a], NEU = [0xECE5DD, 0x7ECAC9];
   const pick = a => a[(Math.random() * a.length) | 0];
+  // mini tifos: [x, row] of each Sol sun banner held up in the stand
+  const TIFOS = light ? [[-9, 6], [9, 7], [0, 13]] : [[-17, 5], [-7, 9], [7, 5], [17, 9], [0, 14]];
   const fans = [];
   const rowGap = light ? 1.5 : 1.0, colGap = light ? 1.3 : 0.92, span = light ? 34 : 40;
   for (let r = 0; r < 22; r += rowGap) {
     for (let x = -span; x <= span; x += colGap) {
-      if (Math.abs(x) < 4.8 && r > 3.5 && r < 9.5) continue;   // under the tifo
+      if (TIFOS.some(([tx, tr]) => Math.abs(x - tx) < 1.1 && Math.abs(r - tr) < 1.2)) continue;   // the fans holding up a tifo
       const ultras = Math.abs(x) < 14 && r < 12;
       if (!ultras && Math.random() < 0.14) continue;             // some empty seats
       const team = Math.random() < 0.08 ? -1 : (Math.random() < 1 / (1 + Math.exp(-x / 5)) ? 1 : 0);
@@ -80,27 +82,23 @@ function create(scene, opts) {
     flags.push({ mesh, base: g.attributes.position.array.slice(), ph: Math.random() * 6, team: x > 0 ? 1 : 0 });
   });
 
-  // the tifo: a giant Sol SC banner held over the middle of the stand. Its logo is drawn once the avatars script has loaded.
-  const tifoG = new T3.PlaneGeometry(9, 5.3, 16, 8), tifoBase = tifoG.attributes.position.array.slice();
-  const tifoC = document.createElement('canvas'); tifoC.width = 1024; tifoC.height = 600;
+  // mini tifos: the Sol sun on navy, no text. The sun is drawn once the avatars script has loaded.
+  const tifoC = document.createElement('canvas'); tifoC.width = tifoC.height = 256;
   const tifoT = new T3.CanvasTexture(tifoC); tifoT.encoding = T3.sRGBEncoding;
-  const tifo = new T3.Mesh(tifoG, new T3.MeshBasicMaterial({ map: tifoT, side: T3.DoubleSide, color: 0xd8d8d8 }));
-  tifo.rotation.x = -(Math.PI / 2 - TILT) + Math.PI / 2 - 0.35;           // leaning back with the stand, held up a little
-  const tifoAt = { y: BASE.y + 6.5 * Math.sin(TILT) + 1.6, z: BASE.z - 6.5 * Math.cos(TILT) + 0.4 };
-  tifo.position.set(0, tifoAt.y, tifoAt.z); scene.add(tifo);
+  const tifoM = new T3.MeshBasicMaterial({ map: tifoT, side: T3.DoubleSide, color: 0xd8d8d8 });
+  const tifos = TIFOS.map(([x, r], k) => {
+    const g = new T3.PlaneGeometry(2.2, 2.2, 6, 6), mesh = new T3.Mesh(g, tifoM);
+    mesh.rotation.x = -(Math.PI / 2 - TILT) + Math.PI / 2 - 0.35;        // leaning back with the stand, held up
+    const at = { y: BASE.y + r * Math.sin(TILT) + 1.5, z: BASE.z - r * Math.cos(TILT) + 0.3 };
+    mesh.position.set(x, at.y, at.z); scene.add(mesh);
+    return { mesh, at, base: g.attributes.position.array.slice(), ph: k * 1.3 };
+  });
   let tifoDrawn = false;
   function drawTifo() {
-    const g = tifoC.getContext('2d'), W = tifoC.width, H = tifoC.height;
-    g.fillStyle = '#09202D'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#E5DA1A'; g.fillRect(0, 0, W, 26); g.fillRect(0, H - 26, W, 26);
+    const g = tifoC.getContext('2d'), W = tifoC.width;
+    g.fillStyle = '#09202D'; g.fillRect(0, 0, W, W);
     const figs = root.Avatars && root.Avatars.figs, sun = figs && figs[7];
-    if (sun) {
-      const S = 6.4; g.save(); g.translate(W / 2 - 32 * S, 40 - 8 * S + 6); g.scale(S, S); g.fillStyle = '#E5DA1A';
-      for (const m of sun.matchAll(/d="([^"]+)"/g)) g.fill(new Path2D(m[1]));
-      g.restore();
-    }
-    g.fillStyle = '#ECE5DD'; g.font = '900 96px "Barlow Condensed", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    g.fillText('SOL SC', W / 2, H - 52);
+    if (sun) { const S = W / 64 * 1.18; g.save(); g.translate(W / 2 - 32 * S, W / 2 - 32 * S); g.scale(S, S); g.fillStyle = '#E5DA1A'; for (const m of sun.matchAll(/d="([^"]+)"/g)) g.fill(new Path2D(m[1])); g.restore(); }
     tifoT.needsUpdate = true; tifoDrawn = !!sun;
   }
 
@@ -144,11 +142,13 @@ function create(scene, opts) {
     if (!tifoDrawn && root.Avatars) drawTifo();
     if (mood.on) { mood.t += dt; if (mood.t > 3.6) mood.on = false; }
     const T = clock;
-    // the tifo ripples, and goes up higher for a goal
-    const want = mood.on && mood.goal && mood.t < 3 ? 0.9 : 0; tifoLift += (want - tifoLift) * Math.min(1, dt * 3);
-    const ta = tifoG.attributes.position.array;
-    for (let j = 0; j < ta.length; j += 3) ta[j + 2] = tifoBase[j + 2] + Math.sin(T * 1.8 + tifoBase[j] * 0.7 + tifoBase[j + 1] * 0.5) * 0.12;
-    tifoG.attributes.position.needsUpdate = true; tifo.position.y = tifoAt.y + tifoLift;
+    // the tifos ripple, and go up higher for a goal
+    const want = mood.on && mood.goal && mood.t < 3 ? 0.7 : 0; tifoLift += (want - tifoLift) * Math.min(1, dt * 3);
+    tifos.forEach(tf => {
+      const a = tf.mesh.geometry.attributes.position.array;
+      for (let j = 0; j < a.length; j += 3) a[j + 2] = tf.base[j + 2] + Math.sin(T * 2 + tf.ph + tf.base[j] * 1.4 + tf.base[j + 1]) * 0.07;
+      tf.mesh.geometry.attributes.position.needsUpdate = true; tf.mesh.position.y = tf.at.y + tifoLift + Math.sin(T * 1.3 + tf.ph) * 0.05;
+    });
     flags.forEach(fl => {
       const boost = mood.on && feel(fl.team, mood.shooter, mood.goal) === 'cheer' ? 2.2 : 1, a = fl.mesh.geometry.attributes.position.array;
       for (let j = 0; j < a.length; j += 3) { const u = fl.base[j] / 2.2; a[j + 2] = fl.base[j + 2] + Math.sin(T * 4 * boost + u * 4 + fl.ph) * 0.18 * u; a[j + 1] = fl.base[j + 1] + Math.sin(T * 3 + u * 3 + fl.ph) * 0.05 * u; }
