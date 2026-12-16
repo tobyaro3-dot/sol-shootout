@@ -18,5 +18,5 @@ function html(i,size=40){
   if(!Number.isInteger(i)||i<0||i>=FIG.length)return`<img class="av" src="crest.png" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px;object-fit:contain">`;
   return`<svg class="av" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="${BG}" stroke="${SEA}" stroke-width="1.6"/>${FIG[i]}</svg>`;
 }
-window.Avatars={count:FIG.length,names:NAMES,html};
+window.Avatars={count:FIG.length,names:NAMES,html,figs:FIG};
 })();

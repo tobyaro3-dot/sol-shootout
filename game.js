@@ -117,8 +117,8 @@ function resetNets(){bulges.length=0;nets.dirty=true;updateNets(0)}
 /* stadium */
 const board=canvasTex(2048,64,(g,w,h)=>{g.fillStyle='#09202D';g.fillRect(0,0,w,h);g.font='900 40px "Barlow Condensed",Arial,sans-serif';g.textBaseline='middle';let x=10,i=0;while(x<w){const t='SOL SC';g.fillStyle=i%2?'#E5DA1A':'#ECE5DD';g.fillText(t,x,h/2+2);x+=g.measureText(t).width+40;g.fillStyle='#7ECAC9';g.fillRect(x-24,h/2-5,10,10);x+=10;i++}});
 {const m=new THREE.Mesh(new THREE.PlaneGeometry(44,1.0),new THREE.MeshBasicMaterial({map:board}));m.position.set(0,0.5,-5.2);scene.add(m)}
-const crowd=canvasTex(1024,512,(g,w,h)=>{g.fillStyle='#0b1f2b';g.fillRect(0,0,w,h);const cs=['#7ECAC9','#E5DA1A','#ECE5DD','#2c5566','#3d6f80','#b8875f','#6b4a33','#1a3a4a'];for(let r=0;r<34;r++)for(let c=0;c<120;c++){const x=c*w/120+(r%2)*4+Math.random()*3,y=r*h/34+6;g.fillStyle=cs[(Math.random()*cs.length)|0];g.globalAlpha=.3+Math.random()*.35;g.beginPath();g.ellipse(x,y,3.2,4.5,0,0,7);g.fill();g.fillRect(x-3.5,y+3,7,6)}g.globalAlpha=1},[3,1]);
-{const m=new THREE.Mesh(new THREE.PlaneGeometry(110,26),new THREE.MeshLambertMaterial({map:crowd}));m.position.set(0,8.5,-18);m.rotation.x=-0.62;scene.add(m)}
+/* the live crowd and the Sol tifo (crowd.js); a lighter crowd on older phones */
+const CROWD=window.Crowd?Crowd.create(scene,{light:(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=3,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches}):null;
 {const m=new THREE.Mesh(new THREE.BoxGeometry(110,1.6,8),new THREE.MeshLambertMaterial({color:0x061620}));m.position.set(0,1.0,-7.6);scene.add(m)}
 const glow=canvasTex(128,128,(g,w,h)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,250,220,.6)');r.addColorStop(1,'rgba(255,250,220,0)');g.fillStyle=r;g.fillRect(0,0,w,h)});
 for(const x of [-34,34]){bar(V3(x,0,-26),V3(x,26,-26),0.4,grey);const p=new THREE.Mesh(new THREE.BoxGeometry(6,3,0.5),new THREE.MeshBasicMaterial({color:0xfffbe8}));p.position.set(x,27,-25.6);scene.add(p);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.set(34,34,1);s.position.set(x,27,-25);scene.add(s)}
@@ -539,6 +539,7 @@ function result(out){
   S.k[S.turn].push(out.goal);
   const good=S.mode==='pvp'?out.goal:(S.mode==='online'?S.turn===S.online.me:S.turn===0)===out.goal;
   banner(out.t,out.s,good);render();
+  if(CROWD)CROWD.react(Crowd.shooterTeam(S.mode,S.turn,WD.pvp),out.goal);
   if(out.goal)SFX.roar();else if(out.save)SFX.cheer();else SFX.ooh();
   try{navigator.vibrate&&navigator.vibrate(out.goal?[40,40,90]:70)}catch(e){}
 }
@@ -973,6 +974,7 @@ if(Q.lv)qApply();
 function tick(){
   requestAnimationFrame(tick);
   const rawDt=Math.min(clock.getDelta(),0.05),now=performance.now();let dt=S.paused?0:rawDt;
+  if(CROWD)CROWD.update(rawDt);
   if(Q.last&&!document.hidden)qFeed(now-Q.last,now);Q.last=now;
   if(S.attract&&tl.on&&ATT.slow){const t=tl.t,a=0.6,b=0.78,r=0.05;const f=t<a-r||t>b+r?1:t<a?1-(t-(a-r))/r*0.8:t>b?0.2+(t-b)/r*0.8:0.2;dt*=f}
   $('pauseBtn').classList.toggle('hide',S.paused||S.attract||!['aimDir','aimPow','keep','play','wait'].includes(S.phase));
