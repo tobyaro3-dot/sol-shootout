@@ -10,5 +10,5 @@ def test_full_crowd_until_the_phone_runs_slow(browser, dev_url):
     page.evaluate("G.qFeed(40, 120)")
     assert page.evaluate("G.quality().lv") >= 2
     c = page.evaluate("G.crowd()")
-    assert c['shown'] == round(c['count'] * 0.5)                  # a slow one gets half
+    assert c['shown'] == int(c['count'] * 0.5 + 0.5)    # JS Math.round                  # a slow one gets half
     assert errs == []

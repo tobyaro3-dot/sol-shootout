@@ -31,3 +31,10 @@ test('the shooting team follows the mode: solo target and woodwork are the Sol (
   assert.equal(C.shooterTeam('wood', 0, false), 1);
   assert.equal(C.shooterTeam('wood', 0, true), 0);
 });
+
+test('a target or woodwork hit makes the whole crowd celebrate, both ends and neutrals', () => {
+  const m = { on: true, all: true, shooter: 1, goal: true };
+  for (const team of [0, 1, -1]) assert.equal(C.kindFor(m, team), 'cheer');
+  assert.equal(C.kindFor({ on: true, all: false, shooter: 1, goal: true }, 0), 'groan');
+  assert.equal(C.kindFor({ on: false }, 1), 'idle');
+});
