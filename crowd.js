@@ -8,6 +8,8 @@ function feel(fanTeam, shooter, goal) {
   return (fanTeam === shooter) === goal ? 'cheer' : 'groan';
 }
 // who is shooting: the turn's team, except solo Target and Woodwork, which are the Sol (yellow) side
+// what a fan does right now: nothing, or cheer/groan for this kick (everyone cheers a target or woodwork hit)
+function kindFor(mood, fanTeam) { if (!mood.on) return 'idle'; return mood.all ? 'cheer' : feel(fanTeam, mood.shooter, mood.goal); }
 function shooterTeam(mode, turn, woodPvp) {
   if (mode === 'target' || (mode === 'wood' && !woodPvp)) return 1;
   return turn;
@@ -152,9 +154,10 @@ function create(scene, opts) {
     bone(M[2], j, Sx, Sy, Sz, ex, ey, ez, s); bone(M[3], j, ex, ey, ez, Sx + dx, Sy + dy, Sz + dz, s);
   }
 
-  const mood = { on: false, t: 0, shooter: 1, goal: true };
+  const mood = { on: false, all: false, t: 0, shooter: 1, goal: true };
   let clock = 0, frame = 0, tifoLift = 0;
-  function react(shooter, goal) { Object.assign(mood, { on: true, t: 0, shooter, goal }); }
+  function react(shooter, goal) { Object.assign(mood, { on: true, all: false, t: 0, shooter, goal }); }
+  function cheer() { Object.assign(mood, { on: true, all: true, t: 0, shooter: 1, goal: true }); }
 
   function update(dt) {
     dt *= slow; clock += dt; frame++;
@@ -169,7 +172,7 @@ function create(scene, opts) {
       tf.mesh.geometry.attributes.position.needsUpdate = true; tf.mesh.position.y = tf.at.y + tifoLift + Math.sin(T * 1.3 + tf.ph) * 0.05;
     });
     flags.forEach(fl => {
-      const boost = mood.on && feel(fl.team, mood.shooter, mood.goal) === 'cheer' ? 2.2 : 1, a = fl.mesh.geometry.attributes.position.array;
+      const boost = kindFor(mood, fl.team) === 'cheer' ? 2.2 : 1, a = fl.mesh.geometry.attributes.position.array;
       for (let j = 0; j < a.length; j += 3) { const u = fl.base[j] / 2.2; a[j + 2] = fl.base[j + 2] + Math.sin(T * 4 * boost + u * 4 + fl.ph) * 0.18 * u; a[j + 1] = fl.base[j + 1] + Math.sin(T * 3 + u * 3 + fl.ph) * 0.05 * u; }
       fl.mesh.geometry.attributes.position.needsUpdate = true;
     });
@@ -182,7 +185,7 @@ function create(scene, opts) {
       const f = fans[i];
       if (f.scarf) si++;
       if (!busy && (i + frame) % 3) continue;
-      const t = Math.max(0, mood.t - f.lag), kind = mood.on ? feel(f.team, mood.shooter, mood.goal) : 'idle', s = f.s;
+      const t = Math.max(0, mood.t - f.lag), kind = kindFor(mood, f.team), s = f.s;
       const hold = kind === 'cheer' ? 2.2 : 1.6, k = kind === 'idle' ? 0 : easeOut(Math.min(1, t / 0.28)) * (t < hold ? 1 : 1 - smooth(Math.min(1, (t - hold) / 1.1)));
       const pulse = Math.max(0, Math.sin(T * 7 + f.ph)), beat = Math.sin(t * 9 + f.ph), idle = f.clap ? 'clap' : 'rest';
       let jump = 0, lean = 0, nod = 0, shake = 0, target = null, tp = 0;
@@ -212,10 +215,10 @@ function create(scene, opts) {
     M[4].count = fans.slice(0, shown).filter(f => f.scarf).length;
   }
   update(0);
-  return { react, update, setLight, count: n, shown: () => shown };
+  return { react, cheer, update, setLight, count: n, shown: () => shown };
 }
 
-const api = { feel, shooterTeam, create };
+const api = { feel, kindFor, shooterTeam, create };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.Crowd = api;
 })(typeof window !== 'undefined' ? window : globalThis);

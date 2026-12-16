@@ -619,7 +619,7 @@ function tpArrive(sh){
   const valid=!['miss','over'].includes(sh.q);
   setTimeout(()=>{TP.flying=false},250);
   if(valid&&d<TR+0.08){const bull=d<TR*0.35;TP.streak++;TP.hits++;let pts=bull?2:1;if(TP.streak>=3)pts+=1;TP.score+=pts;
-    tpPop(`+${pts}${bull?' Bullseye!':TP.streak>=3?' On fire!':''}`,true);tgtWob=1;SFX.slap();SFX.cheer();
+    tpPop(`+${pts}${bull?' Bullseye!':TP.streak>=3?' On fire!':''}`,true);tgtWob=1;SFX.slap();SFX.cheer();if(CROWD&&!S.attract)CROWD.cheer();
     ball.position.set(tgt.position.x+(T.x-L.x)*.5,tgt.position.y+(T.y-L.y)*.5,tgt.position.z+0.1);B.mode='phys';B.vel.set((T.x-L.x)*3,1.8,4.5);B.contain=false;try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}}
   else{TP.streak=0;tpPop(sh.q==='post'?'Post!':'Miss',false);B.mode='phys';
     if(sh.q==='post'){B.vel.set(-Math.sign(T.x)*2,0.6,5.5);SFX.post()}else if(valid){B.vel.copy(dir).multiplyScalar(13);B.inGoal=true}else B.vel.copy(dir).multiplyScalar(16)}
@@ -723,7 +723,7 @@ function wdArrive(sh,h,target,x,y){
   if(h.any){
     SFX.post();const part=h[target]?target:(h.B?'B':h.L?'L':'R');WD.shake[part]=1;
     if(part==='B'){B.vel.set(x*0.15,y<BARY?-1.5:3,y<BARY?6:-3)}else B.vel.set(-Math.sign(T.x)*2.5,1,6);
-    if(h[target]){ok=true;WD.flash[target]=1.2;title=target==='B'?'Crossbar!':'Post!';sub=WD.sd?'Clutch.':target==='R'?'Circuit complete!':`Next: ${PARTNAME[ORDER[WD.prog[t]+1]]}.`}
+    if(h[target]){ok=true;if(CROWD&&!S.attract)CROWD.cheer();WD.flash[target]=1.2;title=target==='B'?'Crossbar!':'Post!';sub=WD.sd?'Clutch.':target==='R'?'Circuit complete!':`Next: ${PARTNAME[ORDER[WD.prog[t]+1]]}.`}
     else{title='Wrong one!';sub=`You need ${PARTNAME[target]}.`}
   }else{
     const inFrame=Math.abs(x)<POSTX&&y<BARY;
