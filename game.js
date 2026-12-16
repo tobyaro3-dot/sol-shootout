@@ -963,12 +963,12 @@ function fitCam(){
 new ResizeObserver(fitCam).observe(stage);fitCam();
 /* automatic quality: if frames drop, draw at a lower sharpness until it runs smoothly; remembered on this phone */
 const QL=[2,1.5,1.25,1],Q={lv:0,t:[],last:0,start:performance.now()};
-try{Q.lv=Math.min(QL.length-1,Math.max(0,+localStorage.getItem('solShootQ')||0))}catch(e){}
+try{localStorage.removeItem('solShootQ');Q.lv=Math.min(QL.length-1,Math.max(0,+localStorage.getItem('solShootQ2')||0))}catch(e){}   // Q2: phones re-check their speed with the lighter crowd
 function qApply(){R.setPixelRatio(Math.min(window.devicePixelRatio||1,QL[Q.lv]));fitCam();if(CROWD)CROWD.setLight(Q.lv>=2)}
 function qFeed(ms,now){
   if(now-Q.start<2500||ms>100)return;Q.t.push(ms);if(Q.t.length<90)return;
   const avg=Q.t.reduce((a,b)=>a+b,0)/Q.t.length;Q.t=[];
-  if(avg>22&&Q.lv<QL.length-1){Q.lv++;try{localStorage.setItem('solShootQ',String(Q.lv))}catch(e){}qApply()}
+  if(avg>22&&Q.lv<QL.length-1){Q.lv++;try{localStorage.setItem('solShootQ2',String(Q.lv))}catch(e){}qApply()}
 }
 if(Q.lv)qApply();
 function tick(){

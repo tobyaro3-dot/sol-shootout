@@ -17,9 +17,11 @@ function create(scene, opts) {
   const T3 = root.THREE, slow = opts.reduce ? 0.35 : 1;
   let light = false;
   const TILT = 0.62, BASE = { y: 1.9, z: -9.8 };
-  const lam = c => new T3.MeshLambertMaterial({ color: c });
+  // the game outputs sRGB with film tone mapping, so colours are converted to linear first, or they come out pale
+  const lin = hex => new T3.Color(hex).convertSRGBToLinear();
+  const lam = c => new T3.MeshLambertMaterial({ color: lin(c) });
   // the concrete steps under the fans
-  const steps = new T3.Mesh(new T3.PlaneGeometry(110, 30), new T3.MeshBasicMaterial({ color: 0x0a1d29 }));   // dark, so gaps between fans don't show
+  const steps = new T3.Mesh(new T3.PlaneGeometry(110, 30), new T3.MeshBasicMaterial({ color: lin(0x0a1d29) }));   // dark, so gaps between fans don't show
   steps.rotation.x = -(Math.PI / 2 - TILT);
   steps.position.set(0, BASE.y + 15 * Math.sin(TILT) - 0.6 * Math.cos(TILT), BASE.z - 15 * Math.cos(TILT) - 0.6 * Math.sin(TILT));
   scene.add(steps);
@@ -30,7 +32,7 @@ function create(scene, opts) {
   const head = new T3.SphereGeometry(0.15, 7, 5); head.scale(0.92, 1.08, 0.95);
   const limb = new T3.CapsuleGeometry(0.07, LIMB - 0.06, 1, 4); limb.translate(0, -LIMB / 2, 0);
   const scarf = new T3.BoxGeometry(0.5, 0.09, 0.32);
-  const greyM = new T3.MeshStandardMaterial({ color: 0xb9bec4, roughness: 0.38, metalness: 0.1 });
+  const greyM = new T3.MeshStandardMaterial({ color: lin(0xb9bec4), roughness: 0.38, metalness: 0.1 });
   const shirtM = new T3.MeshStandardMaterial({ roughness: 0.55 }), scarfM = new T3.MeshStandardMaterial({ roughness: 0.7 });
   const BLUE = [0x2f7bff, 0x2f7bff, 0x1c5fd9], YEL = [0xE5DA1A, 0xE5DA1A, 0xf2ea6a], NEU = [0xECE5DD, 0x7ECAC9];
   const pick = a => a[(Math.random() * a.length) | 0];
@@ -65,8 +67,8 @@ function create(scene, opts) {
              new T3.InstancedMesh(limb, greyM, n * 2), new T3.InstancedMesh(scarf, scarfM, Math.max(1, nScarf))];
   let sc = 0;
   fans.forEach((f, i) => {
-    M[0].setColorAt(i, col.setHex(f.shirt)); M[2].setColorAt(2 * i, col); M[2].setColorAt(2 * i + 1, col);
-    if (f.scarf) M[4].setColorAt(sc++, col.setHex(f.team ? 0xE5DA1A : 0x2f7bff));
+    col.setHex(f.shirt).convertSRGBToLinear(); M[0].setColorAt(i, col); M[2].setColorAt(2 * i, col); M[2].setColorAt(2 * i + 1, col);
+    if (f.scarf) M[4].setColorAt(sc++, col.setHex(f.team ? 0xE5DA1A : 0x2f7bff).convertSRGBToLinear());
   });
   M[4].count = nScarf;
   M.forEach(m => { m.instanceMatrix.setUsage(T3.DynamicDrawUsage); m.frustumCulled = false; scene.add(m); });
@@ -89,7 +91,7 @@ function create(scene, opts) {
   // mini tifos: the Sol sun on navy, no text. The sun is drawn once the avatars script has loaded.
   const tifoC = document.createElement('canvas'); tifoC.width = tifoC.height = 256;
   const tifoT = new T3.CanvasTexture(tifoC); tifoT.encoding = T3.sRGBEncoding;
-  const tifoM = new T3.MeshBasicMaterial({ map: tifoT, side: T3.DoubleSide, color: 0xd8d8d8 });
+  const tifoM = new T3.MeshBasicMaterial({ map: tifoT, side: T3.DoubleSide });
   const tifos = TIFOS.map(([x, r], k) => {
     const g = new T3.PlaneGeometry(2.2, 2.2, 6, 6), mesh = new T3.Mesh(g, tifoM);
     mesh.rotation.x = -(Math.PI / 2 - TILT) + Math.PI / 2 - 0.35;        // leaning back with the stand, held up
