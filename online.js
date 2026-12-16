@@ -30,7 +30,7 @@ async function share(url,text){
   try{await navigator.clipboard.writeText(`${text} ${url}`);return'copied'}catch(e){return'failed'}
 }
 
-window.Online={api,down,hasPlayer:()=>!!getKey(),forget:()=>setKey(null),
+window.Online={api,down,hasPlayer:()=>!!getKey(),key:getKey,forget:()=>setKey(null),
   me:()=>api('GET','/api/player'),createPlayer,recover,
   createMatch:(mode,coach,to)=>api('POST','/api/match',to?{mode,coach,to}:{mode,coach}),
   getMatch:id=>api('GET','/api/match?id='+encodeURIComponent(id)),

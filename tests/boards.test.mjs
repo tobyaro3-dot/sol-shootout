@@ -20,9 +20,10 @@ test('weekId is the Monday of the week in New York', () => {
 });
 test('target keeps your best; ties go to the earlier score', async () => {
   const { w, ps: [A, B] } = await setup(2);
-  await recordScore(w.db, A.id, 'target', { hits: 6 }, T0);
-  await recordScore(w.db, A.id, 'target', { hits: 4 }, T0 + 1000);
-  await recordScore(w.db, B.id, 'target', { hits: 6 }, T0 + 5000);
+  const now = Date.now();   // the board shows the current week, so score in it
+  await recordScore(w.db, A.id, 'target', { hits: 6 }, now - 5000);
+  await recordScore(w.db, A.id, 'target', { hits: 4 }, now - 4000);
+  await recordScore(w.db, B.id, 'target', { hits: 6 }, now);
   const r = await board(w, A, { b: 'target', p: 'week', v: 'everyone' });
   assert.equal(r.status, 200);
   assert.deepEqual(r.body.rows.map(x => [x.rank, x.name, x.value]), [[1, 'Bold Boot 10', 6], [2, 'Bold Boot 11', 6]]);
