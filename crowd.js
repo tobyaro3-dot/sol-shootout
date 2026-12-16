@@ -34,19 +34,19 @@ function create(scene, opts) {
     }
     g.globalAlpha = 1; }
   const fillT = new T3.CanvasTexture(fillC); fillT.encoding = T3.sRGBEncoding; fillT.anisotropy = 4;
-  const steps = new T3.Mesh(new T3.PlaneGeometry(110, 30), new T3.MeshBasicMaterial({ map: fillT, color: lin(0x9aa0a6) }));   // a little darker than the fans in front
+  const steps = new T3.Mesh(new T3.PlaneGeometry(110, 30), new T3.MeshBasicMaterial({ map: fillT, color: lin(0x6e747a) }));   // darker than the fans in front, so they stand out
   steps.rotation.x = -(Math.PI / 2 - TILT);
   steps.position.set(0, BASE.y + 15 * Math.sin(TILT) - 0.6 * Math.cos(TILT), BASE.z - 15 * Math.cos(TILT) - 0.6 * Math.sin(TILT));
   scene.add(steps);
 
   // fans: torso, head, and each arm as an upper arm + forearm
   const LIMB = 0.27;
-  const torso = new T3.CapsuleGeometry(0.21, 0.36, 2, 7);           // low detail: fans are far away torso.translate(0, 0.42, 0);
-  const head = new T3.SphereGeometry(0.15, 7, 5); head.scale(0.92, 1.08, 0.95);
-  const limb = new T3.CapsuleGeometry(0.07, LIMB - 0.06, 1, 4); limb.translate(0, -LIMB / 2, 0);
+  const torso = new T3.CapsuleGeometry(0.21, 0.36, 3, 9);           // fair detail: fans are far away torso.translate(0, 0.42, 0);
+  const head = new T3.SphereGeometry(0.15, 10, 8); head.scale(0.92, 1.08, 0.95);
+  const limb = new T3.CapsuleGeometry(0.07, LIMB - 0.06, 2, 6); limb.translate(0, -LIMB / 2, 0);
   const scarf = new T3.BoxGeometry(0.5, 0.09, 0.32);
-  const greyM = new T3.MeshStandardMaterial({ color: lin(0xb9bec4), roughness: 0.38, metalness: 0.1 });
-  const shirtM = new T3.MeshStandardMaterial({ roughness: 0.55 }), scarfM = new T3.MeshStandardMaterial({ roughness: 0.7 });
+  const greyM = new T3.MeshStandardMaterial({ color: lin(0xc9ced4), roughness: 0.35, metalness: 0.1, emissive: lin(0x2a2e33) });
+  const shirtM = new T3.MeshStandardMaterial({ roughness: 0.45, emissive: lin(0x1a1a1a) }), scarfM = new T3.MeshStandardMaterial({ roughness: 0.7 });
   const BLUE = [0x2f7bff, 0x2f7bff, 0x1c5fd9], YEL = [0xE5DA1A, 0xE5DA1A, 0xf2ea6a], NEU = [0xECE5DD, 0x7ECAC9];
   const pick = a => a[(Math.random() * a.length) | 0];
   // mini tifos: [x, row] of each Sol sun banner held up in the stand
