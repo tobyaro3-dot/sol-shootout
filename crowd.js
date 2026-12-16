@@ -14,11 +14,12 @@ function shooterTeam(mode, turn, woodPvp) {
 }
 
 function create(scene, opts) {
-  const T3 = root.THREE, light = !!opts.light, slow = opts.reduce ? 0.35 : 1;
+  const T3 = root.THREE, slow = opts.reduce ? 0.35 : 1;
+  let light = false;
   const TILT = 0.62, BASE = { y: 1.9, z: -9.8 };
   const lam = c => new T3.MeshLambertMaterial({ color: c });
   // the concrete steps under the fans
-  const steps = new T3.Mesh(new T3.PlaneGeometry(110, 30), lam(0x0e2836));
+  const steps = new T3.Mesh(new T3.PlaneGeometry(110, 30), new T3.MeshBasicMaterial({ color: 0x0a1d29 }));   // dark, so gaps between fans don't show
   steps.rotation.x = -(Math.PI / 2 - TILT);
   steps.position.set(0, BASE.y + 15 * Math.sin(TILT) - 0.6 * Math.cos(TILT), BASE.z - 15 * Math.cos(TILT) - 0.6 * Math.sin(TILT));
   scene.add(steps);
@@ -34,9 +35,9 @@ function create(scene, opts) {
   const BLUE = [0x2f7bff, 0x2f7bff, 0x1c5fd9], YEL = [0xE5DA1A, 0xE5DA1A, 0xf2ea6a], NEU = [0xECE5DD, 0x7ECAC9];
   const pick = a => a[(Math.random() * a.length) | 0];
   // mini tifos: [x, row] of each Sol sun banner held up in the stand
-  const TIFOS = light ? [[-9, 6], [9, 7], [0, 13]] : [[-17, 5], [-7, 9], [7, 5], [17, 9], [0, 14]];
+  const TIFOS = [[-17, 5], [-7, 9], [7, 5], [17, 9], [0, 14]];
   const fans = [];
-  const rowGap = light ? 1.5 : 1.0, colGap = light ? 1.3 : 0.92, span = light ? 34 : 40;
+  const rowGap = 1.0, colGap = 0.92, span = 40;
   for (let r = 0; r < 22; r += rowGap) {
     for (let x = -span; x <= span; x += colGap) {
       if (TIFOS.some(([tx, tr]) => Math.abs(x - tx) < 1.1 && Math.abs(r - tr) < 1.2)) continue;   // the fans holding up a tifo
@@ -56,7 +57,10 @@ function create(scene, opts) {
       });
     }
   }
+  // shuffled, so a lighter crowd can just show the first part of the list and still look spread out
+  for (let i = fans.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [fans[i], fans[j]] = [fans[j], fans[i]]; }
   const n = fans.length, nScarf = fans.filter(f => f.scarf).length, col = new T3.Color();
+  let shown = n;
   const M = [new T3.InstancedMesh(torso, shirtM, n), new T3.InstancedMesh(head, greyM, n), new T3.InstancedMesh(limb, shirtM, n * 2),
              new T3.InstancedMesh(limb, greyM, n * 2), new T3.InstancedMesh(scarf, scarfM, Math.max(1, nScarf))];
   let sc = 0;
@@ -75,7 +79,7 @@ function create(scene, opts) {
     const t = new T3.CanvasTexture(c); t.encoding = T3.sRGBEncoding; return t;
   }
   const flagY = flagTex('#E5DA1A', '#09202D'), flagB = flagTex('#2f7bff', '#ffffff'), flags = [];
-  (light ? [-16, 15] : [-22, -15, 15, 22]).forEach((x, k) => {
+  [-22, -15, 15, 22].forEach((x, k) => {
     const r = 5 + (k % 2) * 4, g = new T3.PlaneGeometry(2.2, 1.1, 8, 1); g.translate(1.1, 0, 0);
     const mesh = new T3.Mesh(g, new T3.MeshLambertMaterial({ map: x > 0 ? flagY : flagB, side: T3.DoubleSide }));
     mesh.position.set(x, BASE.y + r * Math.sin(TILT) + 2.2, BASE.z - r * Math.cos(TILT)); scene.add(mesh);
@@ -159,7 +163,7 @@ function create(scene, opts) {
     const busy = mood.on;
     if (busy && light && frame % 2) return;
     let si = 0;
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < shown; i++) {
       const f = fans[i];
       if (f.scarf) si++;
       if (!busy && (i + frame) % 3) continue;
@@ -186,8 +190,14 @@ function create(scene, opts) {
     }
     M.forEach(m => { m.instanceMatrix.needsUpdate = true; });
   }
+  // older or slower phones: show about half the crowd and move it every other frame during reactions
+  function setLight(on) {
+    light = !!on; shown = light ? Math.round(n * 0.5) : n;
+    M[0].count = M[1].count = shown; M[2].count = M[3].count = shown * 2;
+    M[4].count = fans.slice(0, shown).filter(f => f.scarf).length;
+  }
   update(0);
-  return { react, update, count: n };
+  return { react, update, setLight, count: n, shown: () => shown };
 }
 
 const api = { feel, shooterTeam, create };
