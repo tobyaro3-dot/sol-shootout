@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { world } from './helpers.mjs';
 import { runRoute } from '../lib/http.mjs';
 import { statsRoute, track } from '../lib/stats.mjs';
+import { authPlayer } from '../lib/util.mjs';
 
 const get = w => runRoute(statsRoute, w.db, { method: 'GET', body: {}, query: {}, ip: 'x' });
 const beacon = (w, e, ip = 'x') => runRoute(statsRoute, w.db, { method: 'POST', body: { e }, query: {}, ip });
@@ -74,4 +75,28 @@ test('playing a friend\'s match counts as active, even without starting one', as
   for (const k of await w.db.scan('st:u:*')) await w.db.del(k);          // as if both signed up on an earlier day
   await w.act(B, id, { action: 'join' });
   assert.equal((await get(w)).body.active.today, 1);
+});
+
+const post = (w, e, key) => runRoute(statsRoute, w.db, { method: 'POST', key, body: { e }, query: {}, ip: 'x' });
+
+test('the owner can stop their own plays from counting, and undo it', async () => {
+  const w = world(); const A = await w.player('Swift', 'Striker', 7);
+  for (const k of await w.db.scan('st:u:*')) await w.db.del(k);
+  const r = await post(w, 'exclude_me', A.key);
+  assert.equal(r.status, 200); assert.equal(r.body.excluded, true);
+  await post(w, 'local_cpu', A.key);                 // a solo game on their phone
+  const id = (await authPlayer(w.db, A.key)).id;
+  await track(w.db, 'round_wood', id);               // an online round
+  let s = (await get(w)).body;
+  assert.equal(s.games.week.local_cpu || 0, 0); assert.equal(s.games.week.round_wood || 0, 0); assert.equal(s.active.today, 0);
+  assert.equal((await post(w, 'include_me', A.key)).body.excluded, false);
+  await post(w, 'local_cpu', A.key);
+  s = (await get(w)).body;
+  assert.equal(s.games.week.local_cpu, 1); assert.equal(s.active.today, 1);
+});
+
+test('excluding needs a real player key', async () => {
+  const w = world();
+  const r = await post(w, 'exclude_me', 'not-a-key');
+  assert.equal(r.status, 200); assert.equal(r.body.excluded, false);
 });

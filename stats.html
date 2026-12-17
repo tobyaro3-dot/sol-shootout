@@ -37,6 +37,8 @@ h2{margin:0 0 10px;font:italic 900 24px/1 'Barlow Condensed',sans-serif;text-tra
 .day span{font-size:11px;color:var(--dim)}
 .note{margin:0;color:var(--dim);font-size:13px}
 #msg{color:#F2A7A0}
+  .me button{min-height:44px;padding:0 18px;border-radius:12px;border:2px solid currentColor;background:transparent;color:inherit;font:700 15px/1 inherit;cursor:pointer}
+  .me button:focus-visible{outline:3px solid #7ECAC9;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -52,6 +54,10 @@ h2{margin:0 0 10px;font:italic 900 24px/1 'Barlow Condensed',sans-serif;text-tra
   </section>
   <section aria-labelledby="hg"><h2 id="hg">Games, last 7 days</h2><div class="bars" id="modes"></div></section>
   <section aria-labelledby="hd"><h2 id="hd">Games per day</h2><div class="days" id="days"></div></section>
+  <section aria-labelledby="hm" class="me"><h2 id="hm">Testing on this phone?</h2>
+    <p id="meTxt">Leave your own plays out of these numbers.</p>
+    <button type="button" id="meBtn">Don't count my plays</button>
+  </section>
   <p class="note">Totals only: no names or personal details. Game counts started on Dec 11, 2026; the player total includes everyone who signed up before that. "Played" counts players with a Sol SC Shootout player who started a round or made a Head 2 Head move.</p>
 </main>
 <script>
@@ -69,6 +75,18 @@ fetch('/api/stats').then(r=>r.ok?r.json():Promise.reject(r.status)).then(s=>{
   const dm=Math.max(1,...s.days.map(d=>d.games));
   $('days').innerHTML=s.days.map(d=>`<div class="day"><b>${d.games}</b><div class="col" style="height:${d.games/dm*100}%"></div><span>${short(d.day)}</span></div>`).join('');
 }).catch(()=>{$('msg').hidden=false;$('msg').textContent="Couldn't load the stats. Check your connection and refresh.";$('asof').textContent=''});
+
+// "don't count my plays": this phone stops sending solo games, and its player (if it has one) is left out on the server
+const meBtn=$('meBtn'),meTxt=$('meTxt');
+const isOff=()=>{try{return localStorage.getItem('solShootNoStats')==='1'}catch(e){return false}};
+function meShow(){const off=isOff();meBtn.textContent=off?'Count my plays again':"Don't count my plays";
+  meTxt.textContent=off?'Your plays on this phone are left out of the numbers.':'Leave your own plays out of these numbers.'}
+meBtn.addEventListener('click',()=>{const off=!isOff();let key=null;
+  try{off?localStorage.setItem('solShootNoStats','1'):localStorage.removeItem('solShootNoStats');key=localStorage.getItem('solShootKey')}catch(e){}
+  const h={'content-type':'application/json'};if(key)h['x-player-key']=key;
+  fetch('/api/stats',{method:'POST',headers:h,body:JSON.stringify({e:off?'exclude_me':'include_me'})}).catch(()=>{});
+  meShow()});
+meShow();
 })();
 </script>
 </body>
