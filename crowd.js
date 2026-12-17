@@ -191,7 +191,7 @@ function create(scene, opts) {
     g.fillStyle = 'rgba(0,0,0,0.28)'; for (let x = 0; x < 2048; x += 4) g.fillRect(x, 0, 1, 96); for (let y = 0; y < 96; y += 4) g.fillRect(0, y, 2048, 1);   // LED dots
     const t = new T3.CanvasTexture(c); t.encoding = T3.sRGBEncoding; t.wrapS = T3.RepeatWrapping; t.anisotropy = 4; return t;
   }
-  const MSG = [['SOL SC', '#E5DA1A'], ['FUTURES PROGRAM', '#ECE5DD'], ['SOL SHOOTOUT', '#7ECAC9'], ['PLAY. COMPETE. SHINE.', '#ECE5DD']];
+  const MSG = [['SOL SC', '#E5DA1A'], ['SOL SHOOTOUT', '#7ECAC9'], ['PLAY. COMPETE. SHINE.', '#ECE5DD'], ['RISE WITH SOL', '#E5DA1A'], ['CHALLENGE A FRIEND', '#ECE5DD']];
   const ledMsg = ledCanvas(g => { g.font = '900 58px "Barlow Condensed",Arial,sans-serif'; g.textBaseline = 'middle'; let x = 30, i = 0;
     while (x < 2048 - 40) { const [t, col] = MSG[i % MSG.length]; g.fillStyle = col; g.fillText(t, x, 50); x += g.measureText(t).width + 50; g.fillStyle = '#2f7bff'; g.beginPath(); g.arc(x - 25, 48, 9, 0, 7); g.fill(); i++; } });
   const ledGoal = ledCanvas(g => { g.fillStyle = '#1f5fe8'; g.fillRect(0, 0, 2048, 96); g.font = '900 70px "Barlow Condensed",Arial,sans-serif'; g.textBaseline = 'middle';
