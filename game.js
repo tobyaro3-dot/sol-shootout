@@ -116,7 +116,7 @@ function resetNets(){bulges.length=0;nets.dirty=true;updateNets(0)}
 
 /* stadium */
 const board=canvasTex(2048,64,(g,w,h)=>{g.fillStyle='#09202D';g.fillRect(0,0,w,h);g.font='900 40px "Barlow Condensed",Arial,sans-serif';g.textBaseline='middle';let x=10,i=0;while(x<w){const t='SOL SC';g.fillStyle=i%2?'#E5DA1A':'#ECE5DD';g.fillText(t,x,h/2+2);x+=g.measureText(t).width+40;g.fillStyle='#7ECAC9';g.fillRect(x-24,h/2-5,10,10);x+=10;i++}});
-{const m=new THREE.Mesh(new THREE.PlaneGeometry(44,1.0),new THREE.MeshBasicMaterial({map:board}));m.position.set(0,0.5,-5.2);scene.add(m)}
+if(!window.Crowd){const m=new THREE.Mesh(new THREE.PlaneGeometry(44,1.0),new THREE.MeshBasicMaterial({map:board}));m.position.set(0,0.5,-5.2);scene.add(m)}   // the crowd brings its own LED boards
 /* the live crowd and the Sol tifo (crowd.js); a lighter crowd on older phones */
 const CROWD=window.Crowd?Crowd.create(scene,{renderer:R,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches}):null;   // full crowd; halved by qApply if the phone runs slow
 {const m=new THREE.Mesh(new THREE.BoxGeometry(110,1.6,8),new THREE.MeshLambertMaterial({color:0x061620}));m.position.set(0,1.0,-7.6);scene.add(m)}
