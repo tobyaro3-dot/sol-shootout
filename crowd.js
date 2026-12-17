@@ -44,16 +44,16 @@ function create(scene, opts) {
   // fans are "cards": each pose and look is rendered once, smooth and shaded, into one sheet; the stand shows flat cards
   const R = opts.renderer;
   const POSE = ['rest', 'clapA', 'clapB', 'upA', 'upB', 'pumpA', 'pumpB', 'aboveA', 'aboveB', 'head', 'face', 'throw', 'hips'];
-  const LOOKS = [[0x2f7bff, null], [0x2f7bff, 0x2f7bff], [0x1c5fd9, null], [0xE5DA1A, null], [0xE5DA1A, 0xE5DA1A], [0xf2ea6a, null], [0xECE5DD, null], [0x7ECAC9, null]];
+  const LOOKS = [[0x1f5fe8, null], [0x1f5fe8, 0x1f5fe8], [0x1644b0, null], [0xE5D21A, null], [0xE5D21A, 0xE5D21A], [0xd6c414, null], [0xDCD5CC, null], [0x5fb3b2, null]];
   const CW = 128, CH = 208, AW = 2048, AH = 2048, LIMB = 0.27;
   const rt = new T3.WebGLRenderTarget(AW, AH, { samples: 4 });
   rt.texture.generateMipmaps = true; rt.texture.minFilter = T3.LinearMipmapLinearFilter; rt.texture.magFilter = T3.LinearFilter;
   rt.texture.anisotropy = R.capabilities.getMaxAnisotropy();
   function bake() {
     const studio = new T3.Scene();
-    studio.add(new T3.HemisphereLight(0xffffff, 0x223344, 0.75));
-    const key = new T3.DirectionalLight(0xffffff, 0.95); key.position.set(-1.2, 2, 3); studio.add(key);
-    const rim = new T3.DirectionalLight(0xbfe8ff, 0.5); rim.position.set(1.5, 1.5, -2); studio.add(rim);
+    studio.add(new T3.HemisphereLight(0xffffff, 0x223344, 0.4));
+    const key = new T3.DirectionalLight(0xffffff, 0.75); key.position.set(-1.2, 2, 3); studio.add(key);
+    const rim = new T3.DirectionalLight(0xbfe8ff, 0.3); rim.position.set(1.5, 1.5, -2); studio.add(rim);
     const cam = new T3.OrthographicCamera(-0.62, 0.62, 2.0, 0, 0.1, 10); cam.position.set(0, 0, 3); cam.lookAt(0, 0, 0);
     const grey = new T3.MeshStandardMaterial({ color: lin(0xc9ced4), roughness: 0.35, metalness: 0.1 });
     const shirt = new T3.MeshStandardMaterial({ roughness: 0.5 }), scarfM = new T3.MeshStandardMaterial({ roughness: 0.7 });
@@ -108,18 +108,18 @@ function create(scene, opts) {
   // mini tifos: [x, row] of each Sol sun banner held up in the stand
   const TIFOS = [[-17, 5], [-7, 9], [7, 5], [17, 9], [0, 14]];
   const fans = [];
-  const rowGap = 0.95, colGap = 0.72, span = 44;
+  const rowGap = 0.85, colGap = 0.6, span = 44;
   for (let r = 0; r < 22; r += rowGap) {
     for (let x = -span; x <= span; x += colGap) {
       if (TIFOS.some(([tx, tr]) => Math.abs(x - tx) < 1.1 && Math.abs(r - tr) < 1.2)) continue;   // the fans holding up a tifo
       const ultras = Math.abs(x) < 14 && r < 12;
-      if (!ultras && Math.random() < 0.14) continue;             // some empty seats
+      if (!ultras && Math.random() < 0.06) continue;             // some empty seats
       const team = Math.random() < 0.08 ? -1 : (Math.random() < 1 / (1 + Math.exp(-x / 5)) ? 1 : 0);
       const stand = ultras || Math.random() < 0.25;
       fans.push({
         x: x + (Math.random() - 0.5) * 0.25, z: BASE.z - r * Math.cos(TILT),
         y: BASE.y + r * Math.sin(TILT) - (stand ? 0 : 0.3),
-        s: (Math.random() < 0.3 ? 0.78 : 0.95 + Math.random() * 0.1) * 0.56,     // cards are 2 m tall at scale 1
+        s: (Math.random() < 0.3 ? 0.78 : 0.95 + Math.random() * 0.1) * 0.72,     // cards are 2 m tall at scale 1
         ph: Math.random() * 6.28, lag: Math.random() * 0.35 + Math.abs(x) * 0.006,
         e: (ultras ? 1.25 : Math.abs(x) < 20 ? 0.95 : 0.6) * (0.75 + Math.random() * 0.4),
         clap: Math.random() < (ultras ? 0.6 : 0.3),
