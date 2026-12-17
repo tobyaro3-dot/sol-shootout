@@ -34,7 +34,9 @@ function create(scene, opts) {
       g.fillStyle = pal[(Math.random() * 2) | 0]; g.fillRect(x - 3, y + 5, 7, 7);
       g.fillStyle = '#b9bec4'; g.beginPath(); g.arc(x + 0.5, y + 2.5, 2.6, 0, 7); g.fill();
     }
-    g.globalAlpha = 1; }
+    g.globalAlpha = 1;
+    const sh = g.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(2,8,14,0.75)'); sh.addColorStop(0.35, 'rgba(2,8,14,0.35)'); sh.addColorStop(0.8, 'rgba(2,8,14,0)');
+    g.fillStyle = sh; g.fillRect(0, 0, W, H); }
   const fillT = new T3.CanvasTexture(fillC); fillT.encoding = T3.sRGBEncoding; fillT.anisotropy = 4;
   const steps = new T3.Mesh(new T3.PlaneGeometry(110, 30), new T3.MeshBasicMaterial({ map: fillT, color: lin(0x6e747a) }));   // darker than the fans in front, so they stand out
   steps.rotation.x = -(Math.PI / 2 - TILT);
@@ -116,10 +118,12 @@ function create(scene, opts) {
       if (!ultras && Math.random() < 0.06) continue;             // some empty seats
       const team = Math.random() < 0.08 ? -1 : (Math.random() < 1 / (1 + Math.exp(-x / 5)) ? 1 : 0);
       const stand = ultras || Math.random() < 0.25;
+      const rr = r + (Math.random() - 0.5) * 0.35, kid = Math.random() < 0.14;
       fans.push({
-        x: x + (Math.random() - 0.5) * 0.25, z: BASE.z - r * Math.cos(TILT),
-        y: BASE.y + r * Math.sin(TILT) - (stand ? 0 : 0.3),
-        s: (Math.random() < 0.3 ? 0.78 : 0.95 + Math.random() * 0.1) * 0.72,     // cards are 2 m tall at scale 1
+        x: x + (r / rowGap % 2) * colGap * 0.5 + (Math.random() - 0.5) * 0.4, z: BASE.z - rr * Math.cos(TILT), r,
+        y: BASE.y + rr * Math.sin(TILT) - (stand ? 0 : 0.3),
+        s: (kid ? 0.62 + Math.random() * 0.08 : stand ? 0.9 + Math.random() * 0.18 : 0.8 + Math.random() * 0.12) * 0.72,     // cards are 2 m tall at scale 1; kids are smaller
+        lean: (Math.random() - 0.5) * 0.08,
         ph: Math.random() * 6.28, lag: Math.random() * 0.35 + Math.abs(x) * 0.006,
         e: (ultras ? 1.25 : Math.abs(x) < 20 ? 0.95 : 0.6) * (0.75 + Math.random() * 0.4),
         clap: Math.random() < (ultras ? 0.6 : 0.3),
@@ -141,6 +145,9 @@ function create(scene, opts) {
   };
   const cards = new T3.InstancedMesh(cardGeo, cardMat, n);
   cards.instanceMatrix.setUsage(T3.DynamicDrawUsage); cards.frustumCulled = false; scene.add(cards);
+  { const c = new T3.Color();
+    fans.forEach((f, i) => { const k = Math.max(0.42, (1 - 0.3 * f.r / 22 - (f.r > 15 ? (f.r - 15) / 7 * 0.25 : 0)) * (0.92 + Math.random() * 0.1)); cards.setColorAt(i, c.setScalar(k)); });
+    cards.instanceColor.needsUpdate = true; }
 
   // flags: blue at the blue end, yellow at the yellow end
   function flagTex(a, b) {
@@ -177,6 +184,45 @@ function create(scene, opts) {
     tifoT.needsUpdate = true; tifoDrawn = !!sun;
   }
 
+  // LED boards between the pitch and the stand: messages scroll; a goal or hit flashes GOAL across them
+  function ledCanvas(draw) {
+    const c = document.createElement('canvas'); c.width = 2048; c.height = 96; const g = c.getContext('2d');
+    g.fillStyle = '#04121c'; g.fillRect(0, 0, 2048, 96); draw(g);
+    g.fillStyle = 'rgba(0,0,0,0.28)'; for (let x = 0; x < 2048; x += 4) g.fillRect(x, 0, 1, 96); for (let y = 0; y < 96; y += 4) g.fillRect(0, y, 2048, 1);   // LED dots
+    const t = new T3.CanvasTexture(c); t.encoding = T3.sRGBEncoding; t.wrapS = T3.RepeatWrapping; t.anisotropy = 4; return t;
+  }
+  const MSG = [['SOL SC', '#E5DA1A'], ['FUTURES PROGRAM', '#ECE5DD'], ['SOL SHOOTOUT', '#7ECAC9'], ['PLAY. COMPETE. SHINE.', '#ECE5DD']];
+  const ledMsg = ledCanvas(g => { g.font = '900 58px "Barlow Condensed",Arial,sans-serif'; g.textBaseline = 'middle'; let x = 30, i = 0;
+    while (x < 2048 - 40) { const [t, col] = MSG[i % MSG.length]; g.fillStyle = col; g.fillText(t, x, 50); x += g.measureText(t).width + 50; g.fillStyle = '#2f7bff'; g.beginPath(); g.arc(x - 25, 48, 9, 0, 7); g.fill(); i++; } });
+  const ledGoal = ledCanvas(g => { g.fillStyle = '#1f5fe8'; g.fillRect(0, 0, 2048, 96); g.font = '900 70px "Barlow Condensed",Arial,sans-serif'; g.textBaseline = 'middle';
+    for (let x = 20, i = 0; x < 2048; x += 300, i++) { g.fillStyle = i % 2 ? '#ECE5DD' : '#E5DA1A'; g.fillText('GOAL!', x, 52); } });
+  ledMsg.repeat.set(3, 1); ledGoal.repeat.set(3, 1);
+  const ledM = new T3.MeshBasicMaterial({ map: ledMsg, toneMapped: false });
+  const led = new T3.Mesh(new T3.PlaneGeometry(96, 1.2), ledM); led.position.set(0, 1.08, -3.55); scene.add(led);   // on the front of the stand wall
+  
+
+  // camera flashes in the stand for a goal or a hit
+  const FL = 48, flPos = new Float32Array(FL * 3).fill(-200), flLife = new Float32Array(FL);
+  const dotC = document.createElement('canvas'); dotC.width = dotC.height = 32;
+  { const g = dotC.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(0.25, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }
+  const flGeo = new T3.BufferGeometry(); flGeo.setAttribute('position', new T3.BufferAttribute(flPos, 3));
+  const flashes = new T3.Points(flGeo, new T3.PointsMaterial({ size: 1.7, map: new T3.CanvasTexture(dotC), transparent: true, depthWrite: false, blending: T3.AdditiveBlending, toneMapped: false }));
+  flashes.frustumCulled = false; scene.add(flashes);
+  function updateFlashes(dt) {
+    const on = mood.on && (mood.goal || mood.all) && mood.t < 2.6;
+    for (let i = 0; i < FL; i++) {
+      flLife[i] -= dt;
+      if (flLife[i] <= 0) {
+        flPos[i * 3 + 1] = -200;
+        if (on && Math.random() < (light ? 0.1 : 0.22)) {
+          const f = fans[(Math.random() * shown) | 0];
+          if (kindFor(mood, f.team) === 'cheer') { flPos[i * 3] = f.x; flPos[i * 3 + 1] = f.y + 1.6 * f.s; flPos[i * 3 + 2] = f.z + 0.1; flLife[i] = 0.07 + Math.random() * 0.05; }
+        }
+      }
+    }
+    flGeo.attributes.position.needsUpdate = true;
+  }
+
   const WIN = [['upA', 'upB'], ['pumpA', 'pumpB'], ['aboveA', 'aboveB']], MISS = ['head', 'face', 'throw', 'hips'];
   const PI = POSE.reduce((o, p, i) => (o[p] = i, o), {}), dummy = new T3.Object3D();
   const mood = { on: false, all: false, t: 0, shooter: 1, goal: true };
@@ -189,6 +235,9 @@ function create(scene, opts) {
     if (!tifoDrawn && root.Avatars) drawTifo();
     if (mood.on) { mood.t += dt; if (mood.t > 3.6) mood.on = false; }
     const T = clock;
+    const goalNow = mood.on && (mood.goal || mood.all) && mood.t < 2.6;
+    ledM.map = goalNow ? ledGoal : ledMsg; ledMsg.offset.x = (T * 0.02) % 1; ledGoal.offset.x = goalNow && (Math.floor(mood.t * 4) & 1) ? 0.04 : 0;
+    updateFlashes(dt);
     // the tifos ripple, and go up higher for a goal
     const want = mood.on && mood.goal && mood.t < 3 ? 0.7 : 0; tifoLift += (want - tifoLift) * Math.min(1, dt * 3);
     tifos.forEach(tf => {
@@ -212,7 +261,7 @@ function create(scene, opts) {
       else if (live) { p = MISS[f.miss]; if (p === 'head' || p === 'hips') tilt = Math.sin(t * 10 + f.ph) * 0.08 * Math.max(0, 1 - t / 1.4); }
       else if (f.clap) p = (Math.floor(T * 4 + f.ph) & 1) ? 'clapA' : 'clapB';
       ca[i * 2] = PI[p]; ca[i * 2 + 1] = f.look;
-      dummy.position.set(f.x, f.y + jump + Math.sin(T * 1.6 + f.ph) * 0.015, f.z); dummy.rotation.set(0, 0, tilt); dummy.scale.setScalar(f.s); dummy.updateMatrix();
+      dummy.position.set(f.x, f.y + jump + Math.sin(T * 1.6 + f.ph) * 0.015, f.z); dummy.rotation.set(0, 0, tilt + f.lean); dummy.scale.setScalar(f.s); dummy.updateMatrix();
       cards.setMatrixAt(i, dummy.matrix);
     }
     cellAttr.needsUpdate = true; cards.instanceMatrix.needsUpdate = true;
