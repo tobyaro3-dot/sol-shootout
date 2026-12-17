@@ -35,7 +35,7 @@ function create(scene, opts) {
       g.fillStyle = '#b9bec4'; g.beginPath(); g.arc(x + 0.5, y + 2.5, 2.6, 0, 7); g.fill();
     }
     g.globalAlpha = 1;
-    const sh = g.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(2,8,14,0.75)'); sh.addColorStop(0.35, 'rgba(2,8,14,0.35)'); sh.addColorStop(0.8, 'rgba(2,8,14,0)');
+    const sh = g.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(2,8,14,0.4)'); sh.addColorStop(0.35, 'rgba(2,8,14,0.15)'); sh.addColorStop(0.8, 'rgba(2,8,14,0)');
     g.fillStyle = sh; g.fillRect(0, 0, W, H); }
   const fillT = new T3.CanvasTexture(fillC); fillT.encoding = T3.sRGBEncoding; fillT.anisotropy = 4;
   const steps = new T3.Mesh(new T3.PlaneGeometry(110, 30), new T3.MeshBasicMaterial({ map: fillT, color: lin(0x6e747a) }));   // darker than the fans in front, so they stand out
@@ -185,18 +185,21 @@ function create(scene, opts) {
   }
 
   // LED boards between the pitch and the stand: messages scroll; a goal or hit flashes GOAL across them
-  function ledCanvas(draw) {
-    const c = document.createElement('canvas'); c.width = 2048; c.height = 96; const g = c.getContext('2d');
-    g.fillStyle = '#04121c'; g.fillRect(0, 0, 2048, 96); draw(g);
-    g.fillStyle = 'rgba(0,0,0,0.28)'; for (let x = 0; x < 2048; x += 4) g.fillRect(x, 0, 1, 96); for (let y = 0; y < 96; y += 4) g.fillRect(0, y, 2048, 1);   // LED dots
+  function ledCanvas(draw, W = 2048) {
+    const c = document.createElement('canvas'); c.width = W; c.height = 96; const g = c.getContext('2d');
+    g.fillStyle = '#04121c'; g.fillRect(0, 0, W, 96); draw(g);
+    g.fillStyle = 'rgba(0,0,0,0.28)'; for (let x = 0; x < W; x += 4) g.fillRect(x, 0, 1, 96); for (let y = 0; y < 96; y += 4) g.fillRect(0, y, W, 1);   // LED dots
     const t = new T3.CanvasTexture(c); t.encoding = T3.sRGBEncoding; t.wrapS = T3.RepeatWrapping; t.anisotropy = 4; return t;
   }
   const MSG = [['SOL SC', '#E5DA1A'], ['SOL SHOOTOUT', '#7ECAC9'], ['PLAY. COMPETE. SHINE.', '#ECE5DD'], ['RISE WITH SOL', '#E5DA1A'], ['CHALLENGE A FRIEND', '#ECE5DD']];
-  const ledMsg = ledCanvas(g => { g.font = '900 58px "Barlow Condensed",Arial,sans-serif'; g.textBaseline = 'middle'; let x = 30, i = 0;
-    while (x < 2048 - 40) { const [t, col] = MSG[i % MSG.length]; g.fillStyle = col; g.fillText(t, x, 50); x += g.measureText(t).width + 50; g.fillStyle = '#2f7bff'; g.beginPath(); g.arc(x - 25, 48, 9, 0, 7); g.fill(); i++; } });
+  // the sheet holds the messages exactly once, so where it repeats the loop is seamless (no cut-off words)
+  const LEDF = '900 58px "Barlow Condensed",Arial,sans-serif', mg = document.createElement('canvas').getContext('2d'); mg.font = LEDF;
+  const msgW = Math.ceil(MSG.reduce((w, [t]) => w + mg.measureText(t).width + 50, 0));
+  const ledMsg = ledCanvas(g => { g.font = LEDF; g.textBaseline = 'middle'; let x = 0;
+    for (const [t, col] of MSG) { g.fillStyle = col; g.fillText(t, x, 50); x += g.measureText(t).width + 50; g.fillStyle = '#2f7bff'; g.beginPath(); g.arc(x - 25, 48, 9, 0, 7); g.fill(); } }, msgW);
   const ledGoal = ledCanvas(g => { g.fillStyle = '#1f5fe8'; g.fillRect(0, 0, 2048, 96); g.font = '900 70px "Barlow Condensed",Arial,sans-serif'; g.textBaseline = 'middle';
     for (let x = 20, i = 0; x < 2048; x += 300, i++) { g.fillStyle = i % 2 ? '#ECE5DD' : '#E5DA1A'; g.fillText('GOAL!', x, 52); } });
-  ledMsg.repeat.set(3, 1); ledGoal.repeat.set(3, 1);
+  ledMsg.repeat.set(96 * 64 / msgW, 1); ledGoal.repeat.set(3, 1);
   const ledM = new T3.MeshBasicMaterial({ map: ledMsg, toneMapped: false });
   const led = new T3.Mesh(new T3.PlaneGeometry(96, 1.2), ledM); led.position.set(0, 1.08, -3.55); scene.add(led);   // on the front of the stand wall
   
@@ -266,8 +269,8 @@ function create(scene, opts) {
     }
     cellAttr.needsUpdate = true; cards.instanceMatrix.needsUpdate = true;
   }
-  // older or slower phones: show about half the crowd and move it every other frame during reactions
-  function setLight(on) { light = !!on; shown = light ? Math.round(n * 0.5) : n; cards.count = shown; }
+  // older or slower phones: show most of the crowd (cards are cheap) and move it every other frame during reactions
+  function setLight(on) { light = !!on; shown = light ? Math.round(n * 0.8) : n; cards.count = shown; }
   update(0);
   return { react, cheer, update, setLight, count: n, shown: () => shown };
 }
