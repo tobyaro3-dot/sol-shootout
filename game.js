@@ -323,7 +323,7 @@ function cpuShot(){
   return makeShot(s*(1.2+Math.random()*2.15),.03+Math.random()*.74);
 }
 /* keeper choice is a point on the goal: {x,y} */
-function cpuKeep(){if(window.__forceGoal){const sx=S.shot?S.shot.T.x:0;return {x:sx>0?-2.2:2.2,y:1.0}}
+function cpuKeep(){if(window.__forceSave&&S.shot)return{x:S.shot.T.x,y:S.shot.T.y};if(window.__forceGoal){const sx=S.shot?S.shot.T.x:0;return {x:sx>0?-2.2:2.2,y:1.0}}
   const w={L:1,M:.45,R:1};for(const d of S.hist.slice(-4))w[d]+=1.2;
   let r=Math.random()*(w.L+w.M+w.R),side='M';for(const d of ['L','M','R'])if((r-=w[d])<0){side=d;break}
   const hi=S.hhist.slice(-4).filter(h=>h==='high').length,y=Math.random()<(.35+hi*.1)?1.5+Math.random()*.8:0.35+Math.random()*.9;
@@ -391,7 +391,7 @@ function playKick(kp){tipHide(S.phase==='keep'?'keep':null);
     [CON+0.65,()=>{if(!SR.on&&!CEL.on)pose(shooter,null,0,5)}],
     [CON+FLY+0.2,()=>result(out)],
     [CON+FLY+0.35,()=>{if(out.goal)startCeleb()}],
-    [CON+FLY+0.75,()=>{if(!out.goal&&out.save)startRoar()}],
+    [CON+FLY+0.75,()=>{if(!out.goal&&out.save)keeperSave()}],
     [CON+FLY+(S.attract?(out.goal?2.6:2.2):out.goal?3.4:out.save?3.0:2.5),()=>{tl.on=false;next()}]
   ];
   tl.ev.sort((p,q)=>p[0]-q[0]);
@@ -466,11 +466,22 @@ function kickStart(t0,sync){skPlay('kick',t0,SK.H,V3().copy(SK.A).add(skOff(SK.c
 /* extra keeper clip (Mixamo): getting up off the grass */
 const GX={};Object.defineProperty(GX,'n',{value:0,writable:true,enumerable:false});
 function gxLoad(){['standup'].forEach(n=>fetch(`vendor/gk_${n}.json`).then(r=>r.json()).then(j=>{const c=THREE.AnimationClip.parse(j);c.name='gx_'+n;GX[n]=c}).catch(e=>console.warn('keeper clip not loaded',e)))}
-function gxSulk(){return false}   // no clip for conceding: he keeps the hands-on-head reaction
+// conceding: half the time the kicker's slump, half the time hands on head
+function gxSulk(){return !!(SK.clips.sr_defeated&&(window.__forceClip||Math.random()<0.5)&&gxPlay(SK.clips.sr_defeated.clip,false,null))}
+// a save: the roar, or one of the dance celebrations, at random
+const KCEL=['cel_hiphop','cel_wave','cel_runman','cel_hiphop1','cel_hiphop2','cel_uprock'];
+function keeperSave(){
+  if(K.mode==='clip'){K.pending='roar';return}
+  const opts=KCEL.filter(n=>SK.clips[n]),f=window.__forceKeeperCeleb;
+  const pick=f!==undefined?f:(Math.random()<1/(opts.length+1)?null:opts[(Math.random()*opts.length)|0]);
+  if(pick&&SK.clips[pick]){if(B.mode==='held')B.hug=false;if(gxPlay(SK.clips[pick].clip,false,null))return}
+  startRoar();
+}
+const GXA=new Set();   // every extra clip action on the keeper, so a new kick can stop them all
 function gxPlay(n,mirror,after){
-  const c=GX[n];if(!c||!keeper)return false;
+  const c=typeof n==='string'?GX[n]:n;if(!c||!keeper)return false;
   if(GK.act){GK.act.stop();GK.act=null}GK.cur=null;
-  const a=keeper.mixer.clipAction(c);a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.setEffectiveWeight(1).fadeIn(0.25).play();
+  const a=keeper.mixer.clipAction(c);GXA.add(a);a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.setEffectiveWeight(1).fadeIn(0.25).play();
   if(keeper.act&&keeper.act!==a)keeper.act.fadeOut(0.25);keeper.act=a;pose(keeper,null,0,40);keeper.w=0;
   const r=keeper.root;r.scale.x=(mirror?-1:1)*Math.abs(r.scale.x);r.rotation.z=0;r.position.y=0;
   K.mode='gx';K.gx={a,c,after};GX.n=(GX.n||0)+1;return true;
@@ -491,7 +502,7 @@ function gkLoad(){
 }
 function gkAt(c,arr,t){const T=c.T;if(t<=T[0])return arr[0];for(let i=1;i<T.length;i++)if(T[i]>=t){const u=(t-T[i-1])/(T[i]-T[i-1]);return arr[i-1]+(arr[i]-arr[i-1])*u}return arr[arr.length-1]}
 function gkScale(){return Math.abs(keeper.root.scale.y)}
-function gkStop(){if(!keeper)return;if(GK.act){GK.act.stop();GK.act=null}for(const k in GX){const x=keeper.mixer.existingAction(GX[k]);x&&x.stop()}K.gx=null;GK.cur=null;keeper.root.scale.x=Math.abs(keeper.root.scale.x||1);if(keeper.act!==keeper.actions.idle){keeper.act=null;play(keeper,'idle',.01)}}
+function gkStop(){if(!keeper)return;if(GK.act){GK.act.stop();GK.act=null}for(const x of GXA)x.stop();K.gx=null;GK.cur=null;keeper.root.scale.x=Math.abs(keeper.root.scale.x||1);if(keeper.act!==keeper.actions.idle){keeper.act=null;play(keeper,'idle',.01)}}
 function gkPlay(name,tx,ty,real,mirror){
   const c=GK.clips[name];if(!c)return false;
   const f=gkScale(),mx=mirror?-1:1,a=keeper.mixer.clipAction(c.clip);
@@ -515,7 +526,7 @@ function gkTick(){
     K.mode='idle2';a.fadeOut(0.35);keeper.act=null;play(keeper,'idle',0.35);keeper.root.position.y=g.y0;
     const p=K.pending;K.pending=null;GK.cur=null;
     setTimeout(()=>{keeper.root.scale.x=Math.abs(keeper.root.scale.x)},350);
-    if(p==='roar')startRoar();else if(p==='sulk'&&!gxSulk()){K.mode='idle2';pose(keeper,POSE.head,1,8)}
+    if(p==='roar')keeperSave();else if(p==='sulk'&&!gxSulk()){K.mode='idle2';pose(keeper,POSE.head,1,8)}
   }
 }
 function gkGo(k,sh,out,dur){
@@ -1078,5 +1089,5 @@ fetch('vendor/xbot.json').then(r=>r.text()).then(t=>{const buf=toGLB(t);
 requestAnimationFrame(tick);
 
 /* test hooks */
-window.G={keeperClips:()=>{let gx=0;for(const k in GX){const a=keeper.mixer.existingAction(GX[k]);if(a&&a.isScheduled()&&a.getEffectiveWeight()>0.01)gx++}return{gx,played:GX.n>0}},crowd:()=>CROWD&&{count:CROWD.count,shown:CROWD.shown()},tipsDone,skipReplay,quality:()=>({lv:Q.lv,pr:R.getPixelRatio()}),qFeed:(ms,n)=>{Q.start=-1e9;for(let i=0;i<n;i++)qFeed(ms,performance.now())},ghostDemo:()=>demoOn,newWind,COACHES,goMenu:()=>{for(const id of ['end','cov','penSel','tpSel','woodSel'])$(id).classList.remove('on');document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';$('menu').classList.add('on')},HERO,SK,SM,celTest:(ty)=>{startCeleb();CEL.type=ty;CEL.clip=false},S0,TP0,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
+window.G={keeperClips:()=>{let gx=0;for(const a of GXA)if(a.isScheduled()&&a.getEffectiveWeight()>0.01)gx++;return{gx,played:GX.n>0,mode:K.mode}},crowd:()=>CROWD&&{count:CROWD.count,shown:CROWD.shown()},tipsDone,skipReplay,quality:()=>({lv:Q.lv,pr:R.getPixelRatio()}),qFeed:(ms,n)=>{Q.start=-1e9;for(let i=0;i<n;i++)qFeed(ms,performance.now())},ghostDemo:()=>demoOn,newWind,COACHES,goMenu:()=>{for(const id of ['end','cov','penSel','tpSel','woodSel'])$(id).classList.remove('on');document.body.classList.remove('tpm','wdm');wdGlow(null);tgt.visible=false;S.phase='menu';$('menu').classList.add('on')},HERO,SK,SM,celTest:(ty)=>{startCeleb();CEL.type=ty;CEL.clip=false},S0,TP0,ATT,REEL,attractStop,attractKickRef:()=>attractKick(),shooterRef:()=>shooter,feet:()=>{const k=keeper,v=V3(),r={};for(const n of ["LeftToe_End","RightToe_End","LeftFoot","RightFoot","Hips","Head"]){const b=k.root.getObjectByName("mixamorig"+n);if(b){b.getWorldPosition(v);r[n]=+v.y.toFixed(2)}}r.rootY=+k.root.position.y.toFixed(2);r.mode=K.mode;r.act=k.act?k.act.getClip().name:null;return r},stopAt:t=>{S.stopAt=t;S.paused=false},GK,keeperRef:()=>keeper,wdWindUI,WD,wdHit,FRAME,tpArr:()=>0,tgt,TP,setTargetImage,startKick:()=>startKick(),CEL,tl,K,celeb:t=>{startCeleb();if(t)CEL.type=t},roar:()=>startRoar(),end:w=>end(w),S,start,begin,tapAim,playKick,makeShot,shot:(x,p,kp)=>{S.shot=makeShot(x,p);playKick(kp)},ghostTest:k=>{S.phase='keep';drag=true;showGhost(k)},K,B};
 }
