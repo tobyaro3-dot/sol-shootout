@@ -466,8 +466,7 @@ function kickStart(t0,sync){skPlay('kick',t0,SK.H,V3().copy(SK.A).add(skOff(SK.c
 /* extra keeper clip (Mixamo): getting up off the grass */
 const GX={};Object.defineProperty(GX,'n',{value:0,writable:true,enumerable:false});
 function gxLoad(){['standup'].forEach(n=>fetch(`vendor/gk_${n}.json`).then(r=>r.json()).then(j=>{const c=THREE.AnimationClip.parse(j);c.name='gx_'+n;GX[n]=c}).catch(e=>console.warn('keeper clip not loaded',e)))}
-// conceding: half the time the kicker's slump, half the time hands on head
-function gxSulk(){return !!(SK.clips.sr_defeated&&(window.__forceClip||Math.random()<0.5)&&gxPlay(SK.clips.sr_defeated.clip,false,null))}
+function gxSulk(){return false}   // conceding: always the hands-on-head reaction
 // a save: the roar, or one of the dance celebrations, at random
 const KCEL=['cel_hiphop','cel_wave','cel_runman','cel_hiphop1','cel_hiphop2','cel_uprock'];
 function keeperSave(){
