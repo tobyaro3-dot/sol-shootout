@@ -203,17 +203,24 @@ let shooter,keeper,ghost;
 const K={mode:'idle',t:0,dur:1,from:null,to:null,s:1};
 /* ---------- goal celebrations (one at random) and the keeper roar ---------- */
 const CEL={on:false,type:'',t:0,p0:V3(),step:-1};
-const CELEBS=['slide','spin','plane','flip','takeL','griddy','cold','sky','hiphop','wave','swing'];
-function startCeleb(){let pool=CELEBS;if(!SK.ready)pool=CELEBS.filter(c=>!['hiphop','wave','swing'].includes(c));Object.assign(CEL,{on:true,type:pool[(Math.random()*pool.length)|0],t:0,step:-1,clip:false});CEL.p0.copy(shooter.root.position);CEL.h0=shooter.root.rotation.y}
+const CELEBS=['slide','spin','plane','flip','takeL','griddy','cold','sky','hiphop','wave','swing','runman','hiphop1','hiphop2','uprock'];
+const CLIPCEL=['flip','hiphop','wave','swing','runman','hiphop1','hiphop2','uprock'];   // motion-captured (Mixamo) celebrations
+function startCeleb(){let pool=CELEBS;if(!SK.ready)pool=CELEBS.filter(c=>c==='flip'||!CLIPCEL.includes(c));Object.assign(CEL,{on:true,type:window.__forceCeleb||pool[(Math.random()*pool.length)|0],t:0,step:-1,clip:false});CEL.p0.copy(shooter.root.position);CEL.h0=shooter.root.rotation.y}
 function startRoar(){if(K.mode==='clip'){K.pending='roar';return}if(B.mode==='held')B.hug=false;K.mode='roar';K.t=0;K.from={x:keeper.root.position.x,y:keeper.root.position.y,r:keeper.root.rotation.z};pose(keeper,POSE.roar,1,7)}
 const face=(r,dx,dz)=>{r.rotation.y=Math.atan2(dx,dz)};
 /* shooter reactions: hands on head after a miss, crouch after a save */
 const SR={on:false,type:'',t:0};
-function startSR(type){Object.assign(SR,{on:true,type,t:0});play(shooter,'idle',.3);pose(shooter,POSE.head,1,9)}
+function startSR(type){Object.assign(SR,{on:true,type,t:0});
+  // after a miss: sometimes the motion-captured slump, sometimes hands on head
+  if(type==='miss'&&SK.clips.sr_defeated&&(window.__forceClip||Math.random()<0.5)&&skPlay('sr_defeated',0,shooter.root.rotation.y,shooter.root.position.clone(),()=>{if(!CEL.on)play(shooter,'idle',.35)}))return;
+  play(shooter,'idle',.3);pose(shooter,POSE.head,1,9)}
 function srTick(dt){if(!SR.on)return;SR.t+=dt;const r=shooter.root;
 }
 function keeperSulk(){
   if(K.mode==='clip'){K.pending='sulk';return}
+  const down=K.mode==='down'||K.mode==='land'||K.mode==='dive';
+  if(down&&gxPlay('standup',K.s<0,()=>pose(keeper,POSE.head,1,8)))return;   // gets up off the grass
+  if(!down&&gxSulk())return;
   if(K.mode==='down'||K.mode==='land'||K.mode==='dive'){K.mode='getup';K.t=0;K.from={x:keeper.root.position.x,y:keeper.root.position.y,r:keeper.root.rotation.z}}
   else K.mode='idle2';
   play(keeper,'idle',.3);pose(keeper,POSE.head,1,8)
@@ -236,7 +243,7 @@ function celebTick(dt){
     if(t<0.7){play(shooter,'run',.15);pose(shooter,null,0,8);run(p0,B,t/0.7)}
     else{play(shooter,'idle',.25);turnTo(r,0,Math.min(1,dt*8));
       if(t<1.6){const k=Math.floor((t-0.7)/0.2);pose(shooter,k%2?POSE.tap2:POSE.tap,1,22)}else pose(shooter,POSE.point,1,12)}}
-  else if(SK.ready&&['flip','hiphop','wave','swing'].includes(CEL.type)){
+  else if(SK.ready&&CLIPCEL.includes(CEL.type)){
     const side=CEL.type==='swing',B=side?V3(-2.2,0,12.9):V3(0.5,0,12.8);
     if(!CEL.clip){if(t<0.5){play(shooter,'run',.15);pose(shooter,null,0,8);run(p0,B,t/0.5)}
       else{CEL.clip=true;skPlay('cel_'+CEL.type,0,side?Math.PI/2:0,shooter.root.position.clone(),null)}}}
@@ -420,7 +427,7 @@ const GKDEF={dive0:{s0:0.4,tc:1.02,side:1},dive1:{s0:0.4,tc:1.02,side:-1},block:
 const SK={ready:false,useKick:false,clips:{},TC:0.72,H:Math.PI,koff:V3(),A:V3()};
 const SM={on:false};
 function skLoad(){
-  Promise.all(['kick','cel_hiphop','cel_wave','cel_swing','cel_flip'].map(n=>fetch(`vendor/${n}.json`).then(r=>r.json()).then(j=>{
+  Promise.all(['kick','cel_hiphop','cel_wave','cel_swing','cel_flip','cel_runman','cel_hiphop1','cel_hiphop2','cel_uprock','sr_defeated'].map(n=>fetch(`vendor/${n}.json`).then(r=>r.json()).then(j=>{
     const c=THREE.AnimationClip.parse(j);c.name='sk_'+n;
     // Mixamo loop frames snap the root back to the start on the last frame: hold the previous one instead
     for(const k of ['X','Z']){const v=j.rm[k],L=v.length;for(let i=L-1;i>0&&Math.abs(v[i]-v[i-1])>0.004;i--)v[i]=v[i-1]}
@@ -456,6 +463,26 @@ function skTick(){
   if(a.time>=c.dur-0.02){SM.on=false;const f=SM.after;SM.after=null;f&&f()}
 }
 function kickStart(t0,sync){skPlay('kick',t0,SK.H,V3().copy(SK.A).add(skOff(SK.clips.kick,t0,SK.H,V3())),()=>{if(!SR.on&&!CEL.on)play(shooter,'idle',.35)},sync)}
+/* extra keeper clips (Mixamo): getting up off the grass, and reacting to a goal */
+const GX={};
+function gxLoad(){['miss','standup'].forEach(n=>fetch(`vendor/gk_${n}.json`).then(r=>r.json()).then(j=>{const c=THREE.AnimationClip.parse(j);c.name='gx_'+n;GX[n]=c}).catch(e=>console.warn('keeper clip not loaded',e)))}
+function gxSulk(){return (window.__forceClip||Math.random()<0.6)&&gxPlay('miss',false,null)}
+function gxPlay(n,mirror,after){
+  const c=GX[n];if(!c||!keeper)return false;
+  if(GK.act){GK.act.stop();GK.act=null}GK.cur=null;
+  const a=keeper.mixer.clipAction(c);a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.setEffectiveWeight(1).fadeIn(0.25).play();
+  if(keeper.act&&keeper.act!==a)keeper.act.fadeOut(0.25);keeper.act=a;pose(keeper,null,0,40);keeper.w=0;
+  const r=keeper.root;r.scale.x=(mirror?-1:1)*Math.abs(r.scale.x);r.rotation.z=0;r.position.y=0;
+  K.mode='gx';K.gx={a,c,after};return true;
+}
+function gxTick(){
+  if(K.mode!=='gx')return;const g=K.gx;
+  if(g.a.time>=g.c.duration-0.02||!g.a.isRunning()){
+    K.mode='idle2';g.a.fadeOut(0.35);keeper.act=null;play(keeper,'idle',0.35);K.gx=null;
+    setTimeout(()=>{if(K.mode!=='gx')keeper.root.scale.x=Math.abs(keeper.root.scale.x)},350);
+    const f=g.after;f&&f();
+  }
+}
 function gkLoad(){
   Promise.all(Object.keys(GKDEF).map(n=>fetch(`vendor/gk_${n}.json`).then(r=>r.json()).then(j=>{
     const c=THREE.AnimationClip.parse(j);c.name='gk_'+n;const rm=j.rm;
@@ -488,7 +515,7 @@ function gkTick(){
     K.mode='idle2';a.fadeOut(0.35);keeper.act=null;play(keeper,'idle',0.35);keeper.root.position.y=g.y0;
     const p=K.pending;K.pending=null;GK.cur=null;
     setTimeout(()=>{keeper.root.scale.x=Math.abs(keeper.root.scale.x)},350);
-    if(p==='roar')startRoar();else if(p==='sulk'){K.mode='idle2';pose(keeper,POSE.head,1,8)}
+    if(p==='roar')startRoar();else if(p==='sulk'&&!gxSulk()){K.mode='idle2';pose(keeper,POSE.head,1,8)}
   }
 }
 function gkGo(k,sh,out,dur){
@@ -982,7 +1009,7 @@ function tick(){
   if(tl.on){tl.t+=dt;while(tl.ev.length&&tl.ev[0][0]<=tl.t)tl.ev.shift()[1]();if(S.stopAt!=null&&tl.t>=S.stopAt){S.paused=true;S.stopAt=null}
     if(tl.t<=tl.run){const k=easeOut(Math.min(tl.t/tl.run,1)*.9+.1*Math.min(tl.t/tl.run,1));shooter.root.position.lerpVectors(S0,S1,Math.min(tl.t/tl.run,1)*(.85+.15*k))}}
   /* keeper */
-  gkTick();skTick();
+  gkTick();gxTick();skTick();
   if(K.mode==='dive'){K.t+=dt;const u=Math.min(K.t/K.dur,1),e=easeOut(u);
     keeper.root.position.x=lerp(K.from.x,K.to.x,e);keeper.root.position.y=lerp(K.from.y,K.to.y,e)+Math.sin(Math.PI*u)*.22;keeper.root.rotation.z=lerp(K.from.r,K.to.r,e);
     if(u>=1){SFX.thud(.45);K.mode='land';K.t=0;K.from={x:keeper.root.position.x,y:keeper.root.position.y,r:keeper.root.rotation.z};K.to={x:K.from.x+K.s*.3,y:0.13,r:-K.s*1.47}}}
@@ -1038,7 +1065,7 @@ function toGLB(txt){
   for(let i=0;i<n;i++)u8[o+i]=bin.charCodeAt(i);
   return out;
 }
-gkLoad();skLoad();
+gkLoad();gxLoad();skLoad();
 fetch('vendor/xbot.json').then(r=>r.text()).then(t=>{const buf=toGLB(t);
   const L=new THREE.GLTFLoader();
   L.parse(buf.slice(0),'',g1=>{shooter=makeChar(g1);
