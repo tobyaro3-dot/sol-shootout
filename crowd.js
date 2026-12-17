@@ -1,4 +1,4 @@
-/* The live crowd behind the goal: mannequin fans like the players, a blue end and a yellow end,
+/* The live crowd behind the goal: mannequin fans like the players, drawn as pre-rendered cards, a blue end and a yellow end,
    reacting to each kick, plus small Sol sun tifos. The reaction rules are plain functions so tests can use them. */
 (function (root) {
 'use strict';
@@ -41,20 +41,74 @@ function create(scene, opts) {
   steps.position.set(0, BASE.y + 15 * Math.sin(TILT) - 0.6 * Math.cos(TILT), BASE.z - 15 * Math.cos(TILT) - 0.6 * Math.sin(TILT));
   scene.add(steps);
 
-  // fans: torso, head, and each arm as an upper arm + forearm
-  const LIMB = 0.27;
-  const torso = new T3.CapsuleGeometry(0.21, 0.36, 2, 7);           // fair detail: fans are far away torso.translate(0, 0.42, 0);
-  const head = new T3.SphereGeometry(0.15, 8, 6); head.scale(0.92, 1.08, 0.95);
-  const limb = new T3.CapsuleGeometry(0.07, LIMB - 0.06, 1, 4); limb.translate(0, -LIMB / 2, 0);
-  const scarf = new T3.BoxGeometry(0.5, 0.09, 0.32);
-  const greyM = new T3.MeshStandardMaterial({ color: lin(0xc9ced4), roughness: 0.35, metalness: 0.1, emissive: lin(0x2a2e33) });
-  const shirtM = new T3.MeshStandardMaterial({ roughness: 0.45, emissive: lin(0x1a1a1a) }), scarfM = new T3.MeshStandardMaterial({ roughness: 0.7 });
-  const BLUE = [0x2f7bff, 0x2f7bff, 0x1c5fd9], YEL = [0xE5DA1A, 0xE5DA1A, 0xf2ea6a], NEU = [0xECE5DD, 0x7ECAC9];
-  const pick = a => a[(Math.random() * a.length) | 0];
+  // fans are "cards": each pose and look is rendered once, smooth and shaded, into one sheet; the stand shows flat cards
+  const R = opts.renderer;
+  const POSE = ['rest', 'clapA', 'clapB', 'upA', 'upB', 'pumpA', 'pumpB', 'aboveA', 'aboveB', 'head', 'face', 'throw', 'hips'];
+  const LOOKS = [[0x2f7bff, null], [0x2f7bff, 0x2f7bff], [0x1c5fd9, null], [0xE5DA1A, null], [0xE5DA1A, 0xE5DA1A], [0xf2ea6a, null], [0xECE5DD, null], [0x7ECAC9, null]];
+  const CW = 128, CH = 208, AW = 2048, AH = 2048, LIMB = 0.27;
+  const rt = new T3.WebGLRenderTarget(AW, AH, { samples: 4 });
+  rt.texture.generateMipmaps = true; rt.texture.minFilter = T3.LinearMipmapLinearFilter; rt.texture.magFilter = T3.LinearFilter;
+  rt.texture.anisotropy = R.capabilities.getMaxAnisotropy();
+  function bake() {
+    const studio = new T3.Scene();
+    studio.add(new T3.HemisphereLight(0xffffff, 0x223344, 0.75));
+    const key = new T3.DirectionalLight(0xffffff, 0.95); key.position.set(-1.2, 2, 3); studio.add(key);
+    const rim = new T3.DirectionalLight(0xbfe8ff, 0.5); rim.position.set(1.5, 1.5, -2); studio.add(rim);
+    const cam = new T3.OrthographicCamera(-0.62, 0.62, 2.0, 0, 0.1, 10); cam.position.set(0, 0, 3); cam.lookAt(0, 0, 0);
+    const grey = new T3.MeshStandardMaterial({ color: lin(0xc9ced4), roughness: 0.35, metalness: 0.1 });
+    const shirt = new T3.MeshStandardMaterial({ roughness: 0.5 }), scarfM = new T3.MeshStandardMaterial({ roughness: 0.7 });
+    const legs = new T3.MeshStandardMaterial({ color: lin(0x0e2f40), roughness: 0.6 });
+    const V = (x, y, z) => new T3.Vector3(x, y, z), rig = new T3.Group(); studio.add(rig);
+    const torso = new T3.Mesh(new T3.CapsuleGeometry(0.21, 0.36, 8, 24), shirt); torso.position.y = 0.42; rig.add(torso);
+    const neck = new T3.Mesh(new T3.CylinderGeometry(0.06, 0.07, 0.12, 16), grey); rig.add(neck);
+    const head = new T3.Mesh(new T3.SphereGeometry(0.15, 32, 24), grey); head.scale.set(0.92, 1.08, 0.95); rig.add(head);
+    const scarf = new T3.Mesh(new T3.TorusGeometry(0.15, 0.045, 10, 28), scarfM); scarf.rotation.x = Math.PI / 2; rig.add(scarf);
+    const hips = new T3.Mesh(new T3.CapsuleGeometry(0.2, 0.06, 6, 20), legs); hips.position.y = 0.12; rig.add(hips);
+    const lg = new T3.CapsuleGeometry(0.068, LIMB - 0.06, 8, 16); lg.translate(0, -LIMB / 2, 0);
+    const arms = [0, 1, 2, 3].map(i => { const m = new T3.Mesh(lg, i < 2 ? shirt : grey); rig.add(m); return m; });
+    const hands = [0, 1].map(() => { const m = new T3.Mesh(new T3.SphereGeometry(0.075, 16, 12), grey); rig.add(m); return m; });
+    const down = V(0, -1, 0), seg = V(0, 0, 0);
+    const bone = (m, a, b) => { m.position.copy(a); seg.subVectors(b, a).normalize(); m.quaternion.setFromUnitVectors(down, seg); };
+    function reach(k, S, H, P) {         // two-bone arm from shoulder S to hand H, elbow pushed toward P
+      const d = H.clone().sub(S); let L = d.length(); const lim = 2 * LIMB * 0.999; if (L > lim) { d.multiplyScalar(lim / L); L = lim; }
+      const u = d.clone().normalize(), a = L / 2, h = Math.sqrt(Math.max(0, LIMB * LIMB - a * a));
+      const p = P.clone().sub(u.clone().multiplyScalar(P.dot(u))).normalize();
+      const E = S.clone().add(u.clone().multiplyScalar(a)).add(p.multiplyScalar(h)), Hh = S.clone().add(d);
+      bone(arms[k], S, E); bone(arms[k + 2], E, Hh); hands[k].position.copy(Hh);
+    }
+    const HANDS = {   // hand target and elbow pole per side s
+      rest: s => [V(s * 0.31, 0.2, 0.04), V(s, -0.3, 0.4)],
+      clapA: s => [V(s * 0.11, 0.66, 0.24), V(s, -1, 0.2)], clapB: s => [V(s * 0.04, 0.68, 0.26), V(s, -1, 0.2)],
+      upA: s => [V(s * 0.4, 1.48, 0.02), V(s, -0.2, 0.3)], upB: s => [V(s * 0.3, 1.5, 0.05), V(s, -0.2, 0.3)],
+      pumpA: s => s > 0 ? [V(0.16, 1.32, 0.12), V(1, -0.4, 0.5)] : [V(-0.22, 0.62, 0.22), V(-1, -1, 0)],
+      pumpB: s => s > 0 ? [V(0.18, 1.48, 0.08), V(1, -0.4, 0.5)] : [V(-0.22, 0.6, 0.22), V(-1, -1, 0)],
+      aboveA: s => [V(s * 0.08, 1.42, 0.05), V(s, 0.2, 0.2)], aboveB: s => [V(s * 0.03, 1.44, 0.06), V(s, 0.2, 0.2)],
+      head: s => [V(s * 0.07, 1.07, -0.02), V(s, 0.8, 0.1)], face: s => [V(s * 0.05, 0.95, 0.17), V(s, -1, 0.4)],
+      throw: s => [V(s * 0.36, 0.16, 0.12), V(s, 0.1, -0.3)], hips: s => [V(s * 0.21, 0.47, 0.0), V(s, 0.2, -0.4)],
+    };
+    const BODY = { head: [0.12, 0.25], face: [0.1, 0.45], throw: [0.25, 0.5], hips: [0.08, 0.1], upA: [-0.08, -0.1], upB: [-0.08, -0.1] };
+    const keepC = R.getClearColor(new T3.Color()), keepA = R.getClearAlpha(), keepT = R.getRenderTarget();
+    R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); rt.scissorTest = true;
+    LOOKS.forEach(([sh, sc], r) => {
+      shirt.color.copy(lin(sh)); scarf.visible = sc != null; if (sc != null) scarfM.color.copy(lin(sc));
+      POSE.forEach((pn, c) => {
+        const [lean, nod] = BODY[pn] || [0, 0], z = k => k * Math.sin(lean) * 0.6;
+        torso.rotation.x = lean; head.position.set(0, 0.97 * Math.cos(lean), z(0.97)); head.rotation.x = lean + nod;
+        neck.position.set(0, 0.84, z(0.84) * 0.8); scarf.position.set(0, 0.79, z(0.79) * 0.8);
+        for (const s of [-1, 1]) { const [H, P] = HANDS[pn](s); reach(s > 0 ? 1 : 0, V(s * 0.26, 0.72, z(0.72) * 0.8), H, P); }
+        rt.viewport.set(c * CW, r * CH, CW, CH); rt.scissor.set(c * CW, r * CH, CW, CH);
+        R.setRenderTarget(rt);             // a cell only takes effect when the target is set again
+        R.render(studio, cam);
+      });
+    });
+    rt.scissorTest = false; R.setRenderTarget(keepT); R.setClearColor(keepC, keepA);
+    studio.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  }
+  bake();
   // mini tifos: [x, row] of each Sol sun banner held up in the stand
   const TIFOS = [[-17, 5], [-7, 9], [7, 5], [17, 9], [0, 14]];
   const fans = [];
-  const rowGap = 1.0, colGap = 0.92, span = 40;
+  const rowGap = 0.95, colGap = 0.72, span = 44;
   for (let r = 0; r < 22; r += rowGap) {
     for (let x = -span; x <= span; x += colGap) {
       if (TIFOS.some(([tx, tr]) => Math.abs(x - tx) < 1.1 && Math.abs(r - tr) < 1.2)) continue;   // the fans holding up a tifo
@@ -64,29 +118,29 @@ function create(scene, opts) {
       const stand = ultras || Math.random() < 0.25;
       fans.push({
         x: x + (Math.random() - 0.5) * 0.25, z: BASE.z - r * Math.cos(TILT),
-        y: BASE.y + r * Math.sin(TILT) - (stand ? 0 : 0.32),
-        s: Math.random() < 0.3 ? 0.74 + Math.random() * 0.08 : 0.92 + Math.random() * 0.14,
+        y: BASE.y + r * Math.sin(TILT) - (stand ? 0 : 0.3),
+        s: (Math.random() < 0.3 ? 0.78 : 0.95 + Math.random() * 0.1) * 0.56,     // cards are 2 m tall at scale 1
         ph: Math.random() * 6.28, lag: Math.random() * 0.35 + Math.abs(x) * 0.006,
         e: (ultras ? 1.25 : Math.abs(x) < 20 ? 0.95 : 0.6) * (0.75 + Math.random() * 0.4),
-        clap: Math.random() < (ultras ? 0.6 : 0.3), scarf: team >= 0 && Math.random() < (ultras ? 0.6 : 0.15),
+        clap: Math.random() < (ultras ? 0.6 : 0.3),
         miss: (Math.random() * 4) | 0, win: (Math.random() * 3) | 0,
-        team, shirt: team === 1 ? pick(YEL) : team === 0 ? pick(BLUE) : pick(NEU),
+        team, look: team === 0 ? (Math.random() < (ultras ? 0.6 : 0.15) ? 1 : Math.random() < 0.75 ? 0 : 2) : team === 1 ? (Math.random() < (ultras ? 0.6 : 0.15) ? 4 : Math.random() < 0.75 ? 3 : 5) : (Math.random() < 0.5 ? 6 : 7),
       });
     }
   }
   // shuffled, so a lighter crowd can just show the first part of the list and still look spread out
   for (let i = fans.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [fans[i], fans[j]] = [fans[j], fans[i]]; }
-  const n = fans.length, nScarf = fans.filter(f => f.scarf).length, col = new T3.Color();
+  const n = fans.length;
   let shown = n;
-  const M = [new T3.InstancedMesh(torso, shirtM, n), new T3.InstancedMesh(head, greyM, n), new T3.InstancedMesh(limb, shirtM, n * 2),
-             new T3.InstancedMesh(limb, greyM, n * 2), new T3.InstancedMesh(scarf, scarfM, Math.max(1, nScarf))];
-  let sc = 0;
-  fans.forEach((f, i) => {
-    col.setHex(f.shirt).convertSRGBToLinear(); M[0].setColorAt(i, col); M[2].setColorAt(2 * i, col); M[2].setColorAt(2 * i + 1, col);
-    if (f.scarf) M[4].setColorAt(sc++, col.setHex(f.team ? 0xE5DA1A : 0x2f7bff).convertSRGBToLinear());
-  });
-  M[4].count = nScarf;
-  M.forEach(m => { m.instanceMatrix.setUsage(T3.DynamicDrawUsage); m.frustumCulled = false; scene.add(m); });
+  const cardGeo = new T3.PlaneGeometry(1.24, 2.0); cardGeo.translate(0, 1.0, 0);
+  const cellAttr = new T3.InstancedBufferAttribute(new Float32Array(n * 2), 2); cellAttr.setUsage(T3.DynamicDrawUsage); cardGeo.setAttribute('aCell', cellAttr);
+  const cardMat = new T3.MeshBasicMaterial({ map: rt.texture, alphaTest: 0.5 });
+  cardMat.onBeforeCompile = sh => {
+    sh.uniforms.uCell = { value: new T3.Vector2(CW / AW, CH / AH) };
+    sh.vertexShader = 'attribute vec2 aCell;\nuniform vec2 uCell;\n' + sh.vertexShader.replace('#include <uv_vertex>', 'vUv = (uv + aCell) * uCell;');
+  };
+  const cards = new T3.InstancedMesh(cardGeo, cardMat, n);
+  cards.instanceMatrix.setUsage(T3.DynamicDrawUsage); cards.frustumCulled = false; scene.add(cards);
 
   // flags: blue at the blue end, yellow at the yellow end
   function flagTex(a, b) {
@@ -123,37 +177,8 @@ function create(scene, opts) {
     tifoT.needsUpdate = true; tifoDrawn = !!sun;
   }
 
-  // poses: hand target [x, y, z toward the pitch] and the elbow's pole, for side -1 left / +1 right
-  const POSES = {
-    rest: s => [[s * 0.31, 0.2, 0.04], [s, -0.3, 0.4]],
-    clap: (s, p) => [[s * (0.05 + 0.06 * p), 0.66, 0.24], [s, -1, 0.2]],
-    up: (s, p) => [[s * (0.38 + 0.06 * p), 1.48, 0.02], [s, -0.2, 0.3]],
-    pump: (s, p) => s > 0 ? [[0.16, 1.3 + 0.18 * p, 0.12], [1, -0.4, 0.5]] : [[-0.22, 0.62, 0.22], [-1, -1, 0]],
-    above: (s, p) => [[s * (0.03 + 0.05 * p), 1.42, 0.05], [s, 0.2, 0.2]],
-    head: s => [[s * 0.07, 1.07, -0.02], [s, 0.8, 0.1]],
-    face: s => [[s * 0.05, 0.93, 0.17], [s, -1, 0.4]],
-    throw: s => [[s * 0.34, 0.2, 0.12], [s, 0.1, -0.3]],
-    hips: s => [[s * 0.21, 0.47, 0.0], [s, 0.2, -0.4]],
-  };
-  const MISS = ['head', 'face', 'throw', 'hips'], WIN = ['up', 'pump', 'above'];
-  const lerp = (a, b, k) => a + (b - a) * k, easeOut = u => 1 - (1 - u) ** 3, smooth = u => u * u * (3 - 2 * u);
-  const dummy = new T3.Object3D(), q = new T3.Quaternion(), down = new T3.Vector3(0, -1, 0), seg = new T3.Vector3(), eul = new T3.Euler();
-  function put(m, i, x, y, z, rx, ry, rz, s) { dummy.position.set(x, y, z); dummy.quaternion.setFromEuler(eul.set(rx, ry, rz)); dummy.scale.setScalar(s); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); }
-  function bone(m, i, ax, ay, az, bx, by, bz, s) {
-    seg.set(bx - ax, by - ay, bz - az).normalize(); q.setFromUnitVectors(down, seg);
-    dummy.position.set(ax, ay, az); dummy.quaternion.copy(q); dummy.scale.setScalar(s); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix);
-  }
-  // two-bone reach from shoulder S toward hand H, elbow pushed toward the pole
-  function arm(i, side, Sx, Sy, Sz, Hx, Hy, Hz, P, s) {
-    const L = LIMB * s; let dx = Hx - Sx, dy = Hy - Sy, dz = Hz - Sz, d = Math.hypot(dx, dy, dz) || 1e-6;
-    const lim = 2 * L * 0.999; if (d > lim) { const k = lim / d; dx *= k; dy *= k; dz *= k; d = lim; }
-    const ux = dx / d, uy = dy / d, uz = dz / d, a = d / 2, h = Math.sqrt(Math.max(0, L * L - a * a));
-    let px = P[0], py = P[1], pz = P[2]; const dp = px * ux + py * uy + pz * uz; px -= dp * ux; py -= dp * uy; pz -= dp * uz;
-    const pl = Math.hypot(px, py, pz) || 1, ex = Sx + ux * a + px / pl * h, ey = Sy + uy * a + py / pl * h, ez = Sz + uz * a + pz / pl * h;
-    const j = 2 * i + (side > 0 ? 1 : 0);
-    bone(M[2], j, Sx, Sy, Sz, ex, ey, ez, s); bone(M[3], j, ex, ey, ez, Sx + dx, Sy + dy, Sz + dz, s);
-  }
-
+  const WIN = [['upA', 'upB'], ['pumpA', 'pumpB'], ['aboveA', 'aboveB']], MISS = ['head', 'face', 'throw', 'hips'];
+  const PI = POSE.reduce((o, p, i) => (o[p] = i, o), {}), dummy = new T3.Object3D();
   const mood = { on: false, all: false, t: 0, shooter: 1, goal: true };
   let clock = 0, frame = 0, tifoLift = 0;
   function react(shooter, goal) { Object.assign(mood, { on: true, all: false, t: 0, shooter, goal }); }
@@ -176,44 +201,24 @@ function create(scene, opts) {
       for (let j = 0; j < a.length; j += 3) { const u = fl.base[j] / 2.2; a[j + 2] = fl.base[j + 2] + Math.sin(T * 4 * boost + u * 4 + fl.ph) * 0.18 * u; a[j + 1] = fl.base[j + 1] + Math.sin(T * 3 + u * 3 + fl.ph) * 0.05 * u; }
       fl.mesh.geometry.attributes.position.needsUpdate = true;
     });
-    // between kicks the motion is slow, so each fan moves every third frame (a third of the crowd per frame);
-    // during a reaction everyone moves every frame (every other frame on older phones)
-    const busy = mood.on;
-    if (busy && light && frame % 2) return;
-    let si = 0;
+    // each card picks its pose cell; cheering fans flip between two frames and bounce
+    if (light && frame % 2) return;
+    const ca = cellAttr.array;
     for (let i = 0; i < shown; i++) {
-      const f = fans[i];
-      if (f.scarf) si++;
-      if (!busy && (i + frame) % 3) continue;
-      const t = Math.max(0, mood.t - f.lag), kind = kindFor(mood, f.team), s = f.s;
-      const hold = kind === 'cheer' ? 2.2 : 1.6, k = kind === 'idle' ? 0 : easeOut(Math.min(1, t / 0.28)) * (t < hold ? 1 : 1 - smooth(Math.min(1, (t - hold) / 1.1)));
-      const pulse = Math.max(0, Math.sin(T * 7 + f.ph)), beat = Math.sin(t * 9 + f.ph), idle = f.clap ? 'clap' : 'rest';
-      let jump = 0, lean = 0, nod = 0, shake = 0, target = null, tp = 0;
-      const sway = Math.sin(T * 1.6 + f.ph) * 0.05;
-      if (kind === 'cheer') { target = WIN[f.win]; tp = beat; jump = Math.max(0, beat) * 0.28 * f.e * k; lean = -0.1 * k; }
-      else if (kind === 'groan') {
-        target = MISS[f.miss]; lean = (target === 'throw' ? 0.32 : 0.14) * k; nod = (target === 'face' || target === 'throw' ? 0.45 : 0.2) * k;
-        if (target === 'hips' || target === 'head') shake = Math.sin(t * 11 + f.ph) * 0.35 * k * Math.max(0, 1 - t / 1.6);
-        jump = (target === 'throw' ? -0.1 : -0.04) * k;
-      }
-      const y = f.y + jump, x = f.x + sway * 0.3 * s, cl = Math.cos(lean), sl = Math.sin(lean);
-      put(M[0], i, f.x, y, f.z, lean, 0, sway, s);
-      put(M[1], i, x + sway * 0.6 * s, y + 0.95 * s * cl, f.z + 0.95 * s * sl, lean + nod, shake, 0, s);
-      for (let side = -1; side <= 1; side += 2) {
-        let [H, P] = POSES[idle](side, pulse);
-        if (target) { const [H2, P2] = POSES[target](side, tp); H = H.map((v, j) => lerp(v, H2[j], k)); P = P.map((v, j) => lerp(v, P2[j], k)); }
-        arm(i, side, x + side * 0.26 * s, y + 0.72 * s * cl, f.z + 0.72 * s * sl, x + H[0] * s, y + H[1] * s, f.z + H[2] * s + sl * 0.6 * s, P, s);
-      }
-      if (f.scarf) put(M[4], si - 1, f.x, y + 0.78 * s * cl, f.z + 0.78 * s * sl, lean, 0, sway, s);
+      const f = fans[i], t = Math.max(0, mood.t - f.lag), kind = mood.on && t > 0 ? kindFor(mood, f.team) : 'idle';
+      const live = kind !== 'idle' && t < (kind === 'cheer' ? 2.8 : 2.2);
+      let p = 'rest', jump = 0, tilt = 0;
+      if (live && kind === 'cheer') { const w = WIN[f.win]; p = w[Math.floor(t * 5 + f.ph) & 1]; jump = Math.max(0, Math.sin(t * 9 + f.ph)) * 0.26 * f.e; }
+      else if (live) { p = MISS[f.miss]; if (p === 'head' || p === 'hips') tilt = Math.sin(t * 10 + f.ph) * 0.08 * Math.max(0, 1 - t / 1.4); }
+      else if (f.clap) p = (Math.floor(T * 4 + f.ph) & 1) ? 'clapA' : 'clapB';
+      ca[i * 2] = PI[p]; ca[i * 2 + 1] = f.look;
+      dummy.position.set(f.x, f.y + jump + Math.sin(T * 1.6 + f.ph) * 0.015, f.z); dummy.rotation.set(0, 0, tilt); dummy.scale.setScalar(f.s); dummy.updateMatrix();
+      cards.setMatrixAt(i, dummy.matrix);
     }
-    M.forEach(m => { m.instanceMatrix.needsUpdate = true; });
+    cellAttr.needsUpdate = true; cards.instanceMatrix.needsUpdate = true;
   }
   // older or slower phones: show about half the crowd and move it every other frame during reactions
-  function setLight(on) {
-    light = !!on; shown = light ? Math.round(n * 0.5) : n;
-    M[0].count = M[1].count = shown; M[2].count = M[3].count = shown * 2;
-    M[4].count = fans.slice(0, shown).filter(f => f.scarf).length;
-  }
+  function setLight(on) { light = !!on; shown = light ? Math.round(n * 0.5) : n; cards.count = shown; }
   update(0);
   return { react, cheer, update, setLight, count: n, shown: () => shown };
 }
