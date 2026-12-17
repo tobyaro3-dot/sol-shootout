@@ -463,10 +463,10 @@ function skTick(){
   if(a.time>=c.dur-0.02){SM.on=false;const f=SM.after;SM.after=null;f&&f()}
 }
 function kickStart(t0,sync){skPlay('kick',t0,SK.H,V3().copy(SK.A).add(skOff(SK.clips.kick,t0,SK.H,V3())),()=>{if(!SR.on&&!CEL.on)play(shooter,'idle',.35)},sync)}
-/* extra keeper clips (Mixamo): getting up off the grass, and reacting to a goal */
+/* extra keeper clip (Mixamo): getting up off the grass */
 const GX={};Object.defineProperty(GX,'n',{value:0,writable:true,enumerable:false});
-function gxLoad(){['miss','standup'].forEach(n=>fetch(`vendor/gk_${n}.json`).then(r=>r.json()).then(j=>{const c=THREE.AnimationClip.parse(j);c.name='gx_'+n;GX[n]=c}).catch(e=>console.warn('keeper clip not loaded',e)))}
-function gxSulk(){return (window.__forceClip||Math.random()<0.6)&&gxPlay('miss',false,null)}
+function gxLoad(){['standup'].forEach(n=>fetch(`vendor/gk_${n}.json`).then(r=>r.json()).then(j=>{const c=THREE.AnimationClip.parse(j);c.name='gx_'+n;GX[n]=c}).catch(e=>console.warn('keeper clip not loaded',e)))}
+function gxSulk(){return false}   // no clip for conceding: he keeps the hands-on-head reaction
 function gxPlay(n,mirror,after){
   const c=GX[n];if(!c||!keeper)return false;
   if(GK.act){GK.act.stop();GK.act=null}GK.cur=null;

@@ -1,4 +1,4 @@
-# the keeper's goal reaction must not carry over into the next kick (it froze him twisted sideways)
+# after a goal the keeper is back in his normal stance for the next kick (a leftover clip once froze him twisted sideways)
 from conftest import open_game
 
 def test_keeper_reaction_cleared_next_kick(browser, dev_url):
@@ -10,8 +10,7 @@ def test_keeper_reaction_cleared_next_kick(browser, dev_url):
     pg.evaluate("window.__forceClip=true;window.__forceGoal=true;G.start('cpu')")
     pg.wait_for_function("G.S.phase==='aimDir'", timeout=20000)
     pg.evaluate("G.tapAim()"); pg.evaluate("G.S.x=-2.3;G.S.p=.36;G.tapAim()")
-    pg.wait_for_function("G.keeperClips().played", timeout=15000)       # the goal reaction did play
     pg.wait_for_function("G.S.phase==='keep'", timeout=20000)             # next kick: the CPU shoots
     pg.wait_for_timeout(1500)
-    assert pg.evaluate("G.keeperClips().gx") == 0                          # and the reaction is gone
+    assert pg.evaluate("G.keeperClips().gx") == 0                          # no leftover keeper clip
     assert not errs
