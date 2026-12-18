@@ -323,7 +323,7 @@ function cpuShot(){
   return makeShot(s*(1.2+Math.random()*2.15),.03+Math.random()*.74);
 }
 /* keeper choice is a point on the goal: {x,y} */
-function cpuKeep(){if(window.__forceSave&&S.shot)return{x:S.shot.T.x,y:S.shot.T.y};if(window.__forceGoal){const sx=S.shot?S.shot.T.x:0;return {x:sx>0?-2.2:2.2,y:1.0}}
+function cpuKeep(){if(window.__forceKeep&&S.shot)return window.__forceKeep(S.shot);if(window.__forceSave&&S.shot)return{x:S.shot.T.x,y:S.shot.T.y};if(window.__forceGoal){const sx=S.shot?S.shot.T.x:0;return {x:sx>0?-2.2:2.2,y:1.0}}
   const w={L:1,M:.45,R:1};for(const d of S.hist.slice(-4))w[d]+=1.2;
   let r=Math.random()*(w.L+w.M+w.R),side='M';for(const d of ['L','M','R'])if((r-=w[d])<0){side=d;break}
   const hi=S.hhist.slice(-4).filter(h=>h==='high').length,y=Math.random()<(.35+hi*.1)?1.5+Math.random()*.8:0.35+Math.random()*.9;
@@ -531,7 +531,7 @@ function gkTick(){
 function gkGo(k,sh,out,dur){
   let tx=k.x,ty=k.y;
   if(out.save&&!out.goal){tx=sh.T.x;ty=sh.T.y}
-  if(out.finger){const p=SolRules.nearMissTarget(k,sh.T);tx=p.x;ty=p.y}   // close, but a visible miss
+  if(out.goal&&!isCentral(k)&&Math.sign(sh.T.x)===Math.sign(k.x)){const p=SolRules.goalDiveTarget(k,sh.T);tx=p.x;ty=p.y}   // right way but a goal: dive where the ball visibly beats him, never through his body
   const real=Math.max(dur,0.3);
   if(isCentral(k)){
     if(out.save==='stand'&&ty<1.1){pose(keeper,POSE.stand,1,10);K.mode='stand';return}
@@ -549,7 +549,7 @@ function keeperGo(k,sh,out,dur){
   }
   let tx=k.x,ty=k.y;
   if(out.save&&!out.goal){tx=sh.T.x;ty=sh.T.y}
-  if(out.finger){const p=SolRules.nearMissTarget(k,sh.T);tx=p.x;ty=p.y}   // close, but a visible miss
+  if(out.goal&&!isCentral(k)&&Math.sign(sh.T.x)===Math.sign(k.x)){const p=SolRules.goalDiveTarget(k,sh.T);tx=p.x;ty=p.y}   // right way but a goal: dive where the ball visibly beats him, never through his body
   const to=diveTo(tx,ty);
   Object.assign(K,{mode:'dive',t:0,dur:Math.max(dur,.35),s:to.s,from:{x:keeper.root.position.x,y:-0.11,r:0},to});
   pose(keeper,POSE.dive,1,11);

@@ -79,3 +79,32 @@ test('a near miss dives close but leaves a clear gap to the ball', () => {
     assert.ok(moved < Math.hypot(T.x - k.x, T.y - k.y), 'still leans toward the ball');
   }
 });
+
+// a goal where the keeper went the right way must never look like the ball went through him:
+// the ball stays clear of his whole body (hands back toward the middle), not just his hands
+const bodyGap = (h, T) => {
+  const s = Math.sign(h.x) || 1, a = { x: h.x - s * 1.8, y: Math.max(0.3, h.y - 0.5) };
+  const dx = h.x - a.x, dy = h.y - a.y, t = Math.max(0, Math.min(1, ((T.x - a.x) * dx + (T.y - a.y) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(T.x - (a.x + t * dx), T.y - (a.y + t * dy));
+};
+test('goalDiveTarget keeps the ball clear of the keeper body on every right-way goal', () => {
+  let checked = 0;
+  for (let tx = -1.75; tx <= 1.75; tx += 0.25) for (let ty = 0.25; ty <= 2.3; ty += 0.25)
+    for (let kx = -3.2; kx <= 3.2; kx += 0.4) for (let ky = 0.2; ky <= 2.2; ky += 0.4) {
+      const k = { x: kx, y: ky }, sh = R.makeShot(tx, (ty - 0.2) / 2.75);
+      if (sh.q !== 'normal' && sh.q !== 'bins') continue;
+      if (R.isCentral(k)) continue;
+      const out = R.outcome(sh, k);
+      if (!out.goal || Math.sign(sh.T.x) !== Math.sign(k.x)) continue;
+      const h = R.goalDiveTarget(k, sh.T);
+      checked++;
+      assert.ok(bodyGap(h, sh.T) >= 0.8, `ball through keeper: k=${kx.toFixed(1)},${ky.toFixed(1)} T=${sh.T.x.toFixed(2)},${sh.T.y.toFixed(2)} hands=${h.x.toFixed(2)},${h.y.toFixed(2)}`);
+      assert.ok(Math.sign(h.x) === Math.sign(k.x), 'he still dives the way he guessed');
+      assert.ok(h.y >= 0.1 && h.y <= 2.4 && Math.abs(h.x) <= 3.6, 'hands stay in the goal');
+    }
+  assert.ok(checked > 200);
+});
+test('goalDiveTarget leaves a dive alone when the ball is already well clear', () => {
+  const k = { x: 2.6, y: 0.4 }, T = { x: 0.9, y: 2.2 };
+  assert.deepEqual(R.goalDiveTarget(k, T), k);
+});
