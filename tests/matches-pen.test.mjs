@@ -92,3 +92,16 @@ test('the last finished kick is kept for a replay, for the two players only', as
   const raw = JSON.stringify((await w.get(A, id)).body);
   assert.equal(raw.includes('4.2'), false);                            // the new shot stays hidden
 });
+
+test('a penalties match shows each kicker their own and the other ball', async () => {
+  const { world } = await import('./helpers.mjs');
+  const { runRoute: run } = await import('../lib/http.mjs');
+  const { playerRoute: pr } = await import('../lib/players.mjs');
+  const w = world(), a = await w.player('Swift', 'Striker', 31), b = await w.player('Neon', 'Golazo', 32);
+  await run(pr, w.db, { method: 'POST', key: a.key, ip: 'x', query: {}, body: { action: 'locker', p: { goals: 10, best: 2 }, eq: { id: 'sun' } } });
+  const c = await w.create(a, { mode: 'pen' });
+  const m = c.body.match;
+  assert.deepEqual(m.players[0].ball, { id: 'sun' });
+  const g = await w.get(b, m.id);
+  assert.deepEqual(g.body.match.players[0].ball, { id: 'sun' });
+});

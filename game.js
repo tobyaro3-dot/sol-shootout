@@ -333,8 +333,15 @@ function cpuKeep(){if(window.__forceKeep&&S.shot)return window.__forceKeep(S.sho
 const isCentral=SolRules.isCentral,outcome=SolRules.outcome;
 
 /* ---------- kick flow ---------- */
+/* the ball the kicker brought from the Ball Locker: yours on your kicks, your friend's on theirs online, the Classic for the CPU and Player 2 */
+function ballFor(t){const L=Balls.load();
+  if(S.mode==='online'&&S.online&&S.online.view){const me=S.online.me;if(t===me)return L.eq;const o=(S.online.view.players||[])[1-me];return Balls.cleanBall(o&&o.ball)}
+  if(S.mode==='cpu'||S.mode==='pvp')return t===0?L.eq:{id:'classic'};
+  return L.eq}
+function applyBall(){if(!window.Balls||!Balls.ok)return;const tex=Balls.texture(ballFor(S.turn),512);if(ball.material.map!==tex){ball.material.map=tex;ball.material.needsUpdate=true}}
+if(window.Balls)Balls.ready.then(()=>applyBall());
 function resetScene(){
-  B.mode='rest';ball.position.copy(SPOT);ball.rotation.set(0,0,0);B.inGoal=false;
+  B.mode='rest';ball.position.copy(SPOT);ball.rotation.set(0,0,0);B.inGoal=false;applyBall();
   Looks.setLook(shooter,S.turn,false);Looks.setLook(keeper,1-S.turn,true);
   {const gh=Looks.TEAMHEX[1-S.turn];ghost.root.traverse(o=>{if(o.isSkinnedMesh)o.material.color.setHex(gh)});S.ghostRGB=1-S.turn?'229,218,26':'47,123,255'}
   gkStop();keeper.root.position.set(0,-0.11,KEEP_Z);keeper.root.rotation.set(0,0,0);K.mode='idle';K.pending=null;keeper.root.visible=S.mode==='cpu'||S.mode==='pvp'||S.mode==='online';tgt.visible=S.mode==='target';
@@ -572,6 +579,7 @@ function voice(out,sh){
 }
 function result(out){
   if(S.attract)return;
+  if(!S.replayOn&&window.Locker&&(S.mode==='cpu'||S.mode==='pvp'?S.turn===0:S.mode==='online'?S.turn===S.online.me:false))Locker.kick(out.goal);   // your own penalty: counts toward balls
   out=voice(out,S.shot);
   S.k[S.turn].push(out.goal);
   const good=S.mode==='pvp'?out.goal:(S.mode==='online'?S.turn===S.online.me:S.turn===0)===out.goal;
@@ -846,6 +854,7 @@ function start(mode,online){
   S.mode=mode||S.mode;S.names=S.mode==='pvp'||(S.mode==='wood'&&WD.pvp)?['Player 1','Player 2']:['You','CPU'];if(online&&online.names)S.names=online.names;S.srvGoal=null;
   for(const id of ['menu','end','cov'])$(id).classList.remove('on');
   if(!S.online)countLocal();
+  if(window.Locker)Locker.played(S.mode);
   begin();
 }
 /* games on one phone don't touch the server, so tell the stats page one was played: the mode, plus this phone's player key
@@ -854,7 +863,7 @@ function countLocal(){const e=S.mode==='cpu'?'local_cpu':S.mode==='pvp'?'local_p
   let off=false;try{off=localStorage.getItem('solShootNoStats')==='1'}catch(err){}   // the stats page's "don't count me" switch
   if(e&&!off&&!navigator.webdriver)try{const h={'content-type':'application/json'},k=window.Online&&Online.key&&Online.key();if(k)h['x-player-key']=k;
     fetch('/api/stats',{method:'POST',headers:h,body:JSON.stringify({e}),keepalive:true}).catch(()=>{})}catch(err){}}
-function begin(){document.body.classList.toggle('tpm',S.mode==='target');document.body.classList.toggle('wdm',S.mode==='wood');if(S.mode==='target')return tpBegin();if(S.mode==='wood')return wdBegin();S.k=S.online&&S.online.kicks?S.online.kicks.map(a=>a.slice()):[[],[]];S.turn=S.online&&S.online.turn!=null?S.online.turn:0;S.hist=[];S.hhist=[];
+function begin(){applyBall();document.body.classList.toggle('tpm',S.mode==='target');document.body.classList.toggle('wdm',S.mode==='wood');if(S.mode==='target')return tpBegin();if(S.mode==='wood')return wdBegin();S.k=S.online&&S.online.kicks?S.online.kicks.map(a=>a.slice()):[[],[]];S.turn=S.online&&S.online.turn!=null?S.online.turn:0;S.hist=[];S.hhist=[];
   if(S.online&&S.online.replay){const r=S.online.replay;S.online.replay=null;S.k[r.by].pop();return replayKick(r)}
   startKick()}
 /* Head 2 Head penalties: watch your last shot against your friend's real dive before your turn */

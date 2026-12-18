@@ -60,3 +60,22 @@ test('rate limits creation and recovery per ip', async () => {
   for (let i = 0; i < 10; i++) await recover(db, 'AAA-AAA', '8.8.8.8');
   assert.equal((await recover(db, 'AAA-AAA', '8.8.8.8')).status, 429);
 });
+
+const locker = (db, key, body) => runRoute(playerRoute, db, { method: 'POST', key, ip: ip(), query: {}, body: { action: 'locker', ...body } });
+const getLocker = (db, key) => runRoute(playerRoute, db, { method: 'GET', key, ip: ip(), query: { locker: '1' }, body: {} });
+test('locker: progress merges and the equipped ball must be unlocked', async () => {
+  const db = fakeDb();
+  const { body } = await create(db, { adj: 'Neon', noun: 'Golazo', num: 11 });
+  let r = await getLocker(db, body.key);
+  assert.deepEqual(r.body.locker, { p: { goals: 0, cur: 0, best: 0, modes: [], coach: false }, eq: { id: 'classic' } });
+  r = await locker(db, body.key, { p: { goals: 4, cur: 4, best: 4, modes: ['cpu'] }, eq: { id: 'sun' } });
+  assert.equal(r.body.locker.eq.id, 'classic');                       // 4 goals: Sol Sun is still locked
+  r = await locker(db, body.key, { p: { goals: 12, cur: 1, best: 4, modes: ['wood'] }, eq: { id: 'sun' } });
+  assert.deepEqual(r.body.locker.p.modes, ['cpu', 'wood']); assert.equal(r.body.locker.p.goals, 12);
+  assert.equal(r.body.locker.eq.id, 'sun');
+  r = await locker(db, body.key, { p: { goals: 3 } });                 // an older phone can't lower the count
+  assert.equal(r.body.locker.p.goals, 12); assert.equal(r.body.locker.eq.id, 'sun');
+  r = await locker(db, body.key, { eq: { id: 'coach' } });             // never on the weekly board: no coach ball
+  assert.equal(r.body.locker.eq.id, 'sun'); assert.equal(r.body.locker.p.coach, false);
+  assert.equal((await locker(db, null, {})).status, 401);
+});
