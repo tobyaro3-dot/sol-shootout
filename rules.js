@@ -28,6 +28,20 @@ function bodyBlocks(sh,k){
 }
 /* where the keeper's hands go on a near miss: leaning toward the ball, but never closer than 0.9 m, so it looks like a miss */
 function nearMissTarget(k,T){const dx=k.x-T.x,dy=k.y-T.y,d=Math.hypot(dx,dy)||1,f=Math.min(1,Math.max(0.4,0.9/d));return{x:T.x+dx*f,y:T.y+dy*f}}
+/* on a goal where the keeper guessed the right side, where his hands go so the ball never looks like it went through him.
+   His body runs from the hands back toward the middle (about 1.8 m); the ball must stay 0.85 m clear of all of it.
+   Tries, in order: his own dive, the near-miss dive, falling short of the ball, then going over or under it. */
+function keeperGap(h,T){const s=Math.sign(h.x)||1,ax=h.x-s*1.8,ay=Math.max(0.3,h.y-0.5),dx=h.x-ax,dy=h.y-ay;
+  const t=Math.max(0,Math.min(1,((T.x-ax)*dx+(T.y-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(T.x-(ax+t*dx),T.y-(ay+t*dy))}
+function goalDiveTarget(k,T){
+  const s=Math.sign(k.x)||1,ok=h=>Math.sign(h.x)===s&&Math.abs(h.x)<=3.6&&h.y>=0.1&&h.y<=2.4&&keeperGap(h,T)>=0.85;
+  const nm=nearMissTarget(k,T),c=[k,nm,{x:T.x-s*1.0,y:T.y}];
+  if(T.y<=1.05)c.push({x:k.x,y:T.y+1.35},{x:T.x,y:T.y+1.35});
+  if(T.y>=0.9)c.push({x:k.x,y:Math.max(0.1,T.y-0.85)},{x:T.x,y:Math.max(0.1,T.y-0.85)});
+  for(const h of c)if(ok(h))return h;
+  let best=k,g=-1;for(const h of c){const q={x:Math.sign(h.x)===s?Math.max(-3.6,Math.min(3.6,h.x)):s*0.8,y:Math.max(0.1,Math.min(2.4,h.y))},v=keeperGap(q,T);if(v>g){g=v;best=q}}
+  return best;
+}
 function outcome(sh,k){
   const kn='The keeper';
   if(sh.q==='miss')return{goal:false,t:'Wide!',s:'Pulled it past the post.'};
@@ -88,6 +102,6 @@ const nickname=(adj,noun,n)=>`${adj} ${noun} ${n}`;
 
 /* the least time a real round can take: Target runs 30 s; each Woodwork shot takes over a second */
 const minRoundMs=(mode,r)=>mode==='target'?25000:mode==='wood'&&r&&Number.isInteger(r.shots)?r.shots*1000:0;
-const R={minRoundMs,GW,GH,PR,XMAX,tyOf,makeShot,outcome,isCentral,bodyBlocks,nearMissTarget,penWinner,clampShot,clampKeep,rng,cmpTarget,cmpWood,validTarget,validWood,ADJ,NOUN,nickname};
+const R={minRoundMs,GW,GH,PR,XMAX,tyOf,makeShot,outcome,isCentral,bodyBlocks,nearMissTarget,goalDiveTarget,penWinner,clampShot,clampKeep,rng,cmpTarget,cmpWood,validTarget,validWood,ADJ,NOUN,nickname};
 if(typeof module!=='undefined'&&module.exports)module.exports=R;else root.SolRules=R;
 })(typeof window!=='undefined'?window:this);
