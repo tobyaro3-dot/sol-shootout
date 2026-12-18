@@ -53,7 +53,7 @@ function sub(){const s=$('lockSub');if(s)s.textContent=`${count()} of ${Balls.ID
 
 /* ---- progress from the game ---- */
 function changed(before){const now=Balls.IDS.filter(id=>Balls.unlocked(id,L.p)&&!before.includes(id));
-  if(now.length&&window.OnlineUI)OnlineUI.toast(`New ball unlocked: ${NAMES[now[0]].name}! Equip it in the Ball Locker.`);
+  if(now.length){if(window.SFX)SFX.unlock();if(window.OnlineUI)OnlineUI.toast(`New ball unlocked: ${NAMES[now[0]].name}! Equip it in the Ball Locker.`)}
   Balls.save(L);sub();clearTimeout(syncT);syncT=setTimeout(sync,2500)}
 function kick(goal){L=Balls.load();const b=Balls.IDS.filter(id=>Balls.unlocked(id,L.p));L.p=Balls.kick(L.p,goal);changed(b)}
 function played(mode){L=Balls.load();const b=Balls.IDS.filter(id=>Balls.unlocked(id,L.p));L.p=Balls.played(L.p,mode);changed(b)}

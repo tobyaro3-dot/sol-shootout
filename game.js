@@ -287,6 +287,10 @@ const human=t=>S.mode==='pvp'||(S.mode==='online'?t===S.online.me:t===0);
 const goals=t=>S.k[t].filter(Boolean).length;
 const sudden=()=>Math.min(S.k[0].length,S.k[1].length)>=5;
 function winner(){return SolRules.penWinner(S.k[0],S.k[1])}
+/* how much is riding on the kick being taken: 1 in sudden death or when this kick can settle it, lower early on */
+function pressure(){if(S.mode==='target'||S.mode==='wood')return 0.35;if(sudden())return 1;
+  const k=[S.k[0].slice(),S.k[1].slice()],a=k[S.turn];a.push(true);const g=SolRules.penWinner(k[0],k[1]);a[a.length-1]=false;const m=SolRules.penWinner(k[0],k[1]);
+  return g>=0||m>=0?1:0.25+0.45*Math.min(1,S.k[S.turn].length/4)}
 function render(){
   const slots=Math.max(5,S.k[0].length+(S.turn===0?1:0),S.k[1].length+(S.turn===1?1:0));
   for(const t of [0,1]){let h='';for(let i=0;i<slots;i++){const r=S.k[t][i];h+=`<span class="dot ${r===true?'g':r===false?'x':''} ${t===S.turn&&i===S.k[t].length&&S.phase!=='over'?'now':''}"></span>`}
@@ -586,6 +590,7 @@ function result(out){
   banner(out.t,out.s,good);render();
   if(CROWD)CROWD.react(Crowd.shooterTeam(S.mode,S.turn,WD.pvp),out.goal);
   if(out.goal)SFX.roar();else if(out.save)SFX.cheer();else SFX.ooh();
+  S.hushed=false;if(out.goal&&good&&!S.replayOn){SFX.horn();if(S.mode!=='online'&&winner()>=0)SFX.boom()}   // your goal: the horn; the one that wins it: a boom
   try{navigator.vibrate&&navigator.vibrate(out.goal?[40,40,90]:70)}catch(e){}
 }
 function next(){if(S.attract){ATT.i++;return attractKick()}if(S.replayOn){S.replayOn=false;S.srvGoal=null;return window.OnlinePlay.afterReplay()}if(S.mode==='online')return window.OnlinePlay.next();const w=winner();if(w>=0)return end(w);S.turn=1-S.turn;startKick()}
@@ -972,7 +977,8 @@ function drawArrow(now){
   }
   if(S.phase!=='aimDir'&&S.phase!=='aimPow')return;
   const sd=S.mode!=='target'&&sudden(),t=(now-S.aimT0)/1000;
-  {const per=sd?.52:.86,ph=(t%per)/per,lp=S.lastPh==null?ph:S.lastPh;if(ph<lp)SFX.heart(true);else if(lp<0.2&&ph>=0.2)SFX.heart(false);S.lastPh=ph}
+  {const pr=pressure(),per=sd?.5:.9-.3*pr,ph=(t%per)/per,lp=S.lastPh==null?ph:S.lastPh;if(ph<lp)SFX.heart(true,pr);else if(lp<0.2&&ph>=0.2)SFX.heart(false,pr);S.lastPh=ph;
+   if(pr>=1&&!S.hushed&&!S.attract){S.hushed=true;SFX.hush()}}   // the beat builds kick by kick; on a kick that can decide it the crowd goes quiet
   if(S.phase==='aimDir'&&S.mode==='target'){const u=tri(t/1.3);S.x=-3.2+6.4*lerp(u,.5-.5*Math.cos(u*Math.PI),.5);S.ty=1.2+0.85*Math.sin(t*3.1)}
   else if(S.phase==='aimDir'){const u=tri(t/(S.mode==='wood'?1.1:sd?1.1:1.65));S.x=-XMAX+2*XMAX*lerp(u,.5-.5*Math.cos(u*Math.PI),.5)}
   let ty=1.1;

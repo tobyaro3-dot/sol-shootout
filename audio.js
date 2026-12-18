@@ -32,7 +32,9 @@ function init(){
   if(ctx){if(ctx.state==='suspended')ctx.resume();return}
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   try{ctx=new AC()}catch(e){return}
-  master=ctx.createGain();master.gain.value=(muted||quiet)?0:0.9;master.connect(ctx.destination);
+  master=ctx.createGain();master.gain.value=(muted||quiet)?0:0.9;
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-10;comp.knee.value=8;comp.ratio.value=4;comp.attack.value=0.004;comp.release.value=0.2;   // big moments (roar + horn + boom) stay loud without crackling
+  master.connect(comp).connect(ctx.destination);
   whiteB=noiseBuf(2,false);brownB=noiseBuf(4,true);
   /* stadium crowd bed */
   const src=ctx.createBufferSource();src.buffer=brownB;src.loop=true;
@@ -78,7 +80,18 @@ return{
   slap(){noise('bandpass',1500,1.2,0.55,0.002,0.07);tone('sine',220,90,0.3,0.003,0.08)},
   bounce(v){tone('sine',140,70,Math.min(0.5,v),0.003,0.08)},
   click(){tone('triangle',900,600,0.15,0.002,0.05)},
-  heart(strong){tone('sine',62,40,strong?0.55:0.32,0.008,0.13)},
+  /* heartbeat while you aim: a deep body plus a higher thump and a knock that phone speakers can play; p = pressure 0..1 */
+  heart(strong,p=0.5){const v=(strong?1:0.62)*(0.4+0.6*p);tone('sine',62,40,0.55*v,0.008,0.14);tone('sine',150,68,0.5*v,0.004,0.09);noise('lowpass',420,0.9,0.3*v,0.002,0.05,brownB)},
+  /* the crowd holds its breath on a kick that can decide it */
+  hush(){swell(0.08,1.2)},
+  /* stadium horn for your goals */
+  horn(){if(!ctx)return;const t=now()+0.15,lp=ctx.createBiquadFilter(),g=ctx.createGain();lp.type='lowpass';lp.frequency.value=1900;lp.Q.value=0.7;
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.16,t+0.06);g.gain.setValueAtTime(0.16,t+0.85);g.gain.exponentialRampToValueAtTime(0.0001,t+1.25);lp.connect(g).connect(master);
+    [233,293.7,349.2].forEach((f,i)=>{for(const d of[-6,6]){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=d+i;o.connect(lp);o.start(t);o.stop(t+1.3)}})},
+  /* the goal that wins it */
+  boom(){tone('sine',72,28,0.7,0.005,1.0);noise('lowpass',320,0.7,0.6,0.005,0.7,brownB)},
+  /* a new ball in the locker */
+  unlock(){[523,659,784,1047].forEach((f,i)=>tone('triangle',f,f,0.24,0.005,0.32,i*0.09));tone('sine',2093,2093,0.12,0.005,0.5,0.38)},
   runUp(){swell(0.42,1.0);if(!ctx)return;ducked=true;setMusic();clearTimeout(duckT);duckT=setTimeout(()=>{ducked=false;setMusic()},3800)},
   calm(){swell(0.22,1.6)},
   roar(){swell(0.85,0.25);noise('bandpass',700,0.5,0.55,0.15,2.6,brownB,500);noise('bandpass',1800,0.7,0.2,0.2,2.2);setTimeout(()=>swell(0.3,2.5),900)},
