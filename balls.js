@@ -10,7 +10,7 @@ const INFO={
   club:{name:'Sol SC',tag:'The club crest, blue swirls and a gold streak.',req:'Score 5 in a row'},
   retro:{name:'Retro',tag:'Old-school panels in navy and gold.',req:'Play 3 different modes'},
   custom:{name:'Custom',tag:'Your colors, your pattern.',req:'Score 50 goals'},
-  coach:{name:"Coach's Ball",tag:'A mystery ball for the best on the board.',req:'Top 3 on a weekly board'}};
+  coach:{name:'Coach Giancarlo',tag:"Coach Giancarlo's face, only for the best on the board.",req:'Top 3 on a weekly board'}};
 const MODES=['cpu','pvp','online','target','wood'];
 const PATS=['Swirl','Stripes','Panels'];
 const PAL={main:['#2f7bff','#0f2a4a','#e0115f','#1aa260','#7a3cff','#111111'],accent:['#E5DA1A','#ffffff','#ff7a1a','#6ec6ff','#e0115f','#111111'],trim:['#ffffff','#f0e8d4','#0f2a4a','#E5DA1A','#cfd6de','#111111']};
@@ -61,13 +61,15 @@ function square(S,draw){const c=document.createElement('canvas');c.width=c.heigh
 function fit(img,S,scale=1){return square(S,(g)=>{const k=Math.min(S/img.width,S/img.height)*scale,w=img.width*k,h=img.height*k;g.drawImage(img,(S-w)/2,(S-h)/2,w,h)})}
 const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
 /* the real Sol SC artwork: the crest and the sun cut from it */
-const ready=Promise.all([loadImg('crest.png'),loadImg('sol-sun.png')]).then(([crest,sun])=>{
+const ready=Promise.all([loadImg('crest.png'),loadImg('sol-sun.png'),loadImg('target-face.png')]).then(([crest,sun,face])=>{
   Balls.ok=true;
   if(sun)ART.sun=fit(sun,512);
   if(crest)ART.crest=fit(crest,512,0.96);
   ART.word=square(512,(g,S)=>{g.translate(S/2,S/2);g.font=`italic 800 ${S*0.34}px "Barlow Condensed",Impact,sans-serif`;g.textAlign='center';g.textBaseline='middle';
     g.lineJoin='round';g.lineWidth=S*0.05;g.strokeStyle='#0f2a4a';g.strokeText('SOL SC',0,S*0.02);g.fillStyle='#ffffff';g.fillText('SOL SC',0,S*0.02)});
-  ART.q=square(256,(g,S)=>{g.translate(S/2,S/2);g.font=`900 ${S*0.8}px "Barlow Condensed",Impact,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#E5DA1A';g.fillText('?',0,S*0.04)});
+  /* Coach Giancarlo's face (the Target mode photo, with his OK) as a round sticker in a gold ring */
+  if(face)ART.face=square(512,(g,S)=>{const c=S/2,r=S*0.48;g.fillStyle='#E5DA1A';g.beginPath();g.arc(c,c,r,0,7);g.fill();g.fillStyle='#0f2a4a';g.beginPath();g.arc(c,c,r*0.9,0,7);g.fill();
+    g.save();g.beginPath();g.arc(c,c,r*0.86,0,7);g.clip();const k=Math.max(r*1.72/face.width,r*1.72/face.height)*1.04;g.drawImage(face,c-face.width*k/2,c-face.height*k/2,face.width*k,face.height*k);g.restore()});
 });
 
 function football(fillP,fillH,seamC,ring,extra){return d=>{const p=panels(d);let col=p.pent?fillP:fillH;
@@ -85,7 +87,7 @@ function painter(b){
       col=mix(col,YEL,sm(0.02,0.006,Math.abs(d[1]-0.16*Math.sin(2*ph+1))));
       return stamp(d,col,[decal(X,Y,0.5,CREST),decal([-1,0,0],Y,0.5,CREST),decal(Z,Y,0.55,ART.word),decal([0,0,-1],Y,0.55,ART.word)])};
     case 'retro':return football(NAVY,CREAM,[120,110,95],YEL,[decal(PENT[0],Y,0.17,SUN),decal(PENT[11],Y,0.17,SUN)]);
-    case 'coach':return football(DEEP,[20,48,78],YEL,null,[decal(X,Y,0.35,ART.q),decal([-1,0,0],Y,0.35,ART.q),decal(Z,Y,0.35,ART.q),decal([0,0,-1],Y,0.35,ART.q)]);
+    case 'coach':return football(NAVY,[20,48,78],YEL,null,[decal(X,Y,0.6,ART.face),decal([-1,0,0],Y,0.6,ART.face),decal(Z,Y,0.2,SUN),decal([0,0,-1],Y,0.2,SUN)]);
     case 'custom':{const m=hex(b.main),a=hex(b.accent),t=hex(b.trim);
       if(b.pat==='Panels')return football(m,t,a,a,[decal(PENT[0],Y,0.17,SUN)]);
       if(b.pat==='Stripes')return d=>{const v=Math.sin(azim(d)*5);let col=mix(t,m,sm(0.15,0.2,v));col=mix(col,a,sm(0.06,0.02,Math.abs(v)));return stamp(d,col,[decal(Y,Z,0.25,SUN),decal([0,-1,0],Z,0.25,SUN)])};
