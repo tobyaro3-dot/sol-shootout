@@ -191,7 +191,7 @@ function create(scene, opts) {
     g.fillStyle = 'rgba(0,0,0,0.28)'; for (let x = 0; x < W; x += 4) g.fillRect(x, 0, 1, 96); for (let y = 0; y < 96; y += 4) g.fillRect(0, y, W, 1);   // LED dots
     const t = new T3.CanvasTexture(c); t.encoding = T3.sRGBEncoding; t.wrapS = T3.RepeatWrapping; t.anisotropy = 4; return t;
   }
-  const MSG = [['SOL SC', '#E5DA1A'], ['SOL SHOOTOUT', '#7ECAC9'], ['PLAY. COMPETE. SHINE.', '#ECE5DD'], ['RISE WITH SOL', '#E5DA1A'], ['CHALLENGE A FRIEND', '#ECE5DD']];
+  const MSG = [['SOL SC', '#E5DA1A'], ['SOL SHOOTOUT', '#7ECAC9'], ['PLAY. COMPETE. SHINE.', '#ECE5DD'], ['RISE WITH SOL', '#E5DA1A'], ['NTC NATION', '#7ECAC9'], ['WEST ORANGE WORLD', '#ECE5DD'], ['CHALLENGE A FRIEND', '#E5DA1A']];   // NTC and West Orange: the practice locations
   // the sheet holds the messages exactly once, so where it repeats the loop is seamless (no cut-off words)
   const LEDF = '900 58px "Barlow Condensed",Arial,sans-serif', mg = document.createElement('canvas').getContext('2d'); mg.font = LEDF;
   const msgW = Math.ceil(MSG.reduce((w, [t]) => w + mg.measureText(t).width + 50, 0));
