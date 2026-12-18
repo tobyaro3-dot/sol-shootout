@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { fakeDb } from '../lib/fakedb.mjs';
 import { runRoute } from '../lib/http.mjs';
 import { playerRoute, recoverRoute } from '../lib/players.mjs';
+import { createRequire } from 'node:module';
+const B = createRequire(import.meta.url)('../balls.js');
 
 let n = 0; const ip = () => `10.0.0.${++n}`;
 const create = (db, body, i = ip()) => runRoute(playerRoute, db, { method: 'POST', body, ip: i, query: {} });
@@ -78,4 +80,16 @@ test('locker: progress merges and the equipped ball must be unlocked', async () 
   r = await locker(db, body.key, { eq: { id: 'coach' } });             // never on the weekly board: no coach ball
   assert.equal(r.body.locker.eq.id, 'sun'); assert.equal(r.body.locker.p.coach, false);
   assert.equal((await locker(db, null, {})).status, 401);
+});
+
+test('locker: the owner\'s own player (marked "not counted" on the stats page) has every ball', async () => {
+  const db = fakeDb();
+  const { body } = await create(db, { adj: 'Swift', noun: 'Striker', num: 12 });
+  const me = await getLocker(db, body.key);
+  assert.equal(me.body.locker.p.coach, false);
+  const { authPlayer } = await import('../lib/util.mjs');
+  await db.sadd('st:skip', (await authPlayer(db, body.key)).id);
+  const r = await locker(db, body.key, { eq: { id: 'coach' } });
+  assert.ok(['classic', 'sun', 'club', 'retro', 'custom', 'coach'].every(id => B.unlocked(id, r.body.locker.p)));
+  assert.equal(r.body.locker.eq.id, 'coach');
 });
