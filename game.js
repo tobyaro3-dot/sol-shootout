@@ -898,6 +898,7 @@ document.querySelectorAll('#how .tab').forEach(t=>t.onclick=()=>showHow(t.datase
 function openHow(k){$('menu').classList.remove('on');$('how').classList.add('on');showHow(k)}
 function goMode(m){SFX.init();const k=modeKey(m);if(!seenHow[k]){pendingMode=m;openHow(k);return}start(m)}
 $('howBtn').onclick=()=>{pendingMode=null;openHow('shoot')};
+$('howBack').onclick=()=>{pendingMode=null;$('how').classList.remove('on');$('menu').classList.add('on')};
 $('howGo').onclick=()=>{if(pendingMode)seenHow[modeKey(pendingMode)]=true;try{localStorage.setItem('solShootHow2',JSON.stringify(seenHow))}catch(e){}$('how').classList.remove('on');if(pendingMode&&S.ready)start(pendingMode);else $('menu').classList.add('on');pendingMode=null};
 function pressGo(id,m){const b=$(id);b.classList.add('pressed');setTimeout(()=>{b.classList.remove('pressed');goMode(m)},160)}
 /* home tiles: Play solo goes straight to vs CPU / solo; Pass & Play to the two-player modes */

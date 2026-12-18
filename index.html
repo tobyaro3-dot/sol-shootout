@@ -148,7 +148,6 @@ button:active{transform:translateX(3px)}
 button.link{clip-path:none;background:none;color:var(--sea);font:600 14px var(--body);text-transform:none;letter-spacing:0;min-height:44px;padding:0;text-decoration:none}
 button.link::after{content:"  \2192"}
 .homeFoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:2px}
-@media (max-width:520px){.homeFoot button.hf{grid-template-columns:1fr!important;justify-items:center;text-align:center!important;row-gap:4px;padding:10px 6px!important}.homeFoot button.hf .hfB{grid-row:auto!important}.homeFoot button.hf .hfT{font-size:clamp(13px,3.9vw,17px)!important;align-self:center}.homeFoot button.hf .hfS{margin-top:0;max-width:100%}}
 .homeFoot button.hf{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:clamp(8px,2.4vw,10px);align-items:center;text-align:left;min-height:66px;padding:10px 12px;background:var(--panel)!important;color:var(--sand)!important;border:0!important;border-left:3px solid var(--sea)!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);text-transform:none;letter-spacing:0;font-style:normal;cursor:pointer;transition:background .15s,color .15s}
 .homeFoot button.hf .hfB{grid-row:1/3;width:clamp(34px,10vw,40px);height:clamp(34px,10vw,40px);border-radius:50%;display:grid;place-items:center;background:rgba(126,202,201,.14);color:var(--sea);transition:transform .15s}
 .homeFoot button.hf .hfT{font:italic 900 clamp(15px,4.7vw,19px)/1 var(--disp);white-space:nowrap;text-transform:uppercase;align-self:end}
@@ -160,6 +159,13 @@ button.link::after{content:"  \2192"}
 .homeFoot button.hf:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
 .hfI{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
 .hfI .dot{fill:currentColor;stroke:none}
+/* slim row: icon and name only */
+.homeFoot{margin-top:10px}
+.homeFoot button.hf{grid-template-columns:auto minmax(0,1fr)!important;grid-template-rows:auto!important;min-height:44px!important;padding:6px 8px!important;column-gap:6px!important;align-items:center}
+.homeFoot button.hf .hfB{grid-row:auto!important;width:auto!important;height:auto!important;background:none!important}
+.homeFoot button.hf .hfI{width:20px;height:20px}
+.homeFoot button.hf .hfS{display:none}
+.homeFoot button.hf .hfT{font-size:clamp(13px,3.7vw,16px)!important;line-height:.95!important;align-self:center;white-space:normal!important;padding-right:6px}
 #penBack::after,#wdBack::after,#tpBack::after{content:none}#penBack::before,#wdBack::before,#tpBack::before{content:"\2190  "}
 .kick{display:block;font:700 13px var(--disp);letter-spacing:3px;text-transform:uppercase;color:var(--sol)}
 .ov{background:rgba(6,21,32,.94);place-items:stretch center;padding:max(28px,env(safe-area-inset-top)) 20px 28px}
@@ -419,6 +425,7 @@ body:has(.ov.on) #tip{display:none!important}   /* never over the pause menu or 
   <div class="tabs" role="tablist"><button class="tab" data-k="shoot" role="tab">Shootout</button><button class="tab" data-k="target" role="tab">Target</button><button class="tab" data-k="wood" role="tab">Woodwork</button></div>
   <div class="steps" id="howSteps"></div>
   <button id="howGo">Let's play</button>
+  <button class="link" id="howBack">Back</button>
 </div></div>
 <div class="ov" id="penSel"><div class="card">
   <span class="kick">Mode</span><h2>Penalties</h2>
@@ -474,6 +481,6 @@ body:has(.ov.on) #tip{display:none!important}   /* never over the pause menu or 
 <script>
 /* every Back button is a round arrow in the top right of its screen */
 (function(){const A='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-for(const b of document.querySelectorAll('#lbBack,#frBack,.onBack,#onListBack,#pfBack,#penBack,#tpBack,#wdBack')){b.classList.add('backTop');b.setAttribute('aria-label','Back');b.innerHTML=A;const ov=b.closest('.ov');if(ov)ov.appendChild(b)}})();   // out of the card, so card animations can't move it
+for(const b of document.querySelectorAll('#lbBack,#frBack,.onBack,#onListBack,#pfBack,#penBack,#tpBack,#wdBack,#lkBack,#howBack,#omMenu')){b.classList.add('backTop');b.setAttribute('aria-label','Back');b.innerHTML=A;const ov=b.closest('.ov');if(ov)ov.appendChild(b)}})();   // out of the card, so card animations can't move it
 </script>
 </body></html>
